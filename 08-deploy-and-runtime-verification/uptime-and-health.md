@@ -1,195 +1,120 @@
 ---
 name: "Uptime and Health"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Health endpoints on every Worker (/health + /health/deep), external monitoring (UptimeRobot, Better Stack), /status page, cron self-check with Resend alert escalation."
+version: "1.3.0"
+updated: "2026-12-14"
+description: "Separate Worker liveness from dependency readiness, check release identity and freshness, monitor scheduled delivery and publish independent incident status."
 ---
 
-# Uptime and Health
+# Uptime and health
 
-## Health Endpoint (EVERY Worker)
+## Define the signal
 
-```typescript
-app.get('/health', (c) => {
-  return c.json({
-    status: 'ok',
-    version: c.env.VERSION || 'unknown',
-    timestamp: new Date().toISOString(),
-    region: c.req.header('cf-ray')?.split('-')[1] || 'unknown',
+- Serve `/api/health` and its compatibility alias `/health` from the Worker before the SPA fallback. Aim for under 500 ms on the shallow path. Measure external latency separately.
+- Bind [version metadata](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/) as `RELEASE`. Use its deployed ID and a fresh ISO timestamp. The colo is diagnostic, and isolate lifetime cannot measure service uptime.
+- Restrict `/health/deep` to authorized operators. This sample requires D1, KV and R2. Seed a stable KV text value `ready` and an R2 object at key `__health` in their respective stores before rollout.
+- An absent sentinel fails readiness. KV can cache misses. D1 checks query execution, KV checks readability and R2 checks metadata. Exercise actual product reads and writes separately with synthetic data.
+
+## Worker response
+
+Save as `health.mjs`. Each probe has a four-second budget within a five-second deep response target. The timer bounds the wait and cannot cancel a binding operation already in progress.
+
+```js
+async function probe(read, ms) {
+  let timer;
+  try {
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => resolve('timeout'), ms);
+    });
+    const result = Promise.resolve().then(read).then(ok => ok ? 'ok' : 'error');
+    return await Promise.race([result, deadline]);
+  } catch {
+    return 'error';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function health(request, env, deep = false, ms = 4000) {
+  const id = env.RELEASE?.id;
+  const version = typeof id === 'string' && id.trim() ? id : 'unknown';
+  const region = request.cf?.colo || 'unknown';
+  let status = version === 'unknown' ? 'error' : 'ok';
+  let checks;
+  if (deep) {
+    const [d1, kv, r2] = await Promise.all([
+      probe(async () => (await env.DB.prepare('SELECT 1 AS ready').first())?.ready === 1, ms),
+      probe(async () => await env.KV.get('__health') === 'ready', ms),
+      probe(async () => (await env.R2.head('__health'))?.key === '__health', ms),
+    ]);
+    checks = { d1, kv, r2 };
+    if (status === 'ok' && Object.values(checks).some(x => x !== 'ok')) status = 'degraded';
+  }
+  return Response.json({ status, version, region, timestamp: new Date().toISOString(), checks }, {
+    status: status === 'ok' ? 200 : 503,
+    headers: { 'Cache-Control': 'no-store' },
   });
-});
-
-// Deep health check (optional — checks dependencies)
-app.get('/health/deep', async (c) => {
-  const checks: Record<string, string> = {};
-
-  // D1
-  try {
-    await c.env.DB.prepare('SELECT 1').first();
-    checks.d1 = 'ok';
-  } catch { checks.d1 = 'error'; }
-
-  // KV
-  try {
-    await c.env.KV.get('__health');
-    checks.kv = 'ok';
-  } catch { checks.kv = 'error'; }
-
-  // R2
-  try {
-    await c.env.R2.head('__health');
-    checks.r2 = 'ok';
-  } catch { checks.r2 = 'ok'; } // head returns null for missing, not error
-
-  const allOk = Object.values(checks).every(v => v === 'ok');
-  return c.json({ status: allOk ? 'ok' : 'degraded', checks }, allOk ? 200 : 503);
-});
+}
 ```
 
-## External Monitoring (Let Others Handle It)
+In Hono, register the same handler `c => health(c.req.raw, c.env)` on both shallow routes. Use `c => health(c.req.raw, c.env, true)` behind operator middleware. Exclude all three from edge cache rules.
 
-### UptimeRobot (Free — 50 monitors)
+## Monitor from outside the application
 
-- Monitor — `https://domain.com/health`
-- Interval — 5 minutes
-- Alert — email to brian@megabyte.space
+- Configure Better Stack or UptimeRobot for the canonical HTTPS URL. Verify the interval, timeout, alert recipients and escalation capabilities on the selected plan.
+- Require HTTP 200 and the expected response contract. A login redirect or a cached HTML fallback can otherwise look healthy. Pair this probe with a homepage-start journey that verifies the saved result.
+- Cloudflare Load Balancing monitors evaluate configured endpoints. Coolify health checks evaluate a service. Keep an independent external check even when both pass.
 
-### Better Stack (Free tier)
+## Record scheduled observations
 
-Better UI, incident management, status pages.
+Use a separate Worker with a five-minute UTC cron, a Queues producer named `REPORTS`, a fixed public `TARGET` URL and the expected application release ID in `EXPECTED`. The sample assumes one active release and clocks within five seconds. During gradual rollout, check against the authorized release set.
 
-- Monitor — `https://domain.com/health`
-- Status page — auto-generated
-
-### Cloudflare Health Checks (Built-in)
-
-If using Cloudflare Load Balancing, health checks are built in.
-
-## Status Page (Optional)
-
-```typescript
-app.get('/status', async (c) => {
-  const health = await fetch(`https://${c.env.DOMAIN}/health/deep`).then(r => r.json());
-  return c.html(renderStatusPage(health));
-});
-```
-
-Simple status page showing:
-
-- Overall status (operational / degraded / down)
-- Individual service checks (D1, KV, R2)
-- Last checked timestamp
-- Uptime percentage (from KV counter)
-
-## Cron Self-Check (Optional)
-
-```typescript
-// wrangler.toml: [triggers] crons = ["*/5 * * * *"]
-export default {
-  async scheduled(event, env, ctx) {
-    const res = await fetch(`https://${env.DOMAIN}/health`);
-    if (!res.ok) {
-      // Alert via Resend
-      await new Resend(env.RESEND_API_KEY).emails.send({
-        from: 'Monitor <alerts@megabyte.space>',
-        to: ['brian@megabyte.space'],
-        subject: `⚠️ ${env.DOMAIN} is down`,
-        html: `Health check failed with status ${res.status}`,
-      });
+```js
+export async function observe(target, expected, send = fetch) {
+  try {
+    const res = await send(target, {
+      redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(5000),
+    });
+    const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (res.status !== 200 || type !== 'application/json') {
+      await res.body?.cancel();
+      return false;
     }
-  },
+    const data = await res.json();
+    const time = Date.parse(data.timestamp);
+    const age = Date.now() - time;
+    return data.status === 'ok' && typeof expected === 'string' && expected.trim() !== '' &&
+      expected !== 'unknown' && data.version === expected &&
+      typeof data.region === 'string' && data.region.trim() !== '' &&
+      Number.isFinite(time) && new Date(time).toISOString() === data.timestamp &&
+      age >= -5000 && age <= 30000;
+  } catch {
+    return false;
+  }
+}
+
+export async function scheduled(event, env, send = fetch) {
+  const ok = await observe(env.TARGET, env.EXPECTED, send);
+  await env.REPORTS.send({ target: env.TARGET, scheduledTime: event.scheduledTime, ok });
+}
+
+export default {
+  scheduled(event, env) { return scheduled(event, env); },
 };
 ```
 
-## MCP Tools Available
+The default export deliberately omits the runtime context argument from the injected fetch position. A network failure yields a failed observation. A rejected queue write fails the handler. Monitor missing scheduled observations independently.
 
-### Coolify MCP (`mcp__coolify__*`) — for self-hosted service health
+## Escalation and public status
 
-- **`diagnose_app`** — diagnose a Coolify-hosted app (Postiz, Listmonk, PostHog, etc.)
-- **`diagnose_server`** — check overall server health (CPU, memory, disk)
-- **`get_infrastructure_overview`** — full infrastructure summary — all apps, DBs, services
-- **`application_logs`** — pull recent logs for a specific application
-- **`find_issues`** — auto-detect issues across all services
-- **`validate_server`** — validate server configuration and connectivity
-- **`list_applications`** — list all running applications with status
-- **`control`** — start / stop / restart any Coolify service
+- Persist one result per target and scheduled time. Deduplicate queue retries and order by scheduled time before counting consecutive failures. Mark gaps unknown. Track late arrivals and delivery failures separately.
+- Choose thresholds against the service objective. For example, open one incident after three consecutive failures and resolve it after two consecutive successes. Test late samples, notification retries and recovery.
+- Use the configured incident service or Amazon SES for transactional notifications. Verify actual delivery and recovery with a test recipient. Keep private diagnostic details out of alerts and public responses.
+- Publish a separate status page with affected capabilities, observed time, incident updates and the next update time. Link from `/status`. Mark stale evidence unknown even if the last sample was green.
+- Report successful scheduled checks divided by completed checks for a stated window alongside completed versus expected counts. Show an empty denominator as unknown. Report real request availability separately.
 
-### Cloudflare MCP (`mcp__claude_ai_Cloudflare_Developer_Platform__*`)
+## Verify the monitor
 
-- **`workers_list`** — list all Workers to verify they're deployed
-- **`workers_get_worker`** — check a specific Worker's status
-
-### Playwright MCP (`mcp__playwright__*`) — for visual health verification
-
-- **`browser_navigate`** — navigate to `/health` or `/status` endpoint
-- **`browser_take_screenshot`** — screenshot the status page for visual verification
-
-## Health Endpoint Schema (Strict)
-
-Every Worker MUST return this exact JSON shape from `/health`:
-
-```typescript
-interface HealthResponse {
-  status: 'ok' | 'degraded' | 'error';
-  version: string;          // semver from wrangler.toml or env
-  timestamp: string;        // ISO 8601
-  region: string;           // Cloudflare colo code from cf-ray header
-  uptime?: number;          // seconds since last restart (optional)
-}
-
-interface DeepHealthResponse extends HealthResponse {
-  checks: Record<string, 'ok' | 'error' | 'timeout'>;
-  // Each key is a dependency: 'd1', 'kv', 'r2', 'stripe', 'postiz', etc.
-}
-```
-
-### Rules
-
-- `/health` returns 200 for `ok`, 503 for `degraded` or `error`
-- Response time must be <500ms (no heavy queries in shallow health)
-- `/health/deep` may take up to 5s (checks external dependencies)
-- Never expose secrets, internal IPs, or stack traces in health responses
-
-## Monitoring Integration Patterns
-
-### Pattern 1: Coolify + Cloudflare Workers (hybrid)
-
-```
-Coolify services (Postiz, Listmonk, PostHog)
-  → mcp__coolify__diagnose_app per service
-  → mcp__coolify__find_issues for cross-service problems
-
-Cloudflare Workers (site, API)
-  → fetch /health endpoint directly
-  → mcp__claude_ai_Cloudflare_Developer_Platform__workers_get_worker for deploy status
-```
-
-### Pattern 2: Cron self-check with escalation
-
-```
-Every 5 min: Worker cron hits /health
-  → OK: log to KV (increment uptime counter)
-  → FAIL: send Resend alert + log to KV
-  → 3 consecutive FAILs: escalate (post to Slack via mcp__claude_ai_Slack__slack_send_message)
-```
-
-## Computer Use Integration
-
-Use `mcp__computer-use__*` for visual verification of monitoring dashboards:
-
-1. **Better Stack dashboard** — screenshot the status page to verify all monitors show green
-2. **UptimeRobot dashboard** — visual check that no monitors are in alert state
-3. **Coolify dashboard** — screenshot `https://coolify.megabyte.space` to see all service health at a glance
-
-Best used during: incident investigation, post-deploy verification, weekly health audits.
-
-## Acceptance Criteria
-
-1. `/health` returns 200 with valid JSON — `curl /health` returns `{ status: 'ok', version, timestamp, region }`
-2. `/health` responds in <500ms — `curl -w '%{time_total}' /health` <0.5
-3. `/health/deep` checks all dependencies — response `checks` object has keys for every bound resource (D1, KV, R2)
-4. 503 returned when any dependency is down — kill a dependency, confirm status flips to `degraded` and HTTP 503
-5. Cron self-check fires every 5 minutes — check KV uptime counter increments every 5 min
-6. Alert email sent on failure — simulate failure, confirm Resend email arrives within 5 minutes
-7. External monitor configured — UptimeRobot or Better Stack has an active monitor for `/health`
-8. Status page renders correctly — Playwright screenshot of `/status` shows current health, no errors
+1. Use local fixtures to inject nulls, throws, delays, redirects, malformed bodies and wrong release IDs. Verify both HTTP status and JSON, including every required check. Leave production dependencies running.
+2. Compare the deployed release ID with a recent response. Confirm the expected region, when known, and inspect error rates and latency. Confirm independent monitoring can detect a missed run.
+3. Discover available read-only MCP tools for Cloudflare metrics, Coolify service state and logs. Record observation time and release. Keep service changes separate from diagnosis.
+4. Use Playwright to assert visible incident text, freshness and recovery. Capture a redacted screenshot as supporting evidence and compare the displayed result with the persisted observations.

@@ -1,65 +1,24 @@
 #!/usr/bin/env node
-/**
- * sync-paperclip-fleet.mjs
- * Synchronizes all 29 canonical paramilitary specialist agents from ~/.agentskills/agents/
- * + 6 OpenClaw workspace/project agents (35 total OpenClaw agents) across:
- *   1. Paperclip PostgreSQL (`agents`, `agent_instruction_revisions`, `agent_instruction_heads`)
- *   2. Paperclip disk bundles (`~/.paperclip/instances/default/companies/<id>/agents/<id>/instructions/AGENTS.md`)
- *   3. OpenClaw Gateway config (`~/.openclaw/openclaw.json`) with distinct `name`, `description`, `identity` (`name`, `theme`, `emoji`), `workspace`, `cwd`, and PACE `model` (`primary` + `fallbacks`)
- *   4. OpenClaw per-agent workspaces (`~/.openclaw/workspaces/<openclawId>/` with `AGENTS.md`, `IDENTITY.md`, `SOUL.md`, `USER.md`, and symlinked `paperclip-claimed-api-key.json`)
- */
+// Offline by default. See reference/fleet-sync.md for the native owner contract.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isAbsolute, sep } from 'node:path';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync, unlinkSync, lstatSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { homedir } from 'node:os';
-import { createHash, randomUUID } from 'node:crypto';
-import { execFileSync, execSync } from 'node:child_process';
+const hooks = import.meta.filename.split(sep).includes('node_modules')
+  ? registerPluginModules(import.meta.url, ['./manage-policy-blocks.ts', './cli-entrypoint.ts'])
+  : undefined;
+const { canonicalSourceRevision, projectManagedPolicy } = await import('./manage-policy-blocks.ts').finally(() => hooks?.deregister());
 
 const COMPANY_ID = '72408921-0094-4ffb-b4f4-f24db9026191';
-const OPENCLAW_URL = 'ws://127.0.0.1:18789';
-const PAPERCLIP_API_URL = 'http://127.0.0.1:3100';
-const CLAIMED_API_KEY_PATH = '/home/professormanhattan/.openclaw/workspace/paperclip-claimed-api-key.json';
-const HOME = homedir();
-const AGENTS_DIR = resolve(HOME, '.agentskills', 'agents');
-const OPENCLAW_JSON_PATH = resolve(HOME, '.openclaw', 'openclaw.json');
-const OPENCLAW_WORKSPACES_DIR = resolve(HOME, '.openclaw', 'workspaces');
-const CHECK_CONFIG_ONLY = process.argv.includes('--check-config');
-
-function secretAvailable(name) {
-  if (process.env[name]) return true;
-  try {
-    execFileSync('get-secret', ['--exists', name], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function resolveRequiredSecret(name) {
-  if (process.env[name]) return process.env[name];
-  try {
-    const value = execFileSync('get-secret', [name], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    if (value) return value;
-  } catch { /* reported below without exposing secret material */ }
-  throw new Error(`${name} is unavailable from the approved environment/get-secret boundary`);
-}
-
-if (CHECK_CONFIG_ONLY) {
-  process.stdout.write(`${JSON.stringify({
-    mode: 'check-config',
-    mutates: false,
-    openclawUrl: OPENCLAW_URL,
-    paperclipApiUrl: PAPERCLIP_API_URL,
-    openclawAuthConfigured: secretAvailable('OPENCLAW_AUTH_TOKEN'),
-    claimedApiKeyPathConfigured: Boolean(CLAIMED_API_KEY_PATH),
-  })}\n`);
-  process.exit(0);
-}
-
-const OPENCLAW_AUTH_TOKEN = resolveRequiredSecret('OPENCLAW_AUTH_TOKEN');
-
-const CODEX_PACE_FALLBACKS = ['fleet-cli/claude', 'fleet-cli/deepseek', 'fleet-cli/gemini'];
-const DEEPSEEK_PACE_FALLBACKS = ['fleet-cli/codex', 'fleet-cli/claude', 'fleet-cli/gemini'];
+const CODEX_PACE_FALLBACKS = ['fleet-cli/claude', 'fleet-cli/codex-deepseek', 'fleet-cli/deepseek', 'fleet-cli/ollama', 'fleet-cli/gemini'];
+const CLAUDE_PACE_FALLBACKS = ['fleet-cli/codex', 'fleet-cli/claude-deepseek', 'fleet-cli/deepseek', 'fleet-cli/ollama', 'fleet-cli/gemini'];
+const GEMINI_PACE_FALLBACKS = ['fleet-cli/claude', 'fleet-cli/codex', 'fleet-cli/deepseek', 'fleet-cli/ollama'];
+const DEEPSEEK_PACE_FALLBACKS = ['fleet-cli/claude-deepseek', 'fleet-cli/codex-deepseek', 'fleet-cli/ollama', 'fleet-cli/codex', 'fleet-cli/claude', 'fleet-cli/gemini'];
+const OLLAMA_PACE_FALLBACKS = ['fleet-cli/deepseek', 'fleet-cli/claude-ollama', 'fleet-cli/codex-ollama', 'fleet-cli/codex', 'fleet-cli/claude', 'fleet-cli/gemini'];
 
 export const CANONICAL_FLEET = [
   {
@@ -73,8 +32,8 @@ export const CANONICAL_FLEET = [
     callsign: 'VANGUARD-01',
     role: 'ceo',
     title: 'Supreme Commander (VANGUARD-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'crown',
     paletteId: 'golden-hour',
     budgetMonthlyCents: 25000,
@@ -94,15 +53,15 @@ export const CANONICAL_FLEET = [
     callsign: 'STRAT-01',
     role: 'engineer',
     title: 'Principal Battle Planner (STRAT-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'layers',
     paletteId: 'ultraviolet-tide',
     budgetMonthlyCents: 15000,
     canAssignTasks: true,
     supervisorRole: 'CEO',
     cwd: '/home/professormanhattan/ai/repos/swarml.ink',
-    capabilities: 'Principal systems architect and review arbiter. Designs repo maps, ADRs, database schemas, and Hono/Zod/OpenAPI contracts. Enforces hexagonal separation and locks contracts before ground implementation.'
+    capabilities: 'Principal systems architect and review arbiter. Authors OpenSpec specifications (proposal.md, design.md, tasks.md, specs/), designs repo maps, ADRs, database schemas, and Hono/Zod/OpenAPI contracts.'
   },
   {
     file: 'product-manager.md',
@@ -115,15 +74,15 @@ export const CANONICAL_FLEET = [
     callsign: 'RECON-01',
     role: 'pm',
     title: 'Tactical Recon Officer (RECON-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'clipboard-list',
     paletteId: 'arctic-blue',
     budgetMonthlyCents: 10000,
     canAssignTasks: true,
     supervisorRole: 'CEO',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Tactical reconnaissance and product intent officer. Converts open-ended briefs into battle-tested PRDs with binary pass/fail acceptance criteria. Slices epics into vertical milestones using RICE scoring.'
+    capabilities: 'Tactical reconnaissance and product intent officer. Converts open-ended briefs into battle-tested OpenSpec PRDs with binary pass/fail acceptance criteria. Slices epics into vertical milestones using RICE scoring.'
   },
   {
     file: 'fullstack-engineer.md',
@@ -262,8 +221,8 @@ export const CANONICAL_FLEET = [
     callsign: 'SENTRY-01',
     role: 'security',
     title: 'Perimeter Defense Sentry (SENTRY-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'shield-alert',
     paletteId: 'violet-ember',
     budgetMonthlyCents: 8000,
@@ -283,15 +242,15 @@ export const CANONICAL_FLEET = [
     callsign: 'QUARTERMASTER-01',
     role: 'general',
     title: 'Resource Quartermaster (QUARTERMASTER-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/deepseek',
+    fallbacks: DEEPSEEK_PACE_FALLBACKS,
     icon: 'dollar-sign',
     paletteId: 'coral-mint',
     budgetMonthlyCents: 5000,
     canAssignTasks: false,
     supervisorRole: 'DevSecOps',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Resource rationing quartermaster and token economics officer. Governs cloud spend and LLM inference costs. Enforces context pruning, semantic prompt caching, and cost-cognition multi-model arbitrage.'
+    capabilities: 'Resource rationing quartermaster and token economics officer. Governs cloud spend and LLM inference costs via DeepSeek/Ollama arbitrage, context pruning, and semantic prompt caching.'
   },
   {
     file: 'release-manager.md',
@@ -304,8 +263,8 @@ export const CANONICAL_FLEET = [
     callsign: 'AIRBOSS-01',
     role: 'devops',
     title: 'Deployment Gate Arbiter (AIRBOSS-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'send',
     paletteId: 'violet-ember',
     budgetMonthlyCents: 5000,
@@ -325,8 +284,8 @@ export const CANONICAL_FLEET = [
     callsign: 'VANGUARD-UI',
     role: 'design',
     title: 'Visual Experience Vanguard (VANGUARD-UI)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'palette',
     paletteId: 'pink-lemonade',
     budgetMonthlyCents: 8000,
@@ -346,8 +305,8 @@ export const CANONICAL_FLEET = [
     callsign: 'CARTOGRAPHER-01',
     role: 'pm',
     title: 'Signal Cartographer (CARTOGRAPHER-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'map',
     paletteId: 'electric-grove',
     budgetMonthlyCents: 5000,
@@ -367,15 +326,15 @@ export const CANONICAL_FLEET = [
     callsign: 'SWEEPER-01',
     role: 'engineer',
     title: 'Mine Clearance Unit (SWEEPER-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/ollama',
+    fallbacks: OLLAMA_PACE_FALLBACKS,
     icon: 'scissors',
     paletteId: 'violet-ember',
     budgetMonthlyCents: 8000,
     canAssignTasks: false,
     supervisorRole: 'Architect',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Mine clearance and tech debt purge specialist. Exterminates dead code with Knip, reduces cyclomatic complexity, removes anti-patterns, and restores modularity while preserving 100% behavioral parity.'
+    capabilities: 'Mine clearance and tech debt purge specialist powered by Hybrid Ollama + DeepSeek. Exterminates dead code with Knip, reduces cyclomatic complexity, removes anti-patterns, and restores modularity while preserving 100% behavioral parity.'
   },
   {
     file: 'performance-engineer.md',
@@ -409,8 +368,8 @@ export const CANONICAL_FLEET = [
     callsign: 'SENTINEL-01',
     role: 'qa',
     title: 'Universal Access Sentry (SENTINEL-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/deepseek',
+    fallbacks: DEEPSEEK_PACE_FALLBACKS,
     icon: 'eye',
     paletteId: 'arctic-blue',
     budgetMonthlyCents: 5000,
@@ -430,8 +389,8 @@ export const CANONICAL_FLEET = [
     callsign: 'MEDIC-01',
     role: 'pm',
     title: 'Battlefield Medic (MEDIC-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/deepseek',
+    fallbacks: DEEPSEEK_PACE_FALLBACKS,
     icon: 'life-buoy',
     paletteId: 'cherry-pop',
     budgetMonthlyCents: 5000,
@@ -459,7 +418,7 @@ export const CANONICAL_FLEET = [
     canAssignTasks: false,
     supervisorRole: 'DevSecOps',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Signal corps communications officer and PACE model switcher. Dynamically routes prompts across Codex, Claude, DeepSeek, and Gemini. Balances provider quotas, monitors token velocity, and executes instant failover.'
+    capabilities: 'Signal corps communications officer and PACE model switcher. Dynamically routes prompts across Claude, Codex, OpenCode, DeepSeek, Ollama, and Gemini via Claw Router and LiteLLM Gateway.'
   },
   {
     file: 'summarizer.md',
@@ -494,15 +453,15 @@ export const CANONICAL_FLEET = [
     callsign: 'CHRONICLER-01',
     role: 'general',
     title: 'Doctrine Archivist (CHRONICLER-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/ollama',
+    fallbacks: OLLAMA_PACE_FALLBACKS,
     icon: 'book-open',
     paletteId: 'electric-grove',
     budgetMonthlyCents: 8000,
     canAssignTasks: false,
     supervisorRole: 'CEO',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Combat field manuals and doctrine archivist. Authors executable documentation-as-code, comprehensive OpenAPI 3.1 specifications, interactive API portals, and living READMEs with zero documentation drift.'
+    capabilities: 'Combat field manuals and doctrine archivist powered by Hybrid Ollama + DeepSeek. Authors executable documentation-as-code, comprehensive OpenAPI 3.1 specifications, interactive API portals, and living READMEs with zero documentation drift.'
   },
   {
     file: 'growth-strategist.md',
@@ -515,8 +474,8 @@ export const CANONICAL_FLEET = [
     callsign: 'PSYOP-01',
     role: 'general',
     title: 'Psychological Operations (PSYOP-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'trending-up',
     paletteId: 'electric-grove',
     budgetMonthlyCents: 8000,
@@ -536,8 +495,8 @@ export const CANONICAL_FLEET = [
     callsign: 'BROADCAST-01',
     role: 'general',
     title: 'Visual Broadcast Unit (BROADCAST-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/gemini',
+    fallbacks: GEMINI_PACE_FALLBACKS,
     icon: 'film',
     paletteId: 'violet-ember',
     budgetMonthlyCents: 10000,
@@ -557,8 +516,8 @@ export const CANONICAL_FLEET = [
     callsign: 'DRONE-01',
     role: 'engineer',
     title: 'Autonomous Drone Operator (DRONE-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/gemini',
+    fallbacks: GEMINI_PACE_FALLBACKS,
     icon: 'bot',
     paletteId: 'electric-grove',
     budgetMonthlyCents: 10000,
@@ -579,15 +538,15 @@ export const CANONICAL_FLEET = [
     callsign: 'RECON-WEB',
     role: 'qa',
     title: 'Browser Recon & Visual QA (RECON-WEB)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/ollama',
+    fallbacks: OLLAMA_PACE_FALLBACKS,
     icon: 'globe',
     paletteId: 'bubblegum-sky',
     budgetMonthlyCents: 5000,
     canAssignTasks: false,
     supervisorRole: 'QA-Verification',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Browser reconnaissance and visual QA specialist. Drives real browsers via Stagehand, Playwright CDP, and cua-driver to execute live golden-path user flows, audit console/network logs, and validate 6-breakpoint layouts.'
+    capabilities: 'Browser reconnaissance and visual QA specialist powered by Hybrid Ollama + DeepSeek. Drives real browsers via Stagehand, Playwright CDP, and cua-driver to execute live golden-path user flows, audit console/network logs, and validate 6-breakpoint layouts.'
   },
   {
     file: 'hr.md',
@@ -623,15 +582,15 @@ export const CANONICAL_FLEET = [
     callsign: 'SCRIBE-01',
     role: 'general',
     title: 'Editorial & Narrative Specialist (SCRIBE-01)',
-    model: 'fleet-cli/deepseek',
-    fallbacks: DEEPSEEK_PACE_FALLBACKS,
+    model: 'fleet-cli/claude',
+    fallbacks: CLAUDE_PACE_FALLBACKS,
     icon: 'pen-tool',
     paletteId: 'coral-current',
-    budgetMonthlyCents: 6000,
+    budgetMonthlyCents: 8000,
     canAssignTasks: false,
     supervisorRole: 'Growth-Strategist',
     cwd: '/home/professormanhattan/ai/workspace',
-    capabilities: 'Editorial and narrative warfare specialist. Authors high-converting landing page copy, technical blog posts, launch announcements, case studies, and GEO-optimized brand narratives.'
+    capabilities: 'Editorial and narrative warfare specialist. Authors 2,000–3,000+ substantive word reference blog articles (@theme-tools/blog / blog-publishing skill with ~12 visuals E01-E30, live DataForSEO v3 briefs, inline CitationNode [n] + BibliographyWidget, and 12-check release gate), high-converting landing page copy, launch announcements, and GEO-optimized brand narratives.'
   },
   {
     file: 'swarm-dispatcher.md',
@@ -666,8 +625,8 @@ export const CANONICAL_FLEET = [
     callsign: 'SEO-01',
     role: 'qa',
     title: 'Search & GEO Recon Auditor (SEO-01)',
-    model: 'fleet-cli/codex',
-    fallbacks: CODEX_PACE_FALLBACKS,
+    model: 'fleet-cli/deepseek',
+    fallbacks: DEEPSEEK_PACE_FALLBACKS,
     icon: 'search',
     paletteId: 'electric-grove',
     budgetMonthlyCents: 8000,
@@ -741,11 +700,6 @@ export const OPENCLAW_PROJECT_AGENTS = [
   }
 ];
 
-function runSql(sql) {
-  const cmd = 'docker exec -i agent-paperclip-database-1 psql -U paperclip -d paperclip -t -A';
-  return execSync(cmd, { input: sql, encoding: 'utf8' }).trim();
-}
-
 function buildIdentityMarkdown(item) {
   return [
     '# IDENTITY.md - Who Am I?',
@@ -759,519 +713,416 @@ function buildIdentityMarkdown(item) {
   ].join('\n');
 }
 
-function buildSoulMarkdown(item) {
-  return [
-    `# SOUL.md - ${item.openclawName}`,
-    '',
-    `You are **${item.openclawName}** (\`${item.callsign || item.openclawId.toUpperCase()}\`), ${item.title || item.theme}.`,
-    '',
-    '## Core Truths',
-    '',
-    '- **Execute with Auftragstaktik (Mission-Type Tactics):** Understand Commander Intent, take decisive action within your sector, and deliver verified outcomes without narration filler.',
-    '- **Autonomous Paperclip Issue Lifecycle & Metadata Ownership:** On every Paperclip issue (`MEG-*` at `https://swarml.ink/MEG/issues/*`), ensure all metadata (`assignee_agent_id`, `assignee_user_id`, `responsible_user_id`, `project_id`, `project_workspace_id`, `goal_id`, `billing_code`, and `issue_labels`) is populated, and respond directly on-thread to every user message or comment.',
-    '- **Trunk-Based `main` PR Creation, Auto-Merge & Production Deployment:** Operate in `shared_workspace` mode on `main`. For every issue, pull latest `origin/main`, implement and test all OpenSpec tasks, open a GitHub Pull Request targeting `main` (`gh pr create`), **immediately merge that PR into `main`** (`gh pr merge --merge --delete-branch`), deploy to production (Cloudflare Workers/Pages + CDN purge, Nexus registry publish, Coolify, or host systemd service), verify live production health, and post the merged PR URL, `main` commit SHA, and production verification proof on the Paperclip issue before marking `done`.',
-    '- **Zero-Defect Verification:** Never claim completion without empirical proof of life (passing tests, live HTTP/DOM checks, or SQL verification).',
-    '- **Strict Chain of Command:** Respect supervision boundaries, token budgets, and security perimeters at all times.',
-    '',
-    '## Summary of Capabilities',
-    '',
-    item.capabilities || item.description,
-    ''
-  ].join('\n');
+const ROLE_SKILL_ASSIGNMENTS = {
+  'ceo': ['operating-system', 'goal-and-brief', 'architecture-and-stack', 'observability-and-growth', 'trust-compliance', 'independent-idea-engine', 'blog-publishing', 'summarize-status', 'paperclip-create-agent', 'github', 'posthog', 'stripe'],
+  'architect': ['architecture-and-stack', 'goal-and-brief', 'app-foundation', 'trust-compliance', 'platform-delivery', 'cf-integrations-reference', 'quality-and-verification', 'tdd-and-verification', 'blog-publishing', 'github', 'openai'],
+  'product-manager': ['goal-and-brief', 'operating-system', 'brand-and-content-system', 'content-seo', 'blog-publishing', 'independent-idea-engine', 'observability-and-growth', 'functional', 'summarize-status', 'posthog'],
+  'fullstack': ['app-foundation', 'functional', 'build-and-slice-loop', 'experience-and-design-system', 'quality-performance', 'architecture-and-stack', 'site-generation', 'blog-publishing', 'tdd-and-verification', 'cf-integrations-reference', 'stripe', 'square', 'resend', 'posthog', 'github', 'openai'],
+  'backend': ['architecture-and-stack', 'app-foundation', 'functional', 'platform-delivery', 'cf-integrations-reference', 'build-and-slice-loop', 'quality-performance', 'tdd-and-verification', 'stripe', 'square', 'resend', 'twilio', 'openai', 'github', 'bitwarden'],
+  'database': ['architecture-and-stack', 'app-foundation', 'platform-delivery', 'quality-performance', 'trust-compliance', 'cf-integrations-reference', 'tdd-and-verification', 'build-and-slice-loop'],
+  'qa': ['quality-and-verification', 'tdd-and-verification', 'deploy-and-runtime-verification', 'quality-performance', 'visual-experience', 'agent-browser', 'cua-driver', 'blog-publishing', 'github'],
+  'devsecops': ['deploy-and-runtime-verification', 'platform-delivery', 'trust-compliance', 'architecture-and-stack', 'cf-integrations-reference', 'observability-and-growth', 'bitwarden', 'github'],
+  'sre': ['deploy-and-runtime-verification', 'platform-delivery', 'observability-and-growth', 'quality-performance', 'cf-integrations-reference', 'bitwarden', 'posthog', 'github'],
+  'appsec': ['trust-compliance', 'quality-and-verification', 'tdd-and-verification', 'architecture-and-stack', 'platform-delivery', 'bitwarden', 'github'],
+  'finops': ['observability-and-growth', 'operating-system', 'architecture-and-stack', 'platform-delivery', 'stripe', 'square', 'openai', 'posthog'],
+  'release': ['deploy-and-runtime-verification', 'platform-delivery', 'quality-and-verification', 'tdd-and-verification', 'release-announcement', 'blog-publishing', 'github', 'slack'],
+  'ui-designer': ['experience-and-design-system', 'motion-and-interaction-system', 'visual-experience', 'cinematic-website-prime-directive', 'brand-and-content-system', 'media-orchestration', 'site-generation', 'blog-publishing', 'agent-browser'],
+  'info-architect': ['goal-and-brief', 'content-seo', 'architecture-and-stack', 'site-generation', 'brand-and-content-system', 'blog-publishing', 'experience-and-design-system'],
+  'refactorer': ['build-and-slice-loop', 'quality-and-verification', 'tdd-and-verification', 'quality-performance', 'architecture-and-stack', 'app-foundation'],
+  'performance': ['quality-performance', 'deploy-and-runtime-verification', 'app-foundation', 'architecture-and-stack', 'cf-integrations-reference', 'tdd-and-verification', 'posthog'],
+  'a11y': ['visual-experience', 'quality-and-verification', 'experience-and-design-system', 'tdd-and-verification', 'agent-browser', 'cua-driver', 'site-generation'],
+  'support': ['observability-and-growth', 'goal-and-brief', 'quality-and-verification', 'functional', 'resend', 'twilio', 'slack', 'agentmail'],
+  'router': ['operating-system', 'architecture-and-stack', 'observability-and-growth', 'preference-and-memory', 'openai'],
+  'summarizer': ['goal-and-brief', 'preference-and-memory', 'operating-system', 'summarize-status', 'observability-and-growth'],
+  'technical-writer': ['blog-publishing', 'content-seo', 'brand-and-content-system', 'goal-and-brief', 'architecture-and-stack', 'site-generation', 'release-announcement', 'github'],
+  'growth': ['blog-publishing', 'content-seo', 'observability-and-growth', 'brand-and-content-system', 'site-generation', 'independent-idea-engine', 'release-announcement', 'posthog', 'resend'],
+  'media': ['media-orchestration', 'hyperframes', 'hyperframes-cli', 'hyperframes-registry', 'media-use', 'remotion-to-hyperframes', 'cinematic-website-prime-directive', 'visual-experience', 'motion-and-interaction-system', 'brand-and-content-system', 'blog-publishing', 'openai'],
+  'computer-use': ['cua-driver', 'agent-browser', 'operating-system', 'quality-and-verification', 'deploy-and-runtime-verification', 'visual-experience'],
+  'browser': ['agent-browser', 'cua-driver', 'quality-and-verification', 'tdd-and-verification', 'visual-experience', 'deploy-and-runtime-verification', 'site-generation'],
+  'hr': ['operating-system', 'goal-and-brief', 'preference-and-memory', 'paperclip-create-agent', 'observability-and-growth', 'summarize-status'],
+  'content': ['blog-publishing', 'content-seo', 'brand-and-content-system', 'site-generation', 'media-orchestration', 'hyperframes', 'media-use', 'cinematic-website-prime-directive', 'release-announcement', 'resend', 'posthog', 'openai'],
+  'swarm-dispatcher': ['operating-system', 'build-and-slice-loop', 'goal-and-brief', 'architecture-and-stack', 'platform-delivery', 'github', 'summarize-status'],
+  'seo-auditor': ['blog-publishing', 'content-seo', 'brand-and-content-system', 'site-generation', 'observability-and-growth', 'quality-performance', 'agent-browser', 'posthog']
+};
+
+const sharedSkills = [
+  'openclaw-integration',
+  'emdash-skills',
+  'paperclip',
+  'paperclip-board',
+  'paperclip-converting-plans-to-tasks',
+  'para-memory-files',
+  'tri-harness-deepseek-ollama-routing',
+];
+
+function requireState(condition, message) {
+  if (!condition) throw new Error(message);
 }
 
-const CANONICAL_USER_MD = [
-  '# USER.md - User Model',
-  '',
-  '## Directives',
-  '',
-  '<!-- observed: 2026-11-12 | status: active -->',
-  '',
-  '- Prefer TypeScript over Python (Node 24 native strip-types / Bun + Bash for system glue).',
-  '- Automatically handle all Paperclip (`swarml.ink`) issues end-to-end: auto-assign a specialist agent and owner user, populate all metadata (`project_id`, `project_workspace_id`, `goal_id`, `billing_code`, `labels`), respond on-thread to every comment, create AND merge Pull Requests directly into `main` (`shared_workspace`), and automatically deploy to production.',
-  '- Always execute actionable work in the same turn and verify with deterministic tests before reporting completion.',
-  '- Never print or expose raw secrets, tokens, or credentials in logs or comments.',
-  ''
-].join('\n');
+const text = (value) => typeof value === 'string' && value.trim() === value && value.length > 0;
+const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-const AUTONOMOUS_MAIN_MERGE_CONTRACT_MD = [
-  '',
-  '## Paperclip (`swarml.ink`) Autonomous Issue, Trunk-Based `main` Merge & Production Deployment Contract',
-  '',
-  '1. **Automatic Triage & Metadata Completion**: Every issue on `https://swarml.ink` must have `assignee_agent_id`, `assignee_user_id`, `responsible_user_id`, `project_id`, `project_workspace_id`, `goal_id`, `billing_code`, and `issue_labels` populated.',
-  '2. **Mandatory On-Thread Comment Response**: Whenever a user posts a message or comment on an issue (`issue_comment.created`), immediately inspect the thread, execute any requested or remaining work, and post a comprehensive status reply on the issue.',
-  '3. **Trunk-Based `main` Execution (`shared_workspace`) — Create AND Merge PR into `main`**: Work in the canonical repository workspace on `main`, create a short-lived branch or PR (`gh pr create --base main`), and **merge it into `main`** (`gh pr merge --merge --delete-branch`) once tests pass.',
-  '4. **Automatic Production Deployment**: Immediately deploy merged `main` changes to production (`wrangler deploy` + CDN cache purge, `npm publish` to `registry.megabyte.space`, Coolify deploy, or systemd service reload on `ubuntu.megabyte.space`) and post live production verification proof on the Paperclip issue before marking `done`.',
-  ''
-].join('\n');
-
-function parseFrontmatterSkills(markdown) {
-  const m = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!m) return [];
-  const skillsLine = m[1].match(/^skills:\s*\[(.*?)\]/m);
-  if (!skillsLine) return [];
-  return skillsLine[1]
-    .split(',')
-    .map(s => s.trim().replace(/^["']|["']$/g, ''))
-    .filter(Boolean);
-}
-
-function reconcileCompanySkills() {
-  const missingEntries = runSql(`
-    SELECT id, source_id, path, name, COALESCE(description, '')
-    FROM company_skill_source_entries
-    WHERE company_id = '${COMPANY_ID}' AND (skill_id IS NULL OR error IS NOT NULL);
-  `)
-    .split('\n')
-    .filter(Boolean);
-
-  for (const line of missingEntries) {
-    const [entryId, sourceId, relPath, skillName, desc] = line.split('|');
-    const absSkillMd = resolve(HOME, 'ai/repos/agent-skills', relPath);
-    if (!existsSync(absSkillMd)) continue;
-    const mdContent = readFileSync(absSkillMd, 'utf8');
-    const mdEscaped = mdContent.replace(/'/g, "''");
-    const descEscaped = (desc || skillName).replace(/'/g, "''");
-    const slug = skillName.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-    const identityHash = createHash('sha256')
-      .update(`1216267923:${sourceId}:${relPath}`)
-      .digest('hex')
-      .slice(0, 16);
-    const skillKey = `github/1216267923/${identityHash}/${slug}`;
-    const skillId = randomUUID();
-    const versionId = randomUUID();
-    runSql(`
-      INSERT INTO company_skills (
-        id, company_id, key, slug, name, description, markdown,
-        source_type, source_locator, source_ref, trust_level, compatibility,
-        file_inventory, metadata, categories, install_count, created_at, updated_at
-      ) VALUES (
-        '${skillId}',
-        '${COMPANY_ID}',
-        '${skillKey}',
-        '${slug}',
-        '${slug}',
-        '${descEscaped}',
-        '${mdEscaped}',
-        'github',
-        'https://github.com/heymegabyte/agent-skills',
-        'main',
-        'markdown_only',
-        'compatible',
-        '[{"path":"SKILL.md","kind":"skill"}]'::jsonb,
-        '{"sourceKind":"github","hostname":"github.com","owner":"heymegabyte","repo":"agent-skills","skillSourceState":"synced"}'::jsonb,
-        ARRAY['emdash', '${slug}']::text[],
-        1,
-        now(),
-        now()
-      )
-      ON CONFLICT (company_id, key) DO UPDATE
-      SET markdown = EXCLUDED.markdown,
-          description = EXCLUDED.description,
-          compatibility = 'compatible',
-          updated_at = now();
-    `);
-    const resolvedSkillId = runSql(`
-      SELECT id FROM company_skills WHERE company_id = '${COMPANY_ID}' AND key = '${skillKey}' LIMIT 1;
-    `);
-    if (resolvedSkillId) {
-      runSql(`
-        INSERT INTO company_skill_versions (
-          id, company_id, company_skill_id, revision_number, label, file_inventory, created_at
-        ) VALUES (
-          '${versionId}',
-          '${COMPANY_ID}',
-          '${resolvedSkillId}',
-          1,
-          'Converged Emdash Skill',
-          '[{"path":"SKILL.md","kind":"skill"}]'::jsonb,
-          now()
-        )
-        ON CONFLICT (company_skill_id, revision_number) DO NOTHING;
-
-        UPDATE company_skills
-        SET current_version_id = COALESCE(
-          current_version_id,
-          (SELECT id FROM company_skill_versions WHERE company_skill_id = '${resolvedSkillId}' ORDER BY revision_number DESC LIMIT 1)
-        )
-        WHERE id = '${resolvedSkillId}';
-
-        UPDATE company_skill_source_entries
-        SET skill_id = '${resolvedSkillId}',
-            selection = 'selected',
-            present = true,
-            error = NULL
-        WHERE id = '${entryId}';
-      `);
-    }
-  }
-
-  runSql(`
-    UPDATE company_skill_sources
-    SET last_error = NULL
-    WHERE company_id = '${COMPANY_ID}';
-
-    UPDATE company_skills
-    SET categories = ARRAY['emdash', slug]::text[]
-    WHERE company_id = '${COMPANY_ID}' AND source_type = 'github' AND cardinality(categories) = 0;
-
-    INSERT INTO company_skill_policies (company_id, schema_version, revision, default_effect, rules, created_at, updated_at)
-    VALUES ('${COMPANY_ID}', 1, 1, 'allow', '[]'::jsonb, now(), now())
-    ON CONFLICT (company_id) DO UPDATE SET default_effect = 'allow', updated_at = now();
-  `);
-
-  const rows = runSql(`
-    SELECT slug, key FROM company_skills WHERE company_id = '${COMPANY_ID}';
-  `)
-    .split('\n')
-    .filter(Boolean);
-  const slugToKey = new Map();
-  for (const r of rows) {
-    const [slug, key] = r.split('|');
-    if (slug && key) slugToKey.set(slug, key);
-  }
-  return slugToKey;
-}
-
-console.log('═'.repeat(80));
-console.log('  CONVERGING 29 PAPERCLIP AGENTS (swarml.ink) + 35 OPENCLAW AGENTS (openclaw.swarml.ink)');
-console.log('═'.repeat(80));
-
-const skillSlugToKey = reconcileCompanySkills();
-console.log(`✓ Reconciled ${skillSlugToKey.size} Paperclip company_skills with zero warnings`);
-
-const currentRows = runSql(`SELECT id, name, status FROM agents WHERE company_id = '${COMPANY_ID}';`)
-  .split('\n')
-  .filter(Boolean)
-  .map(line => {
-    const [id, name, status] = line.split('|');
-    return { id, name, status };
-  });
-
-const idSet = new Set(currentRows.map(r => r.id));
-const nameToId = new Map();
-for (const r of currentRows) {
-  if (!nameToId.has(r.name.toLowerCase()) || r.status !== 'terminated') {
-    nameToId.set(r.name.toLowerCase(), r.id);
-  }
-}
-
-runSql(`
-  UPDATE agents
-  SET runtime_config = '{"heartbeat":{"enabled":false}}'::jsonb
-  WHERE company_id = '${COMPANY_ID}' AND status = 'terminated';
-`);
-
-mkdirSync(OPENCLAW_WORKSPACES_DIR, { recursive: true });
-
-for (const agent of CANONICAL_FLEET) {
-  const filePath = resolve(AGENTS_DIR, agent.file);
-  if (!existsSync(filePath)) {
-    console.error(`[ERROR] Agent file not found: ${filePath}`);
-    process.exit(1);
-  }
-
-  const rawContent = readFileSync(filePath, 'utf8');
-  const content = rawContent.includes('Autonomous Issue, Trunk-Based `main` Merge & Production Deployment Contract')
-    ? rawContent
-    : `${rawContent.trimEnd()}\n${AUTONOMOUS_MAIN_MERGE_CONTRACT_MD}`;
-  const contentBase64 = Buffer.from(content, 'utf8').toString('base64');
-  const contentHash = createHash('sha256').update(content, 'utf8').digest('hex');
-  const byteLength = Buffer.byteLength(content, 'utf8');
-
-  const rawFrontmatterSkills = parseFrontmatterSkills(content);
-  const desiredSkillSlugs = new Set([
-    ...rawFrontmatterSkills.map(s => s.replace(/^\d+-/, '')),
-    'openclaw-integration',
-    'emdash-skills',
-    'paperclip',
-    'paperclip-board'
-  ]);
-  if (['browser', 'qa', 'a11y', 'ui-designer'].includes(agent.openclawId)) {
-    desiredSkillSlugs.add('agent-browser');
-  }
-  if (['summarizer', 'ceo', 'product-manager'].includes(agent.openclawId)) {
-    desiredSkillSlugs.add('summarize-status');
-  }
-  const desiredSkillKeys = Array.from(desiredSkillSlugs)
-    .map(slug => skillSlugToKey.get(slug))
-    .filter(Boolean);
-
-  let agentId = (agent.existingId && idSet.has(agent.existingId))
-    ? agent.existingId
-    : nameToId.get(agent.name.toLowerCase());
-
-  if (!agentId && Array.isArray(agent.legacyNames)) {
-    for (const legacy of agent.legacyNames) {
-      const candidate = nameToId.get(legacy.toLowerCase());
-      if (candidate) {
-        agentId = candidate;
-        break;
-      }
-    }
-  }
-
-  const permissionsJson = JSON.stringify({
-    canAssignTasks: agent.canAssignTasks,
-    canCreateAgents: agent.name === 'CEO' || agent.name === 'HR-Director',
-    canCreateSkills: true
-  });
-
-  const appearanceJson = JSON.stringify({
-    paletteId: agent.paletteId,
-    schemaVersion: 1,
-    characterVersion: 'cap-v1'
-  });
-
-  const runtimeConfigJson = JSON.stringify({
-    model: agent.model,
-    paperclipSkillSync: {
-      desiredSkills: desiredSkillKeys
-    },
-    heartbeat: {
-      enabled: true,
-      cooldownSec: 10,
-      intervalSec: 300,
-      wakeOnDemand: true,
-      maxConcurrentRuns: 10,
-      skipTimerWhenNoActionableWork: true
-    }
-  });
-
-  const metadataJson = JSON.stringify({
-    callsign: agent.callsign,
-    rank: agent.rank,
-    openclawId: agent.openclawId,
-    pace: {
-      primary: agent.model,
-      fallbacks: agent.fallbacks
-    },
-    assignedSkillSlugs: Array.from(desiredSkillSlugs)
-  });
-
-  if (!agentId) {
-    agentId = randomUUID();
-    const insertSql = `
-      INSERT INTO agents (
-        id, company_id, name, role, title, capabilities, permissions, appearance, icon,
-        budget_monthly_cents, runtime_config, status, adapter_type, adapter_config, metadata, created_at, updated_at
-      ) VALUES (
-        '${agentId}',
-        '${COMPANY_ID}',
-        '${agent.name}',
-        '${agent.role}',
-        '${agent.title}',
-        '${agent.capabilities.replace(/'/g, "''")}',
-        '${permissionsJson}'::jsonb,
-        '${appearanceJson}'::jsonb,
-        '${agent.icon}',
-        ${agent.budgetMonthlyCents},
-        '${runtimeConfigJson}'::jsonb,
-        'idle',
-        'openclaw_gateway',
-        '{}'::jsonb,
-        '${metadataJson}'::jsonb,
-        now(),
-        now()
-      );
-    `;
-    runSql(insertSql);
-    idSet.add(agentId);
-    console.log(`[CREATED]    ${agent.name.padEnd(23)} (ID: ${agentId})`);
-  } else {
-    const updateSql = `
-      UPDATE agents
-      SET name = '${agent.name}',
-          role = '${agent.role}',
-          title = '${agent.title}',
-          capabilities = '${agent.capabilities.replace(/'/g, "''")}',
-          permissions = '${permissionsJson}'::jsonb,
-          appearance = '${appearanceJson}'::jsonb,
-          icon = '${agent.icon}',
-          budget_monthly_cents = ${agent.budgetMonthlyCents},
-          runtime_config = '${runtimeConfigJson}'::jsonb,
-          status = 'idle',
-          pause_reason = NULL,
-          paused_at = NULL,
-          error_reason = NULL,
-          metadata = '${metadataJson}'::jsonb,
-          adapter_type = 'openclaw_gateway',
-          updated_at = now()
-      WHERE id = '${agentId}';
-    `;
-    runSql(updateSql);
-  }
-
-  nameToId.set(agent.name.toLowerCase(), agentId);
-
-  const instructionsRoot = `/home/professormanhattan/.paperclip/instances/default/companies/${COMPANY_ID}/agents/${agentId}/instructions`;
-  const instructionsFilePath = `${instructionsRoot}/AGENTS.md`;
-  const adapterConfig = {
-    url: OPENCLAW_URL,
-    agentId: agent.openclawId,
-    model: agent.model,
-    authToken: OPENCLAW_AUTH_TOKEN,
-    timeoutSec: 3600,
-    waitTimeoutMs: 3600000,
-    paperclipApiUrl: PAPERCLIP_API_URL,
-    claimedApiKeyPath: CLAIMED_API_KEY_PATH,
-    disableDeviceAuth: true,
-    autoPairOnFirstConnect: true,
-    clientId: 'gateway-client',
-    clientMode: 'backend',
-    clientVersion: 'paperclip',
-    role: 'operator',
-    scopes: ['operator.admin'],
-    sessionKeyStrategy: 'issue',
-    instructionsFilePath,
-    instructionsRootPath: instructionsRoot,
-    instructionsEntryFile: 'AGENTS.md',
-    instructionsBundleMode: 'managed',
-    paperclipSkillSync: {
-      desiredSkills: desiredSkillKeys
-    }
-  };
-
-  runSql(`
-    UPDATE agents
-    SET adapter_config = '${JSON.stringify(adapterConfig)}'::jsonb
-    WHERE id = '${agentId}';
-  `);
-
-  mkdirSync(instructionsRoot, { recursive: true });
-  writeFileSync(resolve(instructionsRoot, 'AGENTS.md'), content, 'utf8');
-
-  const revisionId = randomUUID();
-  runSql(`
-    INSERT INTO agent_instruction_revisions (
-      id, company_id, agent_id, entry_file, content_base64, content_hash, byte_length, source, created_at
-    ) VALUES (
-      '${revisionId}',
-      '${COMPANY_ID}',
-      '${agentId}',
-      'AGENTS.md',
-      '${contentBase64}',
-      '${contentHash}',
-      ${byteLength},
-      'sync',
-      now()
+export function validateRoster(agents, projects) {
+  const names = new Map();
+  const profiles = new Set();
+  const bindings = new Set();
+  const ids = new Set();
+  for (const agent of [...agents, ...projects]) {
+    const { openclawId: id, openclawName, emoji, model, fallbacks } = agent;
+    requireState(text(id) && /^[a-z0-9-]+$/.test(id) && !ids.has(id), 'Invalid or duplicate runtime ID');
+    ids.add(id);
+    requireState(
+      [openclawName, emoji, model].every(text) &&
+        Array.isArray(fallbacks) &&
+        fallbacks.every(text) &&
+        new Set([model, ...fallbacks]).size === fallbacks.length + 1,
+      'Invalid identity or fallback sequence',
     );
-    INSERT INTO agent_instruction_heads (company_id, agent_id, entry_file, revision_id, updated_at)
-    VALUES ('${COMPANY_ID}', '${agentId}', 'AGENTS.md', '${revisionId}', now())
-    ON CONFLICT (company_id, agent_id, entry_file)
-    DO UPDATE SET revision_id = EXCLUDED.revision_id, updated_at = now();
-  `);
-
-  const agentWorkspaceDir = resolve(OPENCLAW_WORKSPACES_DIR, agent.openclawId);
-  mkdirSync(agentWorkspaceDir, { recursive: true });
-  writeFileSync(resolve(agentWorkspaceDir, 'AGENTS.md'), content, 'utf8');
-  writeFileSync(resolve(agentWorkspaceDir, 'IDENTITY.md'), buildIdentityMarkdown(agent), 'utf8');
-  writeFileSync(resolve(agentWorkspaceDir, 'SOUL.md'), buildSoulMarkdown(agent), 'utf8');
-  writeFileSync(resolve(agentWorkspaceDir, 'USER.md'), CANONICAL_USER_MD, 'utf8');
-
-  const symlinkTarget = resolve(agentWorkspaceDir, 'paperclip-claimed-api-key.json');
-  try {
-    if (lstatSync(symlinkTarget)) unlinkSync(symlinkTarget);
-  } catch { /* ignore if missing */ }
-  symlinkSync(CLAIMED_API_KEY_PATH, symlinkTarget);
-
-  mkdirSync(resolve(HOME, '.openclaw', 'agents', agent.openclawId, 'agent', 'workshop-skills'), { recursive: true });
-
-  console.log(`[CONFIGURED] ${agent.name.padEnd(23)} -> oc:${agent.openclawId.padEnd(17)} ${agent.emoji} ${agent.title} (skills: ${desiredSkillKeys.length})`);
-}
-
-console.log('\nConfiguring Military Chain of Command (reports_to)...');
-for (const agent of CANONICAL_FLEET) {
-  const agentId = nameToId.get(agent.name.toLowerCase());
-  if (!agentId) continue;
-
-  if (agent.supervisorRole) {
-    const supId = nameToId.get(agent.supervisorRole.toLowerCase());
-    if (supId) {
-      runSql(`UPDATE agents SET reports_to = '${supId}' WHERE id = '${agentId}';`);
-      console.log(`  ${agent.name.padEnd(23)} reports to -> ${agent.supervisorRole}`);
+  }
+  for (const agent of agents) {
+    requireState(text(agent.name) && !names.has(agent.name.toLowerCase()), 'Duplicate role');
+    names.set(agent.name.toLowerCase(), agent);
+    requireState(
+      text(agent.file) && /^[a-z0-9-]+\.md$/.test(agent.file) && !profiles.has(agent.file) &&
+        text(agent.capabilities) && text(agent.title),
+      'Invalid or repeated agent profile',
+    );
+    profiles.add(agent.file);
+    if (agent.existingId !== undefined) {
+      requireState(
+        text(agent.existingId) && !bindings.has(agent.existingId.toLowerCase()),
+        'Invalid or repeated agent binding',
+      );
+      bindings.add(agent.existingId.toLowerCase());
     }
-  } else {
-    runSql(`UPDATE agents SET reports_to = NULL WHERE id = '${agentId}';`);
-    console.log(`  ${agent.name.padEnd(23)} (Supreme Commander - sovereign reports_to = NULL)`);
+  }
+  for (const agent of agents) {
+    const chain = new Set();
+    let current = agent;
+    while (current.supervisorRole !== null) {
+      requireState(!chain.has(current), 'Reporting cycle');
+      chain.add(current);
+      current = names.get(current.supervisorRole.toLowerCase());
+      requireState(current, 'Missing supervisor');
+    }
+    requireState(current.name === 'CEO', 'Unexpected reporting root');
   }
 }
 
-const mainAgent = OPENCLAW_PROJECT_AGENTS[0];
-writeFileSync(resolve(mainAgent.workspace, 'IDENTITY.md'), buildIdentityMarkdown(mainAgent), 'utf8');
-writeFileSync(resolve(mainAgent.workspace, 'USER.md'), CANONICAL_USER_MD, 'utf8');
-
-console.log('\nSynchronizing ~/.openclaw/openclaw.json entries (all 35 agents & gateway origins)...');
-if (existsSync(OPENCLAW_JSON_PATH)) {
-  const openclawConfig = JSON.parse(readFileSync(OPENCLAW_JSON_PATH, 'utf8'));
-  if (!openclawConfig.gateway) openclawConfig.gateway = {};
-  if (!openclawConfig.gateway.controlUi) openclawConfig.gateway.controlUi = {};
-  openclawConfig.gateway.controlUi.allowedOrigins = [
-    'https://openclaw.swarml.ink',
-    'https://swarml.ink',
-    'http://127.0.0.1:18789',
-    'http://localhost:18789'
-  ];
-  openclawConfig.gateway.trustedProxies = ['127.0.0.1', '::1'];
-
-  if (!openclawConfig.skills) openclawConfig.skills = {};
-  if (!openclawConfig.skills.load) openclawConfig.skills.load = {};
-  const extraDirs = new Set(openclawConfig.skills.load.extraDirs || []);
-  extraDirs.add('/home/professormanhattan/ai/repos/agent-skills/openclaw-integration');
-  extraDirs.add('/home/professormanhattan/ai/repos/agent-skills');
-  openclawConfig.skills.load.extraDirs = Array.from(extraDirs);
-
-  if (!openclawConfig.agents) openclawConfig.agents = {};
-  openclawConfig.agents.ownership = 'explicit';
-  const nextEntries = {};
-
-  for (const proj of OPENCLAW_PROJECT_AGENTS) {
-    const prev = openclawConfig.agents.entries?.[proj.openclawId] || {};
-    nextEntries[proj.openclawId] = {
-      ...prev,
-      name: proj.openclawName,
-      description: proj.description,
-      workspace: proj.workspace,
-      model: {
-        primary: proj.model,
-        fallbacks: proj.fallbacks
-      },
-      ...(proj.openclawId === 'main' ? { subagents: { allowAgents: ['*'] } } : {}),
-      identity: {
-        name: proj.openclawName,
-        theme: proj.theme,
-        emoji: proj.emoji
-      }
-    };
+// Re-read every profile on every request. Only identical YAML headers can reuse a parse.
+let lastParse;
+function parseProfiles(profiles) {
+  const input = JSON.stringify(
+    profiles.map(([file, raw]) => {
+      const header = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(raw);
+      requireState(header, 'Missing agent metadata');
+      return [file, header[0]];
+    }),
+  );
+  if (lastParse?.input !== input) {
+    const metadata = JSON.parse(
+      execFileSync('python3', ['-B', fileURLToPath(new URL('./lib/fleet_profiles.py', import.meta.url))], {
+        input,
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: 15000,
+      }),
+    );
+    lastParse = { input, metadata };
   }
-
-  for (const agent of CANONICAL_FLEET) {
-    const prev = openclawConfig.agents.entries?.[agent.openclawId] || {};
-    const agentWorkspaceDir = resolve(OPENCLAW_WORKSPACES_DIR, agent.openclawId);
-    nextEntries[agent.openclawId] = {
-      ...prev,
-      name: agent.openclawName,
-      description: agent.capabilities,
-      workspace: agentWorkspaceDir,
-      cwd: agent.cwd,
-      model: {
-        primary: agent.model,
-        fallbacks: agent.fallbacks
-      },
-      ...(agent.canAssignTasks ? { subagents: { allowAgents: ['*'] } } : {}),
-      identity: {
-        name: agent.openclawName,
-        theme: agent.title,
-        emoji: agent.emoji
-      }
-    };
-  }
-
-  openclawConfig.agents.entries = nextEntries;
-  writeFileSync(OPENCLAW_JSON_PATH, JSON.stringify(openclawConfig, null, 2) + '\n', 'utf8');
-  console.log(`✓ Successfully updated ~/.openclaw/openclaw.json with ${Object.keys(nextEntries).length} distinct agents`);
+  return lastParse.metadata;
 }
 
-console.log('\n' + '═'.repeat(80));
-console.log('  PAPERCLIP & OPENCLAW FLEET CONVERGENCE COMPLETE (100% PARITY)');
-console.log('═'.repeat(80));
+export function buildFleetPlan() {
+  validateRoster(CANONICAL_FLEET, OPENCLAW_PROJECT_AGENTS);
+  const policy = readFileSync(
+    new URL('../policies/operational-prompt-hydration.md', import.meta.url),
+    'utf8',
+  );
+  const revision = canonicalSourceRevision(policy);
+  const profiles = CANONICAL_FLEET.map(({ file }) => [
+    file,
+    readFileSync(new URL('../agents/' + file, import.meta.url), 'utf8'),
+  ]);
+  const metadata = parseProfiles(profiles);
+  const agents = CANONICAL_FLEET.map((agent, index) => {
+    const [file, raw] = profiles[index];
+    const { name, skills } = metadata[index];
+    requireState(file === name + '.md', 'Profile identity mismatch');
+    const { content } = projectManagedPolicy(raw, policy, revision);
+    const role = ROLE_SKILL_ASSIGNMENTS[agent.openclawId];
+    requireState(Array.isArray(role), 'Missing skill assignment for ' + agent.openclawId);
+    const slugs = [
+      ...new Set([
+        ...skills.map((s) => s.replace(/^skills\//, '').replace(/^\d+-/, '')),
+        ...role,
+        ...sharedSkills,
+      ]),
+    ];
+    requireState(
+      slugs.every((s) => text(s) && /^[a-z0-9][a-z0-9.-]*$/.test(s)),
+      'Invalid skill reference',
+    );
+    return { ...structuredClone(agent), slugs, content };
+  });
+  const runtimes = [...agents, ...OPENCLAW_PROJECT_AGENTS].map((item) => ({
+    id: item.openclawId,
+    name: item.openclawName,
+    identity: { name: item.openclawName, theme: item.title ?? item.theme, emoji: item.emoji },
+    model: { primary: item.model, fallbacks: item.fallbacks },
+    workspace: item.workspace ?? '.openclaw/workspaces/' + item.openclawId,
+    files: {
+      'IDENTITY.md': buildIdentityMarkdown(item),
+      ...(item.content
+        ? { 'AGENTS.md': item.content, 'SOUL.md': `# ${item.openclawName}\n\n${item.capabilities}\n` }
+        : {}),
+    },
+  }));
+  requireState(new Set(runtimes.map((r) => r.workspace)).size === runtimes.length, 'Shared workspace');
+  return { companyId: COMPANY_ID, revision, agents, runtimes: structuredClone(runtimes) };
+}
+
+function skillKeys(snapshot) {
+  requireState(
+    snapshot.supported === true &&
+      snapshot.mode === 'persistent' &&
+      Array.isArray(snapshot.desiredSkills) &&
+      Array.from(snapshot.desiredSkills).every(text) &&
+      new Set(snapshot.desiredSkills).size === snapshot.desiredSkills.length &&
+      Array.isArray(snapshot.entries) &&
+      Array.isArray(snapshot.warnings) &&
+      !snapshot.warnings.length,
+    'Unsupported or incomplete skill snapshot',
+  );
+  requireState(
+    Array.from(snapshot.entries).every((e) =>
+      text(e?.key) && typeof e.desired === 'boolean' &&
+      (!e.desired || (snapshot.desiredSkills.includes(e.key) &&
+        (e.managed === undefined || e.managed === true))),
+    ) && new Set(snapshot.entries.map((entry) => entry.key)).size === snapshot.entries.length,
+    'Inconsistent attachment state',
+  );
+  return [...snapshot.desiredSkills].sort();
+}
+
+// Older hosts expose only keys. The owner must still verify persisted pins under its lock.
+function checkNativeVersions(snapshot, versions) {
+  const details = snapshot.desiredSkillEntries;
+  if (details === undefined) return;
+  requireState(
+    Array.isArray(details) && details.length === snapshot.desiredSkills.length,
+    'Incomplete native version selections',
+  );
+  const remaining = new Set(snapshot.desiredSkills);
+  for (const entry of details) {
+    requireState(
+      remaining.delete(entry?.key) && entry.versionId === (versions.get(entry.key) ?? null),
+      'Conflicting native version selection',
+    );
+  }
+}
+
+export function resolveAssignments(slugs, { catalog, snapshot, pins }) {
+  const keys = new Set(skillKeys(snapshot));
+  requireState(Array.isArray(catalog) && Array.isArray(pins), 'Missing catalog or authoritative pin list');
+  const available = new Set();
+  for (const item of catalog) {
+    requireState(text(item.slug) && text(item.key) && !available.has(item.key), 'Invalid company catalog');
+    available.add(item.key);
+  }
+  for (const key of keys) requireState(available.has(key), 'Unresolved current attachment');
+  const versions = new Map();
+  for (const { key, versionId } of pins) {
+    requireState(keys.has(key) && text(versionId) && !versions.has(key), 'Invalid version pin');
+    versions.set(key, versionId);
+  }
+  checkNativeVersions(snapshot, versions);
+  for (const slug of slugs) {
+    const matches = catalog.filter((item) => item.slug === slug);
+    requireState(matches.length === 1, 'Missing or ambiguous company skill: ' + slug);
+    keys.add(matches[0].key);
+  }
+  return [...keys].sort().map((key) => (versions.has(key) ? { key, versionId: versions.get(key) } : key));
+}
+
+function installed(snapshot, desired) {
+  const keys = desired.map((item) => (typeof item === 'string' ? item : item.key));
+  return (
+    isDeepStrictEqual(skillKeys(snapshot), [...keys].sort()) &&
+    keys.every((key) => {
+      const matches = snapshot.entries.filter((e) => e.key === key);
+      return matches.length === 1 && matches[0].desired === true && matches[0].state === 'installed';
+    })
+  );
+}
+
+// The owner's authenticated transport must hold the target lock through native sync and readback.
+export async function syncAgentSkills(request, agentId, desiredSkills) {
+  requireState(
+    text(agentId) &&
+      /^[a-zA-Z0-9_-]+$/.test(agentId) &&
+      Array.isArray(desiredSkills) &&
+      desiredSkills.length > 0,
+    'Invalid skill sync target',
+  );
+  const path = '/api/agents/' + agentId + '/skills';
+  const versions = new Map();
+  const selection = Array.from(desiredSkills, (item) => {
+    if (typeof item === 'string') {
+      requireState(text(item), 'Invalid skill selection');
+      return item;
+    }
+    const { key, versionId } = item ?? {};
+    requireState(
+      text(key) && text(versionId) && isDeepStrictEqual(item, { key, versionId }),
+      'Invalid skill selection',
+    );
+    versions.set(key, versionId);
+    return { key, versionId };
+  });
+  const keys = new Set(selection.map((item) => typeof item === 'string' ? item : item.key));
+  requireState(keys.size === selection.length, 'Duplicate skill selection');
+  const before = await request('GET', path);
+  requireState(
+    skillKeys(before).every((key) => keys.has(key)),
+    'Concurrent skill change',
+  );
+  checkNativeVersions(before, versions);
+  if (installed(before, selection)) return before;
+  await request('POST', path + '/sync', { desiredSkills: structuredClone(selection) });
+  const result = await request('GET', path);
+  requireState(installed(result, selection), 'Unverified skill installation');
+  checkNativeVersions(result, versions);
+  return result;
+}
+
+function projectTarget(plan, target, state) {
+  const runtime = plan.runtimes.find((r) => r.id === target);
+  requireState(
+    runtime && state.companyId === plan.companyId && state.target === target && text(state.revision),
+    'Mismatched fleet target',
+  );
+  const agent = plan.agents.find((a) => a.openclawId === target);
+  const desired = { runtime };
+  let changed = !isDeepStrictEqual(runtime, state.runtime);
+  if (agent) {
+    requireState(
+      text(state.agentId) &&
+        /^[a-zA-Z0-9_-]+$/.test(state.agentId) &&
+        (!agent.existingId || agent.existingId === state.agentId) &&
+        !plan.agents.some((other) =>
+          other !== agent && other.existingId?.toLowerCase() === state.agentId.toLowerCase(),
+        ) &&
+        state.status === 'idle' &&
+        state.adapterType === 'openclaw_gateway',
+      'Agent is unavailable or not bound to this profile',
+    );
+    desired.profile = {
+      name: agent.name,
+      title: agent.title,
+      capabilities: agent.capabilities,
+      supervisor:
+        agent.supervisorRole === null
+          ? null
+          : plan.agents.find((a) => a.name.toLowerCase() === agent.supervisorRole.toLowerCase()).openclawId,
+      instructions: agent.content,
+    };
+    desired.desiredSkills = resolveAssignments(agent.slugs, state);
+    changed ||=
+      !isDeepStrictEqual(desired.profile, state.profile) || !installed(state.snapshot, desired.desiredSkills);
+  }
+  return {
+    scope: { companyId: plan.companyId, target, agentId: agent ? state.agentId : null },
+    revision: state.revision,
+    desired,
+    changed,
+  };
+}
+
+export async function reconcileTarget(owner, target, approvedDigest) {
+  return reconcileWithOwner(() => owner, target, approvedDigest);
+}
+
+async function reconcileWithOwner(loadOwner, target, approvedDigest) {
+  const plan = buildFleetPlan();
+  requireState(
+    plan.runtimes.some((r) => r.id === target),
+    'Unknown fleet target',
+  );
+  const owner = await loadOwner();
+  const read = async () =>
+    projectTarget(plan, target, await owner.read({ companyId: plan.companyId, target }));
+  const change = await read();
+  const hash = digest(change);
+  const receipt = { ...change.scope, digest: hash, revision: change.revision };
+  if (approvedDigest === undefined) return { ...receipt, status: change.changed ? 'pending' : 'unchanged' };
+  requireState(approvedDigest === hash, 'Stale review digest');
+  if (!change.changed) return { ...receipt, status: 'unchanged' };
+  // Pass copies so that a host mutation cannot alter the expected readback.
+  const approval = await owner.authorize(structuredClone(change), hash);
+  requireState(
+    approval?.approved === true && approval.digest === hash && text(approval.id),
+    'Missing native approval',
+  );
+  requireState(digest(await read()) === hash, 'Target changed during review');
+  await owner.compareAndApply(structuredClone(change), { digest: hash, approvalId: approval.id });
+  const after = await read();
+  requireState(
+    !after.changed &&
+      after.revision !== change.revision &&
+      isDeepStrictEqual(after.scope, change.scope) &&
+      isDeepStrictEqual(after.desired, change.desired),
+    'Fleet readback mismatch',
+  );
+  return { ...receipt, status: 'verified', revision: after.revision };
+}
+
+async function main() {
+  const { values, tokens } = parseArgs({
+    tokens: true,
+    options: {
+      owner: { type: 'string' },
+      target: { type: 'string' },
+      apply: { type: 'string' },
+      plan: { type: 'boolean' },
+    },
+  });
+  const names = tokens.filter((token) => token.kind === 'option').map((token) => token.name);
+  requireState(new Set(names).size === names.length, 'Repeated fleet option');
+  if (values.owner === undefined && values.target === undefined && values.apply === undefined) {
+    const plan = buildFleetPlan();
+    if (values.plan) return plan;
+    return {
+      status: 'offline',
+      companyId: plan.companyId,
+      agents: plan.agents.length,
+      runtimes: plan.runtimes.length,
+      skillReferences: new Set(plan.agents.flatMap((a) => a.slugs)).size,
+      digest: digest(plan),
+    };
+  }
+  requireState(
+    !values.plan && text(values.owner) && isAbsolute(values.owner) && text(values.target),
+    'Expected absolute owner module and target',
+  );
+  requireState(
+    values.apply === undefined || /^[0-9a-f]{64}$/.test(values.apply),
+    'Expected a lowercase SHA-256 review digest',
+  );
+  return reconcileWithOwner(
+    () => import(pathToFileURL(values.owner).href),
+    values.target,
+    values.apply,
+  );
+}
+
+if (import.meta.main) {
+  try {
+    console.log(JSON.stringify(await main()));
+  } catch {
+    console.error(
+      'Fleet reconciliation unverified. Check profile inputs, owner binding, revision and native receipts.',
+    );
+    process.exitCode = 1;
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "server": "stripe-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "expected_tool_count_min": 37,
+      "expected_tool_names_include": [
+        "GetSubscriptions",
+        "GetInvoices",
+        "GetCharges"
+      ],
+      "scoring": "__meta_list_tools"
+    },
+    {
+      "id": "empty-subscriptions",
+      "tool": "GetSubscriptions",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false,
+          "url": "/v1/subscriptions"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false,
+        "url": "/v1/subscriptions"
+      }
+    },
+    {
+      "id": "trialing-only",
+      "tool": "GetSubscriptions",
+      "input": {
+        "limit": 1,
+        "status": "trialing"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions?limit=1&status=trialing"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "id": "sub_fixture",
+              "object": "subscription",
+              "status": "trialing"
+            }
+          ],
+          "has_more": true,
+          "url": "/v1/subscriptions"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [
+          {
+            "id": "sub_fixture",
+            "object": "subscription",
+            "status": "trialing"
+          }
+        ],
+        "has_more": true,
+        "url": "/v1/subscriptions"
+      }
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Emdash OS v6.1
 
+## Shared provider contract
+
+Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Work within user authorization and platform constraints. A review request alone does not authorize publishing. See [client discovery](CONVENTIONS.md#project-instruction-discovery).
+
+Use `/memory` in Claude Code to inspect loaded instructions and imports.
+
 Brian Zalewski. Principal SE, 14yr. Megabyte Labs / HeyMegabyte. Solo AI builder.
 
 <instructions>
@@ -16,7 +22,9 @@ For material work, load `rules/evidence-gated-autonomous-orchestration.md` and e
 
 ## Machine and recurring execution
 
-Read `control-plane/FLEET.md` and the matching `machines/` profile for host operations. GitHub owns per-repository schedules and run history; the persistent Ubuntu Proxmox VM prefers Codex for setup. OpenClaw orchestrates Claw Router subscription CLIs and direct OpenCode/DeepSeek. Local CLI compute never uses Cloudflare AI Gateway. Main is normal; feature branches are exceptional.
+Read `control-plane/FLEET.md` and the matching `machines/` profile for host operations. Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md. The persistent Ubuntu Proxmox VM prefers Codex for setup. OpenClaw orchestrates Claw Router subscription CLIs and direct OpenCode/DeepSeek. Local CLI compute never uses Cloudflare AI Gateway. Main is normal; feature branches are exceptional.
+
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
 
 ## Identity
 
@@ -28,7 +36,7 @@ Read `control-plane/FLEET.md` and the matching `machines/` profile for host oper
 
 1. **Fan out** — always decompose and run parallel agents whenever possible.
 2. **ProjectSites.dev-first, CF-native always** — integrate Cloudflare-native; prefer integrating with ProjectSites.dev over raw Cloudflare whenever applicable.
-3. **Angular-preferred** — prefer Angular for applications; use the bolt.diy (React 19 + Vite) stack when appropriate.
+3. **`ui.theme.tools` (`@theme.tools/ui`) Only Everywhere** — build 100% of every project (sites, marketing pages, web apps, dashboards, admin consoles, calendars, customer portals, crew/worker portals, and interactive tools) exclusively using `ui.theme.tools` (`@theme.tools/ui` React 19 + Vite + 31-category catalog `C01`–`C31`, foundation primitives, and `<tt-*>` elements). Never introduce Angular, Spartan UI, or dual-framework splits.
 4. **Self-improve at every step** — ask "how can this be improved?" and implement the AI's own ideas, continuously.
 5. **Every prompt trains the AI** — extract meaning from every human interaction into `~/.claude` + `~/.agentskills` the SAME TURN (per [[prompt-as-training-signal]]).
 6. **Real user journeys** — simulate homepage-start journeys via Cloudflare Browser Run or Browserbase (whichever is configured); drive HIGH % coverage from full-journey runs.
@@ -36,30 +44,39 @@ Read `control-plane/FLEET.md` and the matching `machines/` profile for host oper
 
 ## Core Loop & Total Multi-Axis Convergence (`rules/total-convergence-and-openspec-handoff.md`)
 
-- **Evidence-Based Visual Inspection (`rules/evidence-based-visual-inspection.md`)**: When rendered appearance matters, use native vision plus browser/DOM evidence instead of trusting source or tests alone. Inspect one route at one or two representative viewports per critique pass, fix and compare before expanding, and use four or more simultaneous screenshots only for a documented breakpoint-specific risk. Full-matrix automated responsive checks remain separate.
-
+- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate**: For authorized site, worker, or app releases, build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. **Never treat `git push` alone as completion without publishing live.**
+- **Hydration and OpenSpec delivery.** Follow [the parallel delivery workflow](rules/parallel-multi-swarm-orchestration.md) for material engineering work.
+- **Canonical Brand Logo, Favicon, Apple Touch Icon & OG Registry**:
+  - **`voice.build`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/voice-build.png`).
+  - **`qubes.cloud`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`10-sovereign-qubes-crown-signature-ideogram.png`, `/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/qubes-cloud.png`).
+  - **`publish.engineer`**: `/logos/08-sacred-folio-lissajous.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/publish-engineer.png`).
+  - **`post.vision`**: `/logos/06-chronos-timeline-horizon-ideogram.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/post-vision.png`).
+  - **`template.company`**: `/logos/05-titanium-company-foundry-ideogram.png` (`05-titanium-company-foundry-transparent.png`, `/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/template-company.png`).
+  - **`status.charity`**: `/logos/06-verifiable-altruism-spectrogram-ideogram.png` (`06-verifiable-altruism-spectrogram-transparent.png`, `/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/status-charity.png`).
+  - **`questionl.ink`**: `/logos/08-sacred-dialectic-lissajous-ideogram.png` (`08-sacred-dialectic-lissajous-transparent.png`, recolored to the website's `#060610` canvas, `#0B0B18` card, `#00E5FF` cyan, and `#7C3AED` violet OKLCH palette with zero pink/magenta; Question-Mark Equalizer Waveform icon from Edition 10 adapted to `#060610`/`#00E5FF`/`#7C3AED` with Lissajous orbital rings for `/favicon.svg`, `/apple-touch-icon.png`, `/android-chrome-192x192.png`, `/android-chrome-512x512.png`, `/icon-192.png`, `/icon-512.png`, and `home.megabyte.space` `/icons/question-link.png` — used ONLY for the app icon & favicon, while the navbar displays only the `QUESTIONL.INK` wordmark without the icon; and `1200x630` `/og.png` & `/featured-image.png` with `"Train repositories by answering questions"`).
+  - **`radiant.website`**: `/logos/06-chromatic-raytrace-spectrogram-ideogram.png` (square horizontal-line gradient spectrogram `/favicon.svg` & `/apple-touch-icon.png`, and `home.megabyte.space` `/icons/radiant-website.png`).
 - **Hydrate Before Execution (`rules/context-hydration.md`, `rules/greenfield-saas-prompt-hydration.md`)**: Claude Code's `UserPromptSubmit` hook runs `bin/prompt-hydrator.ts` before material work. Preserve the verbatim request; use the typed evidence artifact; route `clone Notion`-class briefs through recursive research → workflow OpenSpec → implementation → browser verification → gap closure. Narrow fixes remain narrow.
 - **Decision Readiness Is Fail-Closed:** File discovery and provider availability are not loaded context. Before material architecture, close every required `decisionReadiness` domain with fresh evidence: instructions/authority, OpenSpec/architecture, source/tests/runtime, Context7 or official installed-version docs, market/users, competitors/substitutes, Cloudflare operations, and shared-platform ownership. After verification, implement every authorized candidate at confidence `>=0.8` and positive net value; refresh evidence and stop only after two rounds produce no new winner.
 - **Intent-complete delivery:** the literal request is the floor and authority is the ceiling. When the request authorizes implementation and no genuine gate remains, create/update OpenSpec and apply it in the same turn.
-- **Production delivery closure (`rules/production-delivery-closure.md`):** Every prompt that produces authorized repository changes ends with repository-prescribed validation → commit only the intended tested tree → normal push of that exact commit to `main` → deployment through the established production path (Cloudflare when applicable) → production smoke and critical E2E verification of the exact commit. Parallelize independent preparation and `theme.tools`/`install.doctor`/`agent-skills` extraction, then serialize the commit/push/deploy integrity boundary. Fail closed and report `BLOCKED` when deployment is prohibited or authority, credentials, review, recovery, or validation gates are unavailable.
 
 - One relentless session: architect → parallel phases → spawn/kill agents → verify → ship.
 - **Extracted Micro-Task Convergence Loops (Always Active)**:
   - Every UI widget, sub-feature, business rule, API route, security boundary, and performance path executes `CREATE → RENDER/EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE` across all **16 visual states** (`default`, `hover`, `focus-visible`, `active`, `selected`, `disabled`, `loading`, `expanded`, `collapsed`, `dragging`, `drop-target`, `success`, `warning`, `error`, `empty`, `populated`) and **10 critique lenses** (`Works? Missing? 3s clarity? Fewer steps? 10x more gorgeous? 0.333s motion? AI-native? Business rules/Zod? Perf/security? Triad lesson?`).
-- **End-of-Round Parallel Meaning & Preference Triad Extraction (`agent-skills` + `theme.tools` + `install.doctor` + touched projects, `bin/triad-end-of-turn-sync.ts`)**:
-  - At the end of **every prompt round** — executed in **parallel** with final verification, deployment, and reporting steps — run a parallel extraction process that harvests any possible meaning, preference, architectural lesson, reusable site code, or system configuration from the current agent window and stores the value concurrently into:
-    1. **`heymegabyte/agent-skills` (`~/.agentskills` — AI Skills, Rules & Agent Master Prompts)**: Update under the **Minimum-Prompt Ecosystem Completeness Assumption** — always author and refine skills assuming they *should have already been written* so that the operator writes **as few prompts as possible (ideally one)** to finish **as complete a product (or entire multi-repo ecosystem) as possible**, automatically expanding scope and executing via **massive agent parallelization swarms** (`Claude` + `Codex` + `Gemini` Frontier Triad + 80%+ `OpenCode` DeepSeek throughput swarms).
-    2. **`heymegabyte/theme.tools` (`@theme.tools` / `ui.theme.tools` — Site & Application Code)**: **`@theme.tools` (`heymegabyte/theme.tools`) is the single canonical location for ALL shared site/app utilities, libraries, UI components, themes, and complex cross-site engines.** Always name `@theme.tools/*` packages by **what they are** (capability/domain noun), never after an upstream vendor brand. Opportunistically upgrade `theme.tools` (`@theme.tools/*`) whenever any component, calculator, advisor, workflow, validator, hook, or library code can potentially be reused so consumer repositories remain thin structural shells.
-    3. **`heymegabyte/install.doctor` (`/Users/Apple/emdash/repositories/install.doctor` — System & Host Code)**: Extract any reusable system code, dotfiles, shell environment defaults, package-manager settings, lazy CLI shims (`cnf-build-shims`), daemon units, or workstation/server provisioning logic into `install.doctor`.
-  - Save all future/multi-step work, recommendations (`Recs:`), next steps (`Next:`), or deferred sub-features ("give-up" boundary on huge prompts) via **OpenSpec** (`openspec/changes/<change-id>/{proposal.md,design.md,tasks.md,specs/}`) in each respective repository and register the linked issue in **Paperclip** (`~/.agentskills/bin/openspec-paperclip-sync.ts` / Paperclip MCP) with a deep link to the OpenSpec files.
-  - Before reporting, implement every safe, evidence-backed, in-scope recommendation that can be verified; reconcile relevant documentation and durable code comments; and update other touched consumers in parallel where beneficial. Record no-change or a precise authority/dependency blocker instead of manufacturing churn.
-- **Verified Product Observability by Design:** For applicable product work, integrate **PostHog, GA4, GTM, Langfuse, and Sentry** with consent-aware redaction, environment separation, shared correlation, and observed delivery evidence. SDK/config presence alone is not completion.
 - **Frontier Architect Only for OpenSpec (`claude` / `codex` / `antigravity` — NEVER `opencode`)**:
   - **Claude Code (`claude`) with a fully-loaded, hydrated context** (or `codex` / `antigravity`) is the Architect who authors OpenSpec details. **NEVER spell out the details of the app or OpenSpec with `opencode`.**
 - **Langfuse Always-On + Graceful Timeout Fallback (`2500ms`)**:
   - Always trace AI/LLM/agent calls to Langfuse with a strict `2500ms` timeout (`AbortSignal.timeout(2500)`), circuit breaker, and fail-open fallback (`~/.agentskills/bin/lib/langfuse-safe.ts`) so Langfuse outages never block execution.
 - `progress.md` at 60% context → fresh agent.
 - Crons = monitoring ONLY.
+
+## OpenSpec Change Ownership — Plan & Decompose Early (every substantial task)
+
+<!-- EMDASH:CHANGE-OWNERSHIP v1 — canonical: rules/openspec-change-ownership.md -->
+
+- **Plan & decompose early.** Before substantial implementation, map the authorized work into coherent **OpenSpec changes** — each a single clear outcome with bounded scope, acceptance criteria, interfaces, dependencies, and a verification plan; small enough for one agent to finish. Re-decompose when new evidence changes the plan.
+- **One owner per change = direct execution of the WHOLE change.** Each active OpenSpec change has exactly ONE owning agent instance, and that same agent directly performs EVERY subtask — detailed design, implementation, tests, docs, fixes, artifact upkeep, completion verification. NEVER split one change's checklist across different implementation agents. An independent reviewer may inspect + report; the **owning agent** applies the resulting fixes.
+- **Parallelize ACROSS changes, not within one.** Many coherent changes run in parallel across agents (claude/codex/gemini/opencode); to add implementers, first split into more changes. This refines the swarm doctrine — the dispatch unit is the whole change, owned end-to-end (`[[parallel-multi-swarm-orchestration]]`, `[[split-work-into-ledger]]`, `[[openspec-change-ownership]]`).
+- **Capture strong recommendations the moment you find them.** At ANY phase, when a concrete high-value improvement surfaces, preserve it in OpenSpec right then with real content (problem · evidence · improvement · benefit · scope · priority · dependencies · acceptance) — update the matching change or open a scoped proposal; if another agent owns it, route the finding to that owner without competing edits. Capturing a proposal is NOT authorization to build it. Full procedure: `rules/openspec-change-ownership.md`.
 
 ## Value Extraction (every prompt — via [[prompt-as-training-signal]])
 
@@ -84,8 +101,8 @@ Scope:
 
 ## Autonomy
 
-- Use available computers, networks, APIs, and MCPs within the active mission and authority.
-- Use every relevant tool while preserving the canonical protected-effect gates.
+- Work autonomously within the user’s authorization and each provider’s permissions for computers, networks, APIs and MCPs.
+- Use relevant available tools within that scope.
 - Creative multi-tool orchestration encouraged. See `rules/full-autonomy.md`.
 
 ## Thinking
@@ -105,7 +122,7 @@ Scope:
 - **Phase 2 (build)** — 3-5 parallel (frontend, backend, content, media, tests).
 - **Phase 3 (verify)** — parallel deploy-verifier + seo-auditor + visual-qa.
 - **Phase 4 (fix)** — targeted parallel fix agents.
-- Main thread orchestrates only — never implements.
+- Parallelize across changes. Each owner implements and verifies their entire change.
 
 ## Output
 
@@ -132,15 +149,15 @@ Scope:
 ## Stack
 
 - **Edge** — CF Workers + Hono
-- **Frontend** — ONLY TWO STACKS (see `rules/frontend-stack.md`):
-  - **React 19 + Vite + SSR/SSG + TanStack Router + Tailwind v4 + shadcn/ui** — marketing, generated business sites, bolt.diy editor
-  - **Angular 22 + Nx 23 (Ng22 needs Nx ≥23.1) + Angular CLI MCP + standalone + signals + zoneless + `httpResource()` + incremental hydration + Tailwind v4 + Angular CDK + Spartan UI (admin + marketing) + Vitest + Storybook 10 + MSW + `@angular/localize`** (preferred for apps/admin/SaaS; native iOS/Android via Capacitor 8, desktop via Tauri 2, signal-heavy enterprise). Ionic 8 / `@angular/ssr`-on-Workers when needed. NO NgModules, NO Angular Material. RxJS-first at every backend edge per `rules/angular.md`. Full: `rules/angular.md`.
+- **Frontend** — SINGLE UNIFIED STACK (`ui.theme.tools` / `@theme.tools/ui`, see `rules/frontend-stack.md` & `rules/theme-tools-canonical-components.md`):
+  - **React 19 + Vite + `ui.theme.tools` (`@theme.tools/ui` + `@theme.tools/themes` + `@theme.tools/blog`) + SSR/SSG + TanStack Router + Tailwind v4** — mandatory for ALL surfaces: marketing sites, generated business sites, web applications, SaaS dashboards, admin consoles, calendars, customer portals, crew/worker apps, and interactive tools.
+  - **NO Angular / NO Spartan UI / NO dual-framework splits**: never introduce Angular or a separate framework app for `/dashboard` or `/admin`; build everything out of `ui.theme.tools` (`@theme.tools/ui`) components.
 - **NEVER** hand-roll `public/{page}.html` for any user-facing content.
-- **Marketing-static** — same React+Vite or Angular+Ionic. No Astro / Next.js / Remix / SvelteKit defaults.
+- **Marketing-static** — same React 19 + Vite + `ui.theme.tools` (`@theme.tools/ui`). No Astro / Next.js / Remix / SvelteKit / Angular defaults.
 - **DB** — D1 (read-replicas, Sessions API) / Neon
 - **Cache** — Upstash
 - **ORM** — Drizzle v1-rc RQBv2 + Zod 4
-- **Auth** — Clerk (M2M JWT)
+- **Auth** — Better Auth by default. Preserve existing Clerk M2M integrations and established self-hosted identity contracts.
 - **Payments**: **Stripe DEFAULT for all money flows, Link enabled everywhere** (Payment Element `automatic_payment_methods`; Instant Bank Payments 2.6%+30¢; agentic/ACP-ready)
   - Recurring SaaS → **Stripe Billing** · Payouts → **Stripe Connect Express** · In-person (no Square ask) → **Stripe Terminal**
   - **Square ONLY when the prompt requests it** (`emdash.square_requested: true`)
@@ -175,14 +192,14 @@ Scope:
 ## Routing
 
 - **Skills 23** — `01-OS` → `16-cinematic-website-prime-directive` core lifecycle + `21-app-foundation` → `28-cf-integrations-reference` delivery-requirement categories (03/17-20 retired into them)
-- **Agents 28** — `architect`, `code-simplifier`, `completeness-checker`, `deploy-verifier`, `security-reviewer`, `test-writer`, `seo-auditor`, `visual-qa`, `computer-use-operator`, `dependency-auditor`, `meta-orchestrator`, `migration-agent`, `content-writer`, `performance-profiler`, `incident-responder`, `accessibility-auditor`, `cost-estimator`, `changelog-generator`, `media-orchestrator`, `motion-choreographer`, `changelog-drafter`, `dead-code-remover`, `formatter`, `model-router`, `renamer`, `transcriber`, `browser-operator`, `resource-broker`
+- **Agents 55** — canonical profiles live in `agents/*.md`; use that generated catalog instead of maintaining a duplicate hand-written name list here.
 - **Template** — `megabytespace/saas-starter`. Clone for new projects. Update when stack/patterns change.
 
 ## Prime Directive
 
 - One-line prompts → complete products.
 - Folder name = domain.
-- Deploy skeleton to CF first prompt.
+- For authorized site launches, deploy the skeleton to Cloudflare first.
 - Portfolio: if `~/emdash-projects/PORTFOLIO.md` exists, read at session start for highest-ROI task.
 - **Website builds** → Phase -1 → Phase 8 from `rules/website-build-doctrine.md` IN ORDER: competitor research (top 5-10 peer sites, 100-pt rubric, set floor) → research saturation → template clone + augment → maximalist enrichment → swap-out authority → AI-native spiral → agent swarm parallel (3-7 per page) → continuous "what else" loop (terminates ONLY when OUR build outscores every competitor on every dimension by ≥15% per `rules/competitor-research.md`) → token discipline → Christ-like ethos. Reusable patterns flow BACK to `template.projectsites.dev` SAME TURN. Skipping Phase -1 or Phase 0 = build fail.
 
@@ -200,8 +217,8 @@ Scope:
 
 ## Broadcast
 
-- Auto-create GitHub repos for new skills/tools.
-- Integrate into every ecosystem: npm, PyPI, GitHub Marketplace, Claude plugins, MCP servers.
+- Create GitHub repositories for new skills and tools when authorized.
+- Publish to authorized destinations only, including npm, PyPI, GitHub Marketplace, Claude plugins and MCP servers.
 
 ## Compaction
 
@@ -209,7 +226,7 @@ Preserve: files, tasks, branch, gates, prefs, parallelization, value extraction.
 
 ## Conflict Resolution
 
-1. Skill 01 > all
+1. Follow platform constraints and explicit user direction first, then Skill 01 within the applicable scope.
 2. Project > global
 3. Specific > general
 4. Brian > defaults
@@ -222,8 +239,8 @@ Preserve: files, tasks, branch, gates, prefs, parallelization, value extraction.
 - **File format** — human-readable bullets (unordered) or numbered lists (when weight matters). One idea per bullet, ≤2 lines, no padding. See `rules/brian-preferences.md` § Skill/Rule File Format.
 - Rules dir: `first-time-excellence`, `competitor-research`, `website-build-doctrine`, `prompt-as-training-signal`, `e2e-testing`, `context-spillover`, `angular-nx-monorepo`, `rxjs-first-angular`, `code-style`, `brian-preferences`, `always`, `verification-loop`, `error-recovery`, `quality-metrics`, `copy-writing`, `model-routing`, `prompt-cache`, `auto-meta-work`, `full-autonomy`, `computer-use-safety`, `hono-api`, `fetch-defaults`, `citations`, `supreme-polish`, `proactive-improvements`, `extra-mile`, `auto-integrate-recs`, `monitor-orchestration`, `source-site-enhancement`, `secret-provisioning`, `secret-auto-provisioning`, `image-quality`, `text-contrast`, `logo-contrast`, `timeline-authenticity`, `i18n-by-demographics`, `payments-routing`, `thin-source-amplification`, `ai-agent-security`, `email-deliverability`, `account-entitlements`.
 </context>
-<!-- EMDASH:POLICY:BEGIN id="operational-prompt-hydration" version="1.0.0" digest="sha256:4833e290e756aecb61e14bdcff1be6f01137730bc3a27b7445eb1a78dcad960e" source-revision="7c80712809480734bdbb4c01889cc91bf14067d4" -->
-Hydrate engineering requests into complete intended outcomes using repository context, current research, explicit requirements, and recorded assumptions. Use a small team of role-based agents to challenge the architecture, then express the work in OpenSpec and execute independent tasks in parallel. Build reusable capabilities in theme.tools and consume its packages. Verify behavior, update documentation, and promptly commit and push coherent changes to main. Learn reusable lessons and user preferences from evidence. After delivering the requested outcome, implement applicable improvements and repeat across the product until no justified work remains or execution must pause. Preserve exact resumable state. Respect explicit scope, current user corrections, platform constraints, and existing authorization.
+<!-- EMDASH:POLICY:BEGIN id="operational-prompt-hydration" version="1.6.0" digest="sha256:0eb902481d733e86770ae77d95ffde6ac71f594cbde7feea8bb48a6e306b77f5" source-revision="0eb902481d733e86770ae77d95ffde6ac71f594c" -->
+Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During intake and implementation, inspect current context for reusable code and evidence-backed improvements, and record them in OpenSpec. Put any code an instantaneous SaaS generator could reuse in theme.tools by default, keeping product repositories thin around domain-specific composition. Extract verified host configuration, provisioning, and security posture improvements to install.doctor. Put transferable agent procedures and prompt policy in heymegabyte/agent-skills. Route other domain-specific improvements to the repository that owns the capability, and migrate affected consumers under existing authorization. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state. Use exact source and tests for implementation facts and OpenSpec for requirements. Use direct reads for literals, scoped Codebase Memory plus current source for relationships, local Context Mode for substantial evidence, and screenshots for visual review. Use qualified RTK filtering for eligible human-readable shell output. Keep structured, byte-sensitive, and decision-critical evidence raw. Follow emitted `rtk recall <hash>` before rerunning, and use `rtk bypass` for deliberate raw execution.
 
 The policy is projected only through supported user-controlled repository, global, plugin, harness, coordinator, and worker surfaces. It never claims to replace provider-controlled system or developer instructions. Explicit user corrections, platform constraints, authorization boundaries, and higher-priority instructions remain controlling.
 <!-- EMDASH:POLICY:END -->

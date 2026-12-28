@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "prompt-cache-strategy"
 priority: 2
@@ -17,123 +17,50 @@ paths:
   - "concern:ai-features"
 ---
 
-# Prompt Cache Strategy (Deep Dive)
+# Prompt Cache Strategy
 
-Extends `[[prompt-cache]]` with implementation-grade detail: exact breakpoint placement, model thresholds, ordering rules, invalidation triggers, and a fully annotated worked example.
+Use this guide for authorized Claude Messages API integrations. See [prompt cache optimization](prompt-cache.md) for shared client guidance.
 
-Source: Anthropic. (2025). *Prompt caching*. `docs.anthropic.com/en/docs/build-with-claude/prompt-caching`
+## Eligibility
 
-## Token minimums (hard floor — cache silently skips below these)
+- Check the exact model and platform against the [cache minimums](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+  For example, the Claude API lists 1,024 tokens for Sonnet 4.6 and Opus 4.8, 2,048 for Opus 4.7 and 4,096 for Opus 4.6.
+- Count the cumulative prefix through the intended breakpoint. A large changing suffix cannot make a short prefix eligible.
+- Use [model-specific token counts](https://platform.claude.com/docs/en/build-with-claude/token-counting) when authorized. Recheck usage after a model change.
 
-| Model family | Min cacheable prefix |
-|---|---|
-| claude-opus-4-8 / 4.7 / 4.6 / 4.5 | **4,096 tokens** |
-| claude-haiku-4-5 | **4,096 tokens** |
-| claude-sonnet-4-6 / 4.5 | **1,024 tokens** |
-| claude-opus-4-1 and older Sonnet/Haiku | **1,024 tokens** |
+## Breakpoints and lifetime
 
-- Claude Code subagents run `claude-sonnet-4-6` → 1,024-token floor is achievable with even a modest system prompt + rules pack.
-- Opus 4.7/4.8 tokenizer is ~35% heavier than 4.6 for the same UTF-8 input — a 3,000-token 4.6 prefix becomes ~4,050 tokens on 4.7/4.8, which clears the 4,096 floor naturally; factor into pre-warm decisions.
+- The prefix follows tools, system blocks and messages in that order. Mark the last stable block of each reusable segment.
+- Use at most four breakpoints. Automatic caching uses a slot when it adds a breakpoint. Check support for top-level cache control on the actual platform.
+- For mixed durations, place one-hour markers before five-minute markers. Avoid depending on silent correction of invalid requests.
+- The 20-block lookup window can find previous writes. It cannot create a past write. Keep a marker on a stable boundary when appending many blocks.
+- Review the [worked request](../reference/prompt-cache-strategy.md) before changing placement.
 
-## Pricing multipliers
+## Invalidation
 
-| Operation | Multiplier vs base input price |
-|---|---|
-| Cache write (5 min TTL) | **1.25×** |
-| Cache write (1 hr TTL) | **2.0×** |
-| Cache read (hit) | **0.1×** |
-| Output tokens | 1.0× (unaffected) |
-
-- **Break-even (5 min):** Write costs 1.25× once; reads cost 0.1×. Break-even at read #2. Every subsequent read saves 0.9×/read.
-- **Break-even (1 hr):** Write costs 2.0×. Needs ≥3 reads in the hour for net savings. Use 1 hr TTL only for long-running agents, batch pipelines, or pre-warmed API endpoints with consistent traffic.
-
-## The 4-breakpoint ceiling
-
-Anthropic allows exactly **4** `cache_control` breakpoints per request. Place in descending stability order — most stable first:
-
-```
-BP1 → tools block          (changes rarely — new tool = invalidation)
-BP2 → system prompt        (changes when CLAUDE.md / skill pack changes)
-BP3 → rules + context pack (changes when a rule file is edited)
-BP4 → recent conversation  (changes every turn)
-```
-
-- Unused slots have no cost — skip BP3/BP4 if only 2 breakpoints needed.
-- **1-hr TTL entries MUST appear BEFORE 5-min entries** in the same request. Out-of-order placement silently demotes 1-hr entries to 5-min.
-
-## Content stability ordering
-
-- Put the most stable content at the top within each block — the cache key is a prefix; any mutation invalidates everything after it.
-- Never put session-volatile content (current date, request ID, user ID, timestamps) before a breakpoint — it guarantees a cache miss every turn.
-- Order within the system block: fixed identity → tool list → skill pack summary → session-volatile info (after breakpoints).
-
-See `reference/prompt-cache-strategy.md` for the full worked API call example and per-agent-type placement patterns.
-
-## Cache invalidation triggers
-
-| Trigger | What breaks |
-|---|---|
-| Any tool definition changes | Entire cache cleared (all 4 BPs) |
-| `web_search` / `citations` toggled | System + messages cleared |
-| `tool_choice` changed | Messages cleared; system + tools preserved |
-| Image added/removed from messages | Messages cleared |
-| Thinking mode switch (adaptive↔enabled↔disabled) | Messages cleared |
-| CLAUDE.md / skill rule file edited | System BP and all BPs after it |
-| Model ID changed | Entire cache (different tokenizer = different key space) |
-
-- **Batch edits:** Editing 5 rule files in one turn = 1 invalidation event. Editing across 5 turns = 5 events. Always batch rule file edits.
+- Changed tool definitions can invalidate every later prefix. Toggling web search or citations can invalidate the system and messages.
+- Changes to tool choice can invalidate messages while preserving earlier segments. Inspect actual model behavior for images and thinking blocks.
+- Compare serialized content, model, platform, cache scope and elapsed time. A file edit matters when the resulting request changes.
+- Verify permissions independently on every operation. Cached context provides no authorization.
 
 ## Cache pre-warming
 
-- Send a request with `max_tokens: 1` to populate cache before users arrive.
-- Write still bills at 1.25× or 2.0× but output cost is minimal.
-- Not available in: batch mode, streaming, extended thinking, structured outputs paths.
-
-See `reference/prompt-cache-strategy.md` for the pre-warm curl script.
+- Prefer reuse through normal traffic. Pre-warm only for an authorized workload with a measured latency benefit and a budget for extra writes.
+- Where supported, `max_tokens: 0` avoids generated output. Check cache creation or read usage before assuming success.
+- Exclude streaming, enabled extended thinking, structured output formats, forced tool selection and Message Batches from that zero-output request.
+- Keep the reusable prefix identical to the subsequent request. A pre-warm adds an extra request to the cost comparison.
 
 ## Monitoring cache hit rate
 
-Check `usage.cache_read_input_tokens` in the response body. If consistently 0:
+- Count `input_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens` separately. Sum them for total input on this API.
+- Divide aggregate reads by aggregate total input for the cached token share. Report an empty denominator as unavailable.
+- Price creation by duration using the returned breakdown. Never add both the breakdown and its parent total. Track output and other charges separately.
+- For zero reads, check minimum length, marker placement, prior completion, changed inputs and expiry. Avoid hardcoded expected hit rates.
 
-1. Confirm prefix exceeds model minimum (4,096 for Opus/Haiku 4.5, 1,024 for Sonnet 4.6).
-2. Check no volatile content sits before the breakpoint.
-3. Verify `cache_control: { type: "ephemeral" }` is on the block you want to cache UP TO, not the one after.
-4. Check TTL — 5-min entries expire; if requests are >5 min apart, write cost hits again.
+## Pricing and break-even
 
-**Expected hit rates for well-structured agents:**
-
-- Orchestrator with stable rules pack: **~85–95% warm** after first turn.
-- Subagent with per-task context pack: **~60–80%** (context changes per task).
-- Chat assistant: **~70–90%** on system + tools; conversation history always cold.
-
-**Target: ≥70% warm hit rate** across a session. Below 70% → investigate with the checklist above.
-
-## Cost reduction estimates
-
-| Scenario | Tokens cached | Cache read cost vs uncached | Net saving |
-|---|---|---|---|
-| Full warm (stable system + context) | 90% of input | 0.1× on 90% | ~82% off input cost |
-| Partial warm (system only) | 40% of input | 0.1× on 40% | ~36% off input cost |
-| Cold (no cache or miss) | 0% | 1.0× on all | 0% |
-
-- Output tokens are never cached — on response-heavy tasks, caching has diminishing returns.
-
-## Token-efficient tool use (bonus — Sonnet 4.6 only)
-
-- Add header `anthropic-beta: token-efficient-tools-2025-02-19` on every `messages.create` inside agent / MCP / tool-use loops.
-- Reduces output tokens ~14% on tool-call surfaces. Zero quality impact.
-- Stack with prompt caching — they are orthogonal optimizations.
-- Default-on for all Claude Code subagents per `[[parallel-subagent-economy]]`.
-
-## Integration with `[[model-routing]]`
-
-- **Opus 4.8:** 4,096-token cache floor, same 4-BP ceiling, 2.0× heavier tokenizer than 4.6 — pre-warm decisions must account for this.
-- **Sonnet 4.6:** default subagent model; 1,024-token floor enables caching even lean context packs.
-- **Haiku 4.5:** use for changelog/format/classification; 4,096-token floor means lean system prompts may not cache — pad with ruleset if needed.
-
-## See also
-
-- `[[prompt-cache]]` — canonical ordering rules, TTL table, invalidation summary
-- `[[model-routing]]` — which model per task tier
-- `[[parallel-subagent-economy]]` — subagent fresh-context defaults + token budget
-- `[[opus-quota-fallback]]` — Sonnet 4.6 fallback config when Opus quota exhausted
+- Verify [current rates](https://platform.claude.com/docs/en/about-claude/pricing) for the chosen model and deployment. Read multipliers vary by model.
+- With write multiplier W and read multiplier R, a write followed by n reads costs W + n × R per prefix unit. Uncached cost is 1 + n.
+- At R = 0.1, a five-minute write at 1.25 pays off after one read. A one-hour write at 2 pays off after two reads.
+- Compare lifetimes using actual expiry and rewrite frequency. When both would yield identical hits, the lower write cost wins.
+- For a request with 90% cached input, 10% ordinary input and no writes, R = 0.1 yields 81% input savings. Output remains separately priced.

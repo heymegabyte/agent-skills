@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "design"
+triggers: ["loading screen", "nebula loader", "loading animation", "waiting experience"]
+---
+
 # Nebula Waiting Experience — Cinematic Loading Everywhere
 
 Every waiting / loading / generating / deploying / AI-thinking / navigating / long-running
@@ -36,14 +42,15 @@ hand-roll a one-off spinner. Reference impl: projectsites `app/components/chat/N
 ## Non-negotiables
 
 - **Instant + cheap:** lazy GL init, tiny initial JS, adaptive particle/octave count, dynamic
-  resolution scaling, `requestAnimationFrame`, GPU transforms, no per-frame React/Angular change
-  detection, PAUSE render on `document.hidden`. Smooth on ordinary mobile. WebGPU enhancement
+  resolution scaling, `requestAnimationFrame` and GPU transforms. Avoid React state updates per frame.
+  Pause rendering while hidden. Use WebGPU as an enhancement
   only where supported, never required. Graceful Canvas/CSS fallback when no WebGL.
 - **`prefers-reduced-motion`:** preserve the gorgeous nebula as a rich STATIC frame — kill travel,
   camera motion, flashing, shader animation. Never communicate state by animation alone; keep the
   message AA-legible over the brightest nebula regions.
 - **Subtle reactivity only:** pointer attraction, progress→luminosity, completion pulse. Nothing
   that makes waiting feel SLOWER or distracts.
+- Announce meaningful phase changes through a persistent status region. Hide decorative motion from assistive technology.
 
 ## The iteration doctrine (every loading surface is boosted relentlessly)
 

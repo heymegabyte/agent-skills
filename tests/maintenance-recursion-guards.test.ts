@@ -54,3 +54,19 @@ test('new evidence revision is admitted and excessive recursion fails closed', (
   assert.equal(excessive.admitted, false);
   assert.equal(excessive.reason, 'recursion-depth-exceeded');
 });
+
+test('invalid depth, ambiguous identities and malformed coverage cannot request ordinary work', () => {
+  for (const fields of [
+    { depth: -1 }, { depth: 1.5 }, { depth: '5' }, { depth: null }, { depth: 0, recursionDepth: 5 },
+    { triggerId: 3 }, { triggerId: ' ' }, { triggerId: 'test\nother' }, { kind: 'unknown' },
+    { evidenceRevision: 'x#y' }, { coveredIdentities: 'list' }, { coveredTriggerIds: ['ok', false] },
+  ]) {
+    const result = evaluateMaintenanceAdmission({ triggerId: 'refresh', ...fields });
+    assert.equal(result.admitted, false, JSON.stringify(fields));
+    assert.equal(result.reason, 'invalid-maintenance');
+  }
+  assert.equal(evaluateMaintenanceAdmission({ depth: 1 }).admitted, false);
+  assert.equal(evaluateMaintenanceAdmission({}).reason, 'not-maintenance');
+  assert.equal(evaluateMaintenanceAdmission({ triggerId: 'refresh', depth: 4, recursionDepth: 4 }).admitted, true);
+  assert.equal(evaluateMaintenanceAdmission({ triggerId: 'refresh', depth: 5 }).reason, 'recursion-depth-exceeded');
+});

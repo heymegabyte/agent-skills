@@ -1,63 +1,41 @@
 #!/usr/bin/env node
 /**
- * audit-always-load-budget.mjs — enforce the priority:1 always-load token budget.
- *
- * The skill-router loads every `priority: 1` rule on EVERY prompt (the only
- * always-load tier — core pack is not auto-expanded). If that set outgrows the
- * ~40K router budget, it crowds out the rules a prompt actually needs and every
- * turn pays the tax. The Jun-2026 arc cut it from 34 rules/59K → 21/31.5K by
- * downgrading domain/SRE rules to priority:2 (they load via triggers when
- * relevant). This guard prevents regression: a new priority:1 rule that pushes
- * the set over budget fails CI — forcing a conscious "is this truly every-prompt?".
- *
- * @example
- * node bin/audit-always-load-budget.mjs        // report
- * node bin/audit-always-load-budget.mjs --ci   // exit 1 if over BUDGET
+ * Estimate always-eligible source costs before provider-specific truncation.
+ * Retain the historical per-file ceiling of UTF-8 bytes / 4, including metadata.
+ * Use --json for machine output and --ci to fail on either budget overage.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BUDGET = 38_000; // priority:1 (tier-1) set — headroom under the router's ~40K budget
-
-// Full always-ELIGIBLE set = priority:1 + every rule with `paths: ["*"]` (match-all).
-// Both load on EVERY prompt at the 150K router budget, so both are the per-turn tax.
-// RATCHET: set just above the current compressed total; lower it as the compression
-// arc shrinks files further. It may only go DOWN — this is what stops the every-prompt
-// load drifting back toward 150K (the Jun-21 user directive). Per [[instruction-compression-playbook]].
-const ELIGIBLE_BUDGET = 68_000; // ~500 headroom for normal doc maintenance; still locks ~11K off the 79K arc start
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const BUDGET = 38_000;
+const ELIGIBLE_BUDGET = 68_000;
 const JSON_OUT = process.argv.includes('--json');
 const CI = process.argv.includes('--ci');
 
-function frontmatter(text) {
-  if (!text.startsWith('---')) return null;
-  const end = text.indexOf('\n---', 3);
-  return end === -1 ? null : text.slice(3, end);
-}
+// Share validated YAML and canonical alias discovery without opening the router database.
+const projection = String.raw`
+import json, runpy
+from pathlib import Path
+router = runpy.run_path("bin/skill-router.py")
+rows = []
+for entry in router["discover_skills"]():
+    priority = entry["priority"]
+    tier1 = priority == 1 and not entry["id"].startswith("skills/")
+    if tier1 or (priority > 1 and "*" in entry["paths"]):
+        path = Path(entry["path"])
+        rows.append(dict(file=path.as_posix(), tokens=(path.stat().st_size + 3) // 4, tier1=tier1))
+print(json.dumps(rows))
+`;
 
-/** True when a frontmatter `paths:` block contains a bare `*` (match-all → always eligible). */
-function hasStarPath(fm) {
-  return /paths:\s*(?:\n\s*-\s*["']?\*["']?|\[\s*["']?\*)/.test(fm);
-}
-
-function collect(predicate) {
-  const out = [];
-  const add = (rel) => {
-    const fm = frontmatter(readFileSync(join(ROOT, rel), 'utf8'));
-    if (fm && predicate(fm)) out.push({ file: rel, tokens: Math.ceil(statSync(join(ROOT, rel)).size / 4) });
-  };
-  for (const f of readdirSync(join(ROOT, 'rules'))) if (f.endsWith('.md')) add(`rules/${f}`);
-  for (const d of readdirSync(ROOT)) {
-    if (/^\d\d-/.test(d)) {
-      try { statSync(join(ROOT, d, 'SKILL.md')); add(`${d}/SKILL.md`); } catch { /* no SKILL.md */ }
-    }
-  }
-  return out.sort((a, b) => b.tokens - a.tokens);
-}
-
-const tier1 = collect((fm) => /^priority:\s*1\b/m.test(fm));
-const eligible = collect((fm) => /^priority:\s*1\b/m.test(fm) || hasStarPath(fm));
+const rows = JSON.parse(execFileSync('python3', ['-B', '-c', projection], {
+  cwd: ROOT,
+  env: { ...process.env, AGENT_SKILLS_ROOT: ROOT },
+  encoding: 'utf8',
+}));
+const tier1 = rows.filter(row => row.tier1);
+const eligible = rows.map(({ file, tokens }) => ({ file, tokens }))
+  .sort((a, b) => b.tokens - a.tokens || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 const tier1Total = tier1.reduce((s, f) => s + f.tokens, 0);
 const eligTotal = eligible.reduce((s, f) => s + f.tokens, 0);
 const tier1Over = tier1Total > BUDGET;
@@ -71,7 +49,7 @@ if (JSON_OUT) {
     heaviest: eligible.slice(0, 8),
   }, null, 2) + '\n');
 } else {
-  console.log(`=== always-load budget (loads on EVERY prompt) ===`);
+  console.log(`=== always-load budget (estimated before routing limits) ===`);
   console.log(`  tier-1 (priority:1):  ${tier1.length} rules · ~${tier1Total} tok · budget ${BUDGET} · ${tier1Over ? '✗ OVER' : '✓ under'}`);
   console.log(`  eligible (+paths:*):  ${eligible.length} rules · ~${eligTotal} tok · budget ${ELIGIBLE_BUDGET} · ${eligOver ? '✗ OVER' : '✓ under'}`);
   if (over) {
@@ -79,4 +57,4 @@ if (JSON_OUT) {
     for (const f of eligible.slice(0, 8)) console.log(`    ${String(f.tokens).padStart(5)}  ${f.file}`);
   }
 }
-process.exit(CI && over ? 1 : 0);
+process.exitCode = CI && over ? 1 : 0;

@@ -12,15 +12,15 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Thrown when slugify receives an empty or whitespace-only string.
+ * Thrown when slugify receives an string with no usable ASCII letters or digits.
  *
  * @example
  *   throw new SlugInputError('   ');
- *   // Error: slugify: input is empty or whitespace-only after normalization (received: "   ")
+ *   // Error: slugify: input is missing letters or digits after normalization (received: "   ")
  */
 export class SlugInputError extends Error {
   constructor(input: string) {
-    super(`slugify: input is empty or whitespace-only after normalization (received: ${JSON.stringify(input)})`);
+    super(`slugify: input is missing letters or digits after normalization (received: ${JSON.stringify(input)})`);
     this.name = "SlugInputError";
   }
 }
@@ -32,7 +32,7 @@ export class SlugInputError extends Error {
 export interface SlugifyOptions {
   /** Maximum character length of the generated slug (default: 60). */
   maxLength?: number;
-  /** Replacement character for invalid sequences (default: "-"). */
+  /** One unreserved punctuation character: "-", "_", "." or "~" (default: "-"). */
   separator?: string;
   /** Allow numeric-only slugs (default: false). */
   allowNumericOnly?: boolean;
@@ -59,13 +59,13 @@ export function unicodeNormalize(text: string): string {
   // NFKD decomposes accented chars into base + combining marks
   return text
     .normalize("NFKD")
-    // Remove combining diacritical marks (U+0300–U+036F)
-    .replace(/[̀-ͯ]/g, "")
+    // Remove marks across all Unicode blocks
+    .replace(/\p{M}/gu, "")
     // Ligate common multi-char replacements that NFKD won't split
     .replace(/æ/gi, "ae")
     .replace(/œ/gi, "oe")
     .replace(/ø/gi, "o")
-    .replace(/ß/gi, "ss")
+    .replace(/[ßẞ]/g, "ss")
     .replace(/þ/gi, "th")
     .replace(/ð/gi, "d")
     .replace(/ł/gi, "l")
@@ -76,12 +76,13 @@ export function unicodeNormalize(text: string): string {
 // Emoji & special-char regex
 // ---------------------------------------------------------------------------
 
-// Matches emoji (broad range), control chars, and non-ASCII after normalization
+// Matches leftover non-ASCII code points after normalization
 const NON_ASCII_RE = /[^\x00-\x7F]/g;
 // Matches anything that is not a letter, digit, or separator candidate
 const NON_ALPHANUMERIC_RE = /[^a-z0-9]+/g;
 // Leading/trailing separators
 const TRIM_SEPARATOR_RE = /^-+|-+$/g;
+const DEFAULT_MAX_LENGTH = 60;
 
 // ---------------------------------------------------------------------------
 // slugify
@@ -97,40 +98,44 @@ const TRIM_SEPARATOR_RE = /^-+|-+$/g;
  *  4. Trim leading/trailing separators
  *  5. Truncate to `maxLength` (default 60), never cutting mid-word if avoidable
  *
+ * @throws {RangeError} for invalid lengths or separators.
  * @throws {SlugInputError} when the input reduces to an empty string.
  *
  * @example
  *   slugify("Hello, World!");         // "hello-world"
  *   slugify("Søren Kierkegaard");     // "soren-kierkegaard"
- *   slugify("  foo  bar  ", { maxLength: 5 }); // "foo-b" (truncated)
+ *   slugify("  foo  bar  ", { maxLength: 5 }); // "foo" (whole word)
  *   slugify("100% Pure 🍋 Lemon");    // "100-pure-lemon"
  */
 export function slugify(text: string, opts: SlugifyOptions = {}): string {
-  const maxLength = opts.maxLength ?? 60;
-  const separator = opts.separator ?? "-";
-
-  if (maxLength < 1) throw new RangeError("slugify: maxLength must be >= 1");
+  const { maxLength = DEFAULT_MAX_LENGTH, separator = "-" } = opts;
+  if (!Number.isSafeInteger(maxLength) || maxLength < 1) {
+    throw new RangeError("slugify: maxLength must be a positive safe integer");
+  }
+  if (typeof separator !== "string" || !/^[-_.~]$/.test(separator)) {
+    throw new RangeError("slugify: separator must be one of - _ . ~");
+  }
 
   let slug = unicodeNormalize(text)
     .toLowerCase()
-    .replace(NON_ASCII_RE, "") // drop leftover non-ASCII (emoji etc.)
-    .replace(NON_ALPHANUMERIC_RE, separator)
+    .replace(NON_ASCII_RE, "")
+    .replace(NON_ALPHANUMERIC_RE, "-")
     .replace(TRIM_SEPARATOR_RE, "");
 
   if (slug.length === 0) throw new SlugInputError(text);
 
-  // Numeric-only guard
-  if (!opts.allowNumericOnly && /^\d+$/.test(slug)) {
-    slug = `item-${slug}`;
-  }
-
-  // Truncate, preferring a clean separator boundary
+  // A separator exactly at the limit ends a complete word.
   if (slug.length > maxLength) {
-    slug = slug.slice(0, maxLength).replace(/-[^-]*$/, "") || slug.slice(0, maxLength);
-    slug = slug.replace(TRIM_SEPARATOR_RE, "");
+    const boundary = slug.lastIndexOf("-", maxLength);
+    slug = slug.slice(0, boundary > 0 ? boundary : maxLength);
   }
 
-  return slug;
+  // Truncating a mixed title can leave just its leading digits.
+  if (!opts.allowNumericOnly && /^\d+$/.test(slug)) {
+    slug = `item-${slug}`.slice(0, maxLength).replace(TRIM_SEPARATOR_RE, "");
+  }
+
+  return slug.replaceAll("-", separator);
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +155,7 @@ export function slugify(text: string, opts: SlugifyOptions = {}): string {
  *   isValidSlug("a--b");         // false (consecutive hyphens)
  */
 export function isValidSlug(text: string): boolean {
-  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(text) && !text.includes("--");
+  return text.length <= DEFAULT_MAX_LENGTH && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(text);
 }
 
 // ---------------------------------------------------------------------------
@@ -159,7 +164,7 @@ export function isValidSlug(text: string): boolean {
 
 /**
  * Given a desired `slug` and a set of already-used slugs, returns a unique
- * variant by appending `-2`, `-3`, etc.
+ * variant by reserving space within 60 characters for `-2`, `-3`, etc.
  *
  * If `slug` is not in `existingSlugs`, it is returned as-is.
  *
@@ -178,11 +183,12 @@ export function slugifyCollision(
 
   if (!existing.has(slug)) return slug;
 
-  let counter = 2;
-  while (existing.has(`${slug}-${counter}`)) {
-    counter++;
+  for (let counter = 2; ; counter++) {
+    const suffix = `-${counter}`;
+    const stem = slug.slice(0, DEFAULT_MAX_LENGTH - suffix.length).replace(/-+$/, "");
+    const candidate = stem + suffix;
+    if (!existing.has(candidate)) return candidate;
   }
-  return `${slug}-${counter}`;
 }
 
 // ---------------------------------------------------------------------------

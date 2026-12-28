@@ -1,97 +1,89 @@
 # Background Agent Output Contract
 
-This document defines the standard output contract for background agents spawned by the meta-orchestrator or any plugin skill.
+Use this contract for background tasks that require a durable Markdown handoff. The orchestrator supplies the assignment, permitted output location and recipient.
 
 ## Output directory
 
-Every background agent MUST write its final output as a Markdown file to:
-
-```
-$CLAUDE_PLUGIN_DATA/agent-output/<agent-name>-<iso-timestamp>.md
-```
-
-- `$CLAUDE_PLUGIN_DATA` — defaults to `~/.claude/plugins/heymegabyte-agent-skills/data/` if unset.
-- `<agent-name>` — the agent's slug (e.g. `deploy-verifier`, `seo-auditor`).
-- `<iso-timestamp>` — ISO 8601 with `T` and `Z`, no spaces, no colons (e.g. `2026-06-28T143022Z`).
+- For Claude Code plugin runs, use the [plugin data directory](https://code.claude.com/docs/en/plugins-reference) when available. Other clients need an explicit approved location.
+- Use `$CLAUDE_PLUGIN_DATA/agent-output/<agent-name>-<utc>-<run-id>.md`. If the root is unavailable, report that limitation and return the summary through the task channel.
+- Use a lowercase slug and a unique run ID containing only ASCII letters, digits and hyphens. Format UTC as `20260628T143022Z` for filenames.
+- Restrict access to the intended reader. Reject links escaping the approved directory and create reports without overwriting earlier runs.
+- Close the completed file before announcing its path. If a write fails, identify the missing artifact and preserve any valid earlier report.
 
 ## Output format
 
-Each output file follows this structure:
+Copy the headings below. Replace placeholders, remove unused optional sections and choose one status.
 
 ```markdown
-# <agent-name> — <iso-timestamp>
+# <agent-name> — <UTC timestamp>
 
 ## Task
 
-One-line description of what was requested.
+Describe the requested outcome and scope in one line.
 
 ## Summary
 
-2–5 sentences covering what was done, key findings, and any blockers.
+Summarize what changed, the strongest evidence and any limitations.
 
 ## Results
 
-- **Result 1**: description with evidence
-- **Result 2**: description with evidence
-- ...
+- Record the check, expected behavior, observed result and relevant revision or environment.
+- Distinguish executed checks from skipped or unavailable checks.
 
 ## Artifacts
 
-- `<path/to/generated/file>` — purpose of the file
-- `<pull-request-url>` — if a PR was created
+- List each verified artifact path or approved URL and its purpose. Write “None” if no artifacts were created.
 
 ## Recommendations
 
-Optional list of follow-up actions or suggestions for the main thread.
+List optional follow-up actions and any dependencies.
 
 ## Status
 
 PASS | FAIL | PARTIAL
 ```
 
-## SessionStart hook behavior
+- Use `PASS` when the requested outcome and required checks are verified. Use `FAIL` for a confirmed unmet requirement and `PARTIAL` for incomplete evidence.
+- Omit credentials, private prompts, identifying data and raw provider errors. Summarize sensitive findings without reproducing them.
 
-The SessionStart hook MUST check for unread output files:
+## SessionStart and acknowledgement
 
-1. List `$CLAUDE_PLUGIN_DATA/agent-output/*.md` sorted by modification time (newest first).
-2. For any file not yet read (tracked via a `.read_stamp` file or `$CLAUDE_PLUGIN_DATA/agent-output/.read-stamp`), prepend a system reminder:
-
-   > Unread agent output available: `<path>`
-
-3. The user or main thread reads the file on demand.
+- The [registered hook](../hooks/hooks.json) runs [the ownership reminder](../hooks/openspec-ownership-session-start.sh). It does not scan reports or maintain read stamps.
+- Send the completed path and status through the originating task channel. The recipient opens the file on demand and acknowledges the specific run.
+- If a future [SessionStart hook](https://code.claude.com/docs/en/hooks) announces unread reports, expose only validated identifiers. Keep the report body out of automatic context.
+- Track acknowledgements by run ID. A listing, notification or modification time alone cannot prove that the recipient reviewed a report.
 
 ## Cleanup
 
-- Output files are retained indefinitely for audit — never delete automatically.
-- The user or a periodic cron may archive files older than 90 days to `agent-output/archive/`.
+- Keep reports under the approved retention policy. Move durable evidence to an approved archive before removing a plugin or its data.
+- The original proposal suggested archiving after 90 days. This contract schedules no automatic deletion or archival.
 
 ## Example output file
 
+This illustrative report covers a partial verification. The measurements and paths are synthetic.
+
 ```markdown
-# deploy-verifier — 2026-06-28T143022Z
+# deploy-verifier — 2026-06-28T14:30:22Z
 
 ## Task
 
-Verify example.com after deploy.
+Verify the deployed example.com homepage at six viewport widths and check field performance.
 
 ## Summary
 
-All checks passed. Site loads in 1.2s, axe reports 0 violations, all 6 breakpoints clean.
+The homepage loaded at all six widths. Field performance data was unavailable.
 
 ## Results
 
-- Page loads: 200 OK in 1.2s
-- Console errors: 0
-- Visual: clean at 375/390/768/1024/1280/1920
-- Accessibility: 0 axe violations
-- SEO: title (58 chars), meta (142 chars), OG tags present, canonical set
-- Performance: LCP 1.4s, CLS 0.03, INP 48ms
+- The homepage returned HTTP 200 at 375, 390, 768, 1024, 1280 and 1920 CSS pixels.
+- Automated accessibility checks reported zero violations in the tested states. Manual testing remains outstanding.
+- The test run did not establish field Interaction to Next Paint.
 
 ## Artifacts
 
-- `e2e/screenshots/deploy-verifier/2026-06-28/` — all breakpoint screenshots
+- `e2e/screenshots/deploy-verifier/2026-06-28/` contains screenshots at the six tested widths.
 
 ## Status
 
-PASS
+PARTIAL
 ```

@@ -1,86 +1,51 @@
 # Marketplace Publishing Plan
 
-Five standalone Claude Code plugin packs extracted from the Emdash monorepo, ordered by cheapest/easiest to publish first.
+These five candidate Claude Code packs are listed in proposed release order. The [current marketplace](../.claude-plugin/marketplace.json) lists `claude-skills` only.
 
----
+## Packaging and acceptance
+
+- Use the [public release checklist](emdash-os-open-source-plan.md) for license, privacy, validation and installation checks.
+- Treat the files below as starting points. Include transitive references, local modules, fixtures and templates required at runtime. Resolve all paths inside the installed plugin.
+- Give each pack its own `.claude-plugin/plugin.json` and catalog source. Declare the listed direct dependencies in the [manifest](https://code.claude.com/docs/en/plugins-reference) for clients that support them.
+- Test each pack in isolation with its declared dependencies. Verify behavior with a missing dependency and document manual installation order for older clients.
 
 ## 1. `emdash-core`
 
-**Name:** Emdash Core  
-**Pitch:** The foundational operating system for AI-assisted development — autonomous engineering discipline, verification loops, and monitor orchestration in one bundle.  
-**Audience:** Solo builders and small teams adopting AI-native workflows.  
-**Files:**
+Solo developers and small teams use the core workflow to plan, implement and verify changes.
 
-- `01-operating-system/`
-- `rules/always.md`
-- `rules/autonomous-engineering.md`
-- `rules/verification-loop.md`
-- `rules/monitor-orchestration.md`
-- `.claude-plugin/plugin.json` (as scaffold)
-**Dependencies:** None (standalone root pack).
-
----
+- Start from `01-operating-system/`, `rules/always.md`, `rules/autonomous-engineering.md`, `rules/verification-loop.md` and `rules/monitor-orchestration.md`.
+- No other proposed pack is required. Replace private host assumptions with explicit prerequisites.
+- Verify that a failed check produces a useful failure report and prevents a completion claim.
 
 ## 2. `site-generator`
 
-**Name:** Site Generator  
-**Pitch:** One-liner marketing sites — competitor research, maximalist design, AI-native features, agent swarm, and deploy in a single slash command.  
-**Audience:** Freelancers, agency owners, and indie hackers who build 10+ sites/year.  
-**Files:**
+Freelancers and agencies turn a short brief into a researched site plan and a tested preview.
 
-- `15-site-generation/`
-- `rules/competitor-research.md`
-- `rules/source-site-enhancement.md`
-- `rules/i18n-by-demographics.md`
-**Dependencies:** Requires `emdash-core` (for autonomous-engineering + verification-loop gates).
-
----
+- Start from `15-site-generation/`, `rules/competitor-research.md`, `rules/source-site-enhancement.md` and `rules/i18n-by-demographics.md`.
+- Require `emdash-core` for workflow and verification. Document template access, build tools and deployment permissions separately.
+- Exercise a fixture brief through preview and verification. Check that missing deployment credentials leave the preview usable and production unchanged.
 
 ## 3. `cinematic-web`
 
-**Name:** Cinematic Web  
-**Pitch:** Pre-hydrated SPAs with View Transitions, bento grids, glass+grain textures, and motion choreography — everything needed for a stunning dark-first brand site.  
-**Audience:** Design-forward developers and agencies building premium brand presences.  
-**Files:**
+Design teams add motion, typography and responsive layouts to a generated site.
 
-- `16-cinematic-website-prime-directive/`
-- `rules/image-quality.md`
-- `rules/text-contrast.md`
-- `rules/logo-contrast.md`
-- `rules/timeline-authenticity.md`
-- `rules/progressively-gorgeous-ui.md`
-**Dependencies:** Requires `site-generator` (which pulls in `emdash-core` transitively).
-
----
+- Start from `16-cinematic-website-prime-directive/`, `11-motion-and-interaction-system/`, `rules/image-quality.md`, `rules/text-contrast.md`, `rules/logo-contrast.md` and `rules/timeline-authenticity.md`.
+- Require `site-generator`, which depends on `emdash-core`. Confirm all three load in a clean workspace.
+- Check keyboard navigation, legibility and reduced motion with transitions enabled and disabled. Preserve access to content when animations fail.
 
 ## 4. `mcp-forge`
 
-**Name:** MCP Forge  
-**Pitch:** Auto-generate hardened MCP servers from any OpenAPI spec — register, deploy, eval, prune, and maintain with discipline-grade error semantics and mock-mode testing.  
-**Audience:** Backend engineers and platform teams shipping API wrappers at scale.  
-**Files:**
+Platform teams generate and test MCP tools for supported OpenAPI 3.0 and 3.1 operations.
 
-- `19-mcp-authoring/`
-- `rules/mcp-error-semantics.md`
-- `rules/eval-mock-mode-discipline.md`
-- `rules/forge-from-openapi.md` (from `commands/`)
-- `bin/forge-skill-from-openapi.mjs`
-- `bin/validate-mcp-tools.mjs`
-**Dependencies:** Requires `emdash-core` (for verification-loop gates).
-
----
+- Start from `bin/forge-skill-from-openapi.mjs`, `bin/validate-mcp-tools.mjs`, `forge-templates/`, `template/utils/mcp-error-response.ts` and imported helpers.
+- Include `reference/mcp-server-hardening.md`, `reference/mcp-error-semantics.md` and `rules/eval-mock-mode-discipline.md`.
+- Require `emdash-core` for verification. Specify the runtime, parser and generated server dependencies. Document skipped operations.
+- Generate into an empty directory from a local fixture. Validate the tool list, mock success and failure responses and confirm invalid inputs stop before dispatch.
 
 ## 5. `superpowers-lite`
 
-**Name:** Superpowers Lite  
-**Pitch:** The full brainstorm-build-review-finish process chain without cargo-culting the deep-brainstorm cult — perfect for teams who want structured delivery without the ceremony.  
-**Audience:** Small engineering teams (2-8 people) wanting structured AI-assisted delivery.  
-**Files:**
+Small teams use a structured sequence for brainstorming, implementation, review and delivery.
 
-- `20-superpowers/`
-- `rules/multi-harness-portability.md`
-- `rules/context-spillover.md`
-- `rules/extra-mile.md`
-- `rules/auto-integrate-recs.md`
-- `commands/process.md`
-**Dependencies:** Requires `emdash-core` (for autonomous-engineering + monitor-orchestration).
+- Start from `commands/process.md`, `reference/multi-harness-portability.md`, `rules/context-spillover.md`, `rules/extra-mile.md` and `rules/auto-integrate-recs.md`.
+- Require `emdash-core` for orchestration and verification. Resolve each command reference against the packaged files.
+- Exercise one change from brief to review. Confirm ownership, evidence and unresolved blockers survive a handoff.

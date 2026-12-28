@@ -1,105 +1,51 @@
-# Architecture
+# Release control plane architecture
 
-How claude-bootstrap turns a one-sentence intent into a **verified live change** on
-Cloudflare, from any surface (laptop, Claude Code web, chat), with no laptop
-`~/.claude` assumed.
+The portable CLI produces local plans and HTTP observations. The release commands coordinate authorized providers, browser checks and recovery.
 
-## 1. DeploymentController capability interface
+## Responsibility boundaries
 
-Every deploy provider implements the same six capabilities so the loop is
-provider-agnostic:
+| Stage | Evidence |
+| --- | --- |
+| Resolve | Project manifest, optional registry and inspected Worker configuration agree |
+| Preflight | Target, permissions, revision, build, release owner and recovery version confirmed |
+| Publish | One release authority reports the intended revision and traffic allocation |
+| Invalidate | Changed public URLs and cache variants reconciled with build output |
+| Verify | Direct HTTP evidence and a browser journey match the intended release |
+| Recover | Compatible version or traffic allocation restored and independently verified |
 
-| Capability | Meaning |
-|---|---|
-| `resolveTarget` | intent + registry → concrete target (worker, hostname, routes, cache strategy) |
-| `preflight` | resources exist, creds present, build clean, rollback ref captured |
-| `deploy` | publish preview then production |
-| `invalidate` | run the minimal cache-invalidation plan |
-| `verify` | HTTP then browser; confirm change is observable on the live URL |
-| `rollback` | restore the captured pre-deploy version |
+Prefer the configured ProjectSites.dev integration when it covers the operation. Otherwise use the approved Cloudflare integration, scoped Wrangler or REST access, or the repository’s Workers Builds pipeline. Check actual support before acting. Do not publish twice for the same push.
 
-**Provider order** (first that can serve the target wins):
+## CLI contracts
 
-1. **ProjectSites MCP** — the eventual **primary**; managed deploy + invalidate + verify.
-2. **Cloudflare MCP / official plugin** — CF-native operations over remote MCP.
-3. **wrangler CLI + CF REST** — the direct-CF adapters that are the **working
-   provider today**.
-4. **GitHub push → Workers Builds** — push a branch; Cloudflare builds/deploys,
-   keeping CF creds inside Cloudflare.
+- `doctor` reports local runtime and environment presence. It does not contact providers. Treat a successful exit as completion of that diagnostic only.
+- `resolve` combines repository inference, the optional registry and project manifest. Inspect conflicts, aliases and environment overrides. Keep the canonical production URL distinct from a diagnostic fallback.
+- `classify` uses intent and paths. `plan` combines the target, risk and cache recommendations. Inspect the resolved scripts before execution.
+- `invalidation-plan` proposes cache actions from paths. Map source files to deployed URLs and check variants and service worker behavior.
+- Basic `verify` follows redirects and records header presence. Revision mode checks a direct HTTPS page and same-origin JSON health response under a shared deadline.
 
-Direct-CF adapters (3) carry the loop **now**; ProjectSites MCP (1) becomes primary
-as it lands, with no change to callers.
+## Risk and coverage
 
-## 2. ccctl — the deterministic brain
+| Lane | Typical scope | Minimum evidence |
+| --- | --- | --- |
+| Fast | Confirmed static presentation edit | Targeted checks and rendered comparison |
+| Normal | Component or route change | Unit tests, build and affected browser journeys |
+| High | Identity, payments, migrations or routing | Full checks, runtime regression and recovery evidence |
 
-`control-plane/ccctl.mjs` (zero-dep Node ESM) makes the non-negotiable decisions
-deterministically, so the LLM never guesses target, risk, or cache scope:
+Reclassify after file discovery. Project gates take precedence. Use the six required widths for website releases. Treat failures and uncertain impact as reasons to broaden verification.
 
-- `resolve` — intent + `sites.jsonc` → the concrete target.
-- `classify` — change → risk lane (see §3).
-- `plan` — the ordered deploy steps for the target.
-- `invalidation-plan` — the minimal cache actions (see §5).
-- `verify` — HTTP-level assertions the change is live.
-- `doctor` — environment self-check (used by `setup.sh`).
+## Production evidence
 
-## 3. Risk lanes — testing depth scales with risk
+1. Match the intended commit to the provider deployment and traffic split. Verify canonical DNS and TLS.
+2. Follow `/verify-production` with the expected revision and a failing negative control. Check security headers, cache policies and asset types independently.
+3. Start at the homepage and exercise the changed workflow. Compare visible state with the same authorized tenant, time window and data source. Preserve redacted evidence.
+4. Keep production checks read-only. Isolate separately authorized mutation tests in a synthetic tenant, tag every fixture by run ID and clean up only those records.
 
-| Lane | Trigger | Testing depth |
-|---|---|---|
-| **FAST** | copy, asset, favicon, single static value | typecheck + targeted check; no full suite |
-| **NORMAL** | component/page/route/logic change | unit + build + affected E2E |
-| **HIGH** | auth, payments, data-shape, migration, worker routing | full suite + browser + data reconcile |
+## Cache and recovery
 
-A favicon swap must **not** run the full suite; an auth change must. `ccctl classify`
-picks the lane; the command scales tests to it.
+Verify new immutable asset links and invalidate changed shell URLs. Keep stable service worker registration paths and test activation. Inspect unknown mappings before invalidation.
 
-## 4. Verification strategy
+Record recovery references before publishing. A Worker rollback changes code and traffic. Review storage compatibility and external effects independently. Follow `/rollback` and repeat live verification after recovery.
 
-Two layers, always in order:
+## Portability
 
-1. **HTTP** (`ccctl verify`) — status, headers, key content on the live URL.
-2. **Real browser** (`browser-operator`) — the change is **observable** to a user.
-
-Success is defined as **the change is observable on the live URL** — not "deploy
-succeeded". And **reconcile display vs data source**: a surface that renders a
-clean empty state can still be reading the wrong source, so verify the displayed
-data against its authoritative store, not just that the page rendered.
-
-## 5. Cache invalidation — narrowest scope first
-
-Prefer the tightest mechanism that guarantees freshness:
-
-```
-hashed asset  >  versioned URL  >  cache-tag  >  single URL  >  prefix  >  hostname  >  purge-all (last resort)
-```
-
-`ccctl invalidation-plan` emits the minimal set; purge-all is a last resort, never
-the default.
-
-## 6. Production-safe test-state isolation
-
-When tests must touch a live environment:
-
-- **run-id-tagged fixtures** — every created record carries a unique run id.
-- **snapshot / restore** around mutations.
-- **`finally` cleanup** — always tear down, even on failure.
-- **never mutate real customer data** — synthetic, tagged rows only.
-
-## 7. Web portability — what must be repo-contained
-
-Because `~/.claude/plugins` does not load on web, everything the loop needs travels
-**with the repo**: `.claude/commands`, `.claude/agents`, `.claude/control-plane`
-(`ccctl.mjs` + `sites.jsonc`), `bootstrap/setup.sh`, `CLAUDE.md`,
-`.claude/settings.json`, hooks, and `.mcp.json` (**remote** MCP only — stdio does
-not work on web). Nothing may depend on machine-local state.
-
-## 8. Synthesis of the 10 optimization passes
-
-- **Latency** — parallel-speculate independent work; collapse decisions into a
-  single `ccctl plan` call rather than many probes.
-- **DX** — one-sentence intent is the whole interface; the brain fills the rest.
-- **Reliability** — capture the rollback ref **before** deploy, always.
-- **MCP-first** — prefer ProjectSites / Cloudflare MCP over shelling out when the
-  MCP can serve the operation.
-- **Portability** — repo-vendored control plane; zero laptop assumptions.
-- **Simplicity** — reuse wrangler + CF primitives; **no bespoke framework**.
+The project bundle contains the standalone CLI and eight command guides. The project controls its manifest, settings, agents, hooks and MCP configuration. See [setup](README.md) for isolated checks and the upgrade procedure.

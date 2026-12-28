@@ -1,17 +1,19 @@
 #!/usr/bin/env node
-// validate-assets.mjs — build gate for projectsites.dev sites
-// Verifies: 9 mandatory files present, every <img>/<link>/<script>/<source>/<video> ref resolves
 // Usage: node validate-assets.mjs <dist-dir>
-// Exit 0 = pass, exit 1 = fail (build break).
-
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve, dirname } from 'node:path';
+// Check static files only. Exercise redirects and external resources on the running build.
+import { readFileSync, statSync } from 'node:fs';
+import { resolve, relative, sep } from 'node:path';
+import {
+  buildFiles,
+  inspectDocument,
+  isOfflineFallback,
+  imageSources,
+} from './_offline-document.mjs';
 
 const DIST = resolve(process.argv[2] || 'dist');
-if (!existsSync(DIST)) {
-  console.error(`[validate-assets] dist dir not found: ${DIST}`);
-  process.exit(1);
-}
+const paths = statSync(DIST, { throwIfNoEntry: false })?.isDirectory() ? buildFiles(DIST) : [];
+const files = new Map(paths.map((file) => [relative(DIST, file).split(sep).join('/'), file]));
+const present = (path) => files.has(path) && statSync(files.get(path)).size > 0;
 
 const MANDATORY_FILES = [
   'favicon.ico',
@@ -54,103 +56,139 @@ const EXTERNAL_HOST_ALLOWLIST = [
   'cdn.shopify.com',
 ];
 
-function walk(dir, exts) {
-  const out = [];
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry);
-    const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p, exts));
-    else if (exts.some((e) => entry.toLowerCase().endsWith(e))) out.push(p);
-  }
-  return out;
-}
-
 const failures = [];
-const warnings = [];
-
-// Gate 1 — mandatory files exist at root of dist
-for (const f of MANDATORY_FILES) {
-  if (!existsSync(join(DIST, f)) && !existsSync(join(DIST, '.well-known', f))) {
-    failures.push(`MISSING mandatory file: ${f}`);
-  }
-}
-// security.txt special-cases the .well-known location
-if (!existsSync(join(DIST, '.well-known', 'security.txt'))) {
-  failures.push('MISSING mandatory file: .well-known/security.txt');
-}
-
-// Gate 2 — every reference in HTML/CSS resolves
-const htmlFiles = walk(DIST, ['.html']);
-const cssFiles = walk(DIST, ['.css']);
-
-const refRegexes = [
-  // HTML attribute refs
-  /<(?:img|source|video|audio|track|iframe|embed|input|script|link)[^>]+(?:src|href|srcset|poster|action|data)\s*=\s*["']([^"']+)["']/gi,
-  /<meta[^>]+content\s*=\s*["'](https?:\/\/[^"']+\.(?:png|jpg|jpeg|webp|avif|svg|ico|gif|mp4|webm|woff2|json))["']/gi,
-  // CSS url() refs
-  /url\(\s*["']?([^)"']+)["']?\s*\)/gi,
-];
-
+const external = new Set();
+const unknown = new Set();
 const checked = new Set();
-function checkRef(rawSrc, fromFile) {
-  if (!rawSrc) return;
-  // Strip srcset descriptors (e.g. "img.jpg 2x" or "img.jpg 800w")
-  const candidates = rawSrc.includes(',')
-    ? rawSrc.split(',').map((p) => p.trim().split(/\s+/)[0])
-    : [rawSrc.split(/\s+/)[0]];
-  for (const src of candidates) {
-    if (!src) continue;
-    if (src.startsWith('data:') || src.startsWith('blob:') || src.startsWith('mailto:') || src.startsWith('tel:') || src.startsWith('javascript:')) continue;
-    if (src.startsWith('#') || src === '/') continue;
-    const key = `${fromFile}|${src}`;
-    if (checked.has(key)) continue;
-    checked.add(key);
-
-    if (src.startsWith('http://') || src.startsWith('https://')) {
-      try {
-        const host = new URL(src).hostname;
-        if (!EXTERNAL_HOST_ALLOWLIST.some((h) => host === h || host.endsWith('.' + h))) {
-          warnings.push(`UNKNOWN external host (${host}) in ${relative(DIST, fromFile)}: ${src}`);
-        }
-      } catch {
-        failures.push(`INVALID url in ${relative(DIST, fromFile)}: ${src}`);
-      }
-      continue;
-    }
-
-    // Local path
-    let local = src.split('?')[0].split('#')[0];
-    if (local.startsWith('//')) continue; // protocol-relative external
-    const abs = local.startsWith('/')
-      ? join(DIST, local)
-      : resolve(dirname(fromFile), local);
-    if (!existsSync(abs)) {
-      failures.push(`BROKEN ref in ${relative(DIST, fromFile)}: ${src} → ${relative(DIST, abs)}`);
-    }
-  }
+const origin = 'https://static.invalid';
+for (const name of [...MANDATORY_FILES, '.well-known/security.txt']) {
+  if (!present(name)) failures.push('Missing or empty required file: ' + name);
 }
 
-for (const file of [...htmlFiles, ...cssFiles]) {
+function check(ref, page, base, site) {
+  if (typeof ref !== 'string') return;
+  const value = ref.trim();
+  if (!value) {
+    failures.push(page + ': empty resource URL');
+    return;
+  }
+  if (value.startsWith('#') || /^(?:data|blob):/i.test(value)) return;
+  let url, path;
+  try {
+    url = new URL(value, base);
+    if (!['http:', 'https:'].includes(url.protocol)) throw Error();
+    if (url.origin !== site) {
+      external.add(url.href);
+      if (
+        !EXTERNAL_HOST_ALLOWLIST.some(
+          (host) => url.hostname === host || url.hostname.endsWith('.' + host),
+        )
+      )
+        unknown.add(url.hostname);
+      return;
+    }
+    path = decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    failures.push(page + ': invalid resource URL');
+    return;
+  }
+  const key = page + '\n' + path;
+  if (checked.has(key)) return;
+  checked.add(key);
+  if (!present(path)) failures.push(page + ': missing or empty local resource /' + path);
+}
+function cssRefs(css, emit) {
+  const pattern =
+    /\/\*[\s\S]*?\*\/|(?:@import\s*(?=["'])|url\(\s*)(?:"([^"]*)"|'([^']*)'|([^\s)"']+))|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gi;
+  for (const [token, double, single, bare] of css.matchAll(pattern)) {
+    if (token.startsWith('/*')) continue;
+    emit(double ?? single ?? bare);
+  }
+}
+const loadRelations = new Set([
+  'stylesheet',
+  'icon',
+  'apple-touch-icon',
+  'apple-touch-icon-precomposed',
+  'preload',
+  'modulepreload',
+  'manifest',
+  'mask-icon',
+  'prefetch',
+]);
+let pages = 0,
+  styles = 0;
+for (const [page, file] of files) {
+  if (!/\.(?:html?|css)$/i.test(page)) continue;
   const content = readFileSync(file, 'utf8');
-  for (const regex of refRegexes) {
-    regex.lastIndex = 0;
-    let m;
-    while ((m = regex.exec(content)) !== null) {
-      checkRef(m[1], file);
+  const pathname = '/' + page.split('/').map(encodeURIComponent).join('/');
+  if (/\.css$/i.test(page)) {
+    styles++;
+    cssRefs(content, (ref) => check(ref, page, new URL(pathname, origin), origin));
+    continue;
+  }
+  if (!isOfflineFallback(DIST, file)) pages++;
+  if (!content.trim()) failures.push(page + ': empty HTML');
+  const { head, base, elements } = inspectDocument(content);
+  let site, document;
+  try {
+    site = new URL(head.get('link:canonical') || '/', origin).origin;
+    document = new URL(pathname, site);
+    if (base !== undefined) document = new URL(base, document);
+  } catch {
+    failures.push(page + ': invalid document base');
+    continue;
+  }
+  const emit = (ref) => check(ref, page, document, site);
+  for (const { name, attrs, text } of elements) {
+    if (name === 'style') cssRefs(text, emit);
+    if (attrs.has('style')) cssRefs(attrs.get('style'), emit);
+    if (
+      ['img', 'source', 'track', 'video', 'audio', 'script', 'embed', 'iframe', 'input'].includes(
+        name,
+      )
+    )
+      emit(attrs.get('src'));
+    if (name === 'video') emit(attrs.get('poster'));
+    if (name === 'object') emit(attrs.get('data'));
+    if (name === 'image' || name === 'use') emit(attrs.get('href') ?? attrs.get('xlink:href'));
+    if (
+      name === 'link' &&
+      (attrs.get('rel') ?? '')
+        .toLowerCase()
+        .split(/\s+/)
+        .some((token) => loadRelations.has(token))
+    )
+      emit(attrs.get('href'));
+    if (
+      name === 'meta' &&
+      /^(?:og:(?:image|video|audio)(?::(?:secure_url|url))?|twitter:image(?::src)?)$/i.test(
+        attrs.get('property') ?? attrs.get('name') ?? '',
+      )
+    )
+      emit(attrs.get('content'));
+    if (['img', 'source', 'link'].includes(name)) {
+      const set = attrs.get(name === 'link' ? 'imagesrcset' : 'srcset');
+      if (set !== undefined) for (const candidate of imageSources(set)) emit(candidate);
+      if (name === 'img' && !attrs.has('src') && !set?.trim())
+        failures.push(page + ': image has no active source');
     }
   }
 }
-
-// Report
-if (warnings.length) {
-  console.warn(`\n[validate-assets] ${warnings.length} warnings:`);
-  warnings.forEach((w) => console.warn(`  ⚠ ${w}`));
-}
+if (!pages) failures.push('No public HTML pages');
+for (const host of unknown) console.warn('Verify external host: ' + host);
+console.log(
+  'Assets: ' +
+    pages +
+    ' public pages, ' +
+    styles +
+    ' stylesheets, ' +
+    checked.size +
+    ' local references, ' +
+    external.size +
+    ' external URLs requiring runtime checks',
+);
 if (failures.length) {
-  console.error(`\n[validate-assets] ${failures.length} failures:`);
-  failures.forEach((f) => console.error(`  ✗ ${f}`));
-  console.error(`\n[validate-assets] BUILD GATE FAILED`);
-  process.exit(1);
+  console.error(failures.length + ' asset failures: ' + failures.slice(0, 30).join('\n'));
+  process.exitCode = 1;
 }
-console.log(`[validate-assets] ✓ ${htmlFiles.length} HTML + ${cssFiles.length} CSS files, ${checked.size} refs, all resolve.`);
-console.log(`[validate-assets] ✓ all ${MANDATORY_FILES.length + 1} mandatory files present.`);

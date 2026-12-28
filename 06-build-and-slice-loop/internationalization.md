@@ -1,153 +1,95 @@
 ---
 name: "Internationalization"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Multi-language support via URL parameter (?lang=es) or dropdown. Minimum English + Spanish on every site. AI translates all content at deploy time. Includes SEO hreflang tags, locale-aware structured data, RTL support detection, and language selector in navbar. Stored in KV for fast edge delivery."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Build reviewed locale routes with reciprocal hreflang, local language names, script direction, structured data and browser checks."
 ---
 
-# Internationalization (i18n)
+# Internationalization
 
-## Architecture
+## Select and review the languages
 
-```
-User visits ?lang=es → Worker checks KV for Spanish content → serves translated page
-User selects from dropdown → sets cookie + URL param → all future pages in that language
-```
+Consult `rules/i18n-by-demographics.md` for local service eligibility, staff confirmation and manual opt-in. Record the geography, source year, population denominator and language group. The US ACS B16001 universe starts at age five. Confirm which language and script the audience uses.
 
-### Translation Storage (KV)
+- Inventory visible text, page titles, descriptions, alt text, labels, validation, empty states and transaction messages by stable key.
+- Keep identifiers and code stable. Review names, localized slugs, links and contact formats with the owner. Preserve placeholders and translate complete messages with plural forms.
+- Treat generated translations as drafts. Require a fluent reviewer and appropriate review of legal or payment language. Missing required keys block publication.
+- Use `Intl.NumberFormat` with the actual transaction currency and `Intl.DateTimeFormat` with the intended time zone. Formatting a value never converts currencies.
 
-```
-i18n:en:hero_title     → "Feed a family today"
-i18n:es:hero_title     → "Alimenta a una familia hoy"
-i18n:en:hero_subtitle  → "Your donation makes a real difference"
-i18n:es:hero_subtitle  → "Tu donación marca una diferencia real"
-```
+## Build one complete group per page
 
-### Translation at Deploy Time
+The example assumes three approved versions of a help page. Feed it the full required set from the release manifest. Pass the manifest’s required tags separately so a missing edition stops the build. The slug contract accepts one unescaped segment of letters, marks, digits and hyphens.
 
-AI translates all content strings during the build/deploy process:
+```js
+export const editions = [
+  { lang: 'en', dir: 'ltr', label: 'English', slug: 'help', title: 'Help', reviewed: true },
+  { lang: 'es', dir: 'ltr', label: 'Español', slug: 'ayuda', title: 'Ayuda', reviewed: true },
+  { lang: 'ar', dir: 'rtl', label: 'العربية', slug: 'مساعدة', title: 'مساعدة', reviewed: true },
+];
 
-```typescript
-// At deploy time: translate all strings
-const strings = extractAllStrings(htmlContent); // Find all translatable text
-for (const [key, enValue] of Object.entries(strings)) {
-  // Use Claude or another AI to translate
-  const esValue = await translate(enValue, 'en', 'es');
-  await env.KV.put(`i18n:es:${key}`, esValue);
-  await env.KV.put(`i18n:en:${key}`, enValue);
+export function pages(items, fallback, required) {
+  const seen = new Set();
+  const routes = items.map(item => {
+    const { title, dir, slug, label } = item;
+    if (typeof item.lang !== 'string') throw Error('Missing language');
+    const [lang] = Intl.getCanonicalLocales(item.lang);
+    if (!lang || seen.has(lang)) throw Error('Missing or duplicate language');
+    seen.add(lang);
+    if (item.reviewed !== true || !['ltr', 'rtl'].includes(dir) ||
+        ![title, label, slug].every(x => typeof x === 'string' && x.trim()) ||
+        !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*$/u.test(slug)) {
+      throw Error('Incomplete edition: ' + lang);
+    }
+    const canonical = 'https://example.org/' + lang + '/' + encodeURIComponent(slug.normalize('NFC'));
+    const schema = { '@context': 'https://schema.org', '@type': 'WebPage',
+      name: title, inLanguage: lang, url: canonical };
+    return { lang, dir, label, title, canonical, schema };
+  });
+  if (!Array.isArray(required) || !required.length ||
+      required.some(tag => !seen.has(tag)) || new Set(required).size !== seen.size) {
+    throw Error('Edition set differs from manifest');
+  }
+  const base = routes.find(x => x.lang === fallback);
+  if (!base) throw Error('Missing fallback');
+  const alternates = routes.map(x => [x.lang, x.canonical]);
+  alternates.push(['x-default', base.canonical]);
+  return routes.map(route => ({ ...route, alternates }));
 }
 ```
 
-## Language Selector (Navbar)
+## Publish and serve
 
-```html
-<div class="lang-selector" role="listbox" aria-label="Select language">
-  <button class="lang-current" aria-expanded="false">
-    <span class="lang-flag">🇺🇸</span> EN
-  </button>
-  <ul class="lang-dropdown" hidden>
-    <li><a href="?lang=en">🇺🇸 English</a></li>
-    <li><a href="?lang=es">🇪🇸 Español</a></li>
-  </ul>
-</div>
-```
+- Use the configured public origin and a canonical fallback tag. Confirm each tag is supported for the target search engine. Locale parsing alone cannot determine that.
+- Emit a self-canonical URL and one alternate link per pair on every equivalent page, including itself. Use the English equivalent for the example’s `x-default`. Keep the full path for deep links.
+- Use the route’s `lang` and `dir` on the HTML element. Determine direction from the reviewed script. Use CSS logical properties and isolate mixed-direction user text with `bdi`.
+- Pass the matching schema object to the shared JSON-LD serializer. Keep visible text, metadata and structured data in the same language.
+- Build the language navigation from real links with local names, `lang`, `hreflang` and `aria-current="page"` on the active link. Use the shared navigation component, with no flags or custom listbox behavior.
+- Let an explicit path win over saved preferences. Offer a suggestion at the entry page. Map legacy language queries to a known equivalent route and return a real 404 for unknown pages.
 
-Position — top-right of navbar, before any CTA button.
+## Release consistency
 
-## Middleware
+Bundle reviewed messages with the release or use one immutable KV bundle per revision and locale. Validate the full bundle before rendering. KV updates and cached misses can propagate at different times.
 
-```typescript
-app.use('*', async (c, next) => {
-  // Detect language: URL param > cookie > Accept-Language header > default
-  const lang = c.req.query('lang')
-    || getCookie(c, 'lang')
-    || c.req.header('accept-language')?.split(',')[0]?.split('-')[0]
-    || 'en';
+Pin routes and messages to one revision. Keep the previous complete release until verification finishes. If a bundle is missing, recover the whole prior release or return a temporary failure. Avoid mixing languages or releasing untranslated keys.
 
-  // Validate language
-  const supported = ['en', 'es'];
-  const resolvedLang = supported.includes(lang) ? lang : 'en';
+## Verify the rendered page
 
-  // Set cookie for future requests
-  setCookie(c, 'lang', resolvedLang, { path: '/', maxAge: 86400 * 365 });
+Run this Playwright check with a reviewed expected title and URL from an independent fixture. “Ayuda” is entirely ASCII. A punctuation check would also accept “Help!”.
 
-  // Make available to templates
-  c.set('lang', resolvedLang);
-  await next();
-});
-```
-
-## Translation Helper
-
-```typescript
-async function t(key: string, lang: string, env: Env): Promise<string> {
-  const value = await env.KV.get(`i18n:${lang}:${key}`);
-  if (value) return value;
-  // Fallback to English
-  return await env.KV.get(`i18n:en:${key}`) || key;
-}
-
-// Usage in templates
-const title = await t('hero_title', lang, env);
-```
-
-## SEO: hreflang Tags
-
-```html
-<link rel="alternate" hreflang="en" href="https://domain.com/?lang=en">
-<link rel="alternate" hreflang="es" href="https://domain.com/?lang=es">
-<link rel="alternate" hreflang="x-default" href="https://domain.com/">
-```
-
-Include on EVERY page. Tells Google which language version to show in each country.
-
-## Structured Data (Locale-Aware)
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "inLanguage": "es",
-  "name": "Alimenta a una familia hoy",
-  "url": "https://domain.com/?lang=es"
+```js
+export async function checkEdition(page, { url, lang, dir, title }) {
+  const res = await page.goto(url);
+  if (res?.status() !== 200 || page.url() !== url) throw Error('Unexpected route');
+  const root = page.locator('html');
+  if (await root.getAttribute('lang') !== lang || await root.getAttribute('dir') !== dir) {
+    throw Error('Unexpected language or direction');
+  }
+  await page.getByRole('heading', { level: 1, name: title, exact: true })
+    .waitFor({ state: 'visible', timeout: 3000 });
+  if (await page.locator('link[rel="canonical"]').getAttribute('href') !== url) {
+    throw Error('Unexpected canonical');
+  }
 }
 ```
 
-## RTL Support Detection
-
-```typescript
-const rtlLanguages = ['ar', 'he', 'fa', 'ur'];
-const isRtl = rtlLanguages.includes(lang);
-// Set <html dir="rtl"> and load RTL CSS if needed
-```
-
-## What Gets Translated
-
-- All visible text (headings, paragraphs, buttons, labels)
-- Meta tags (title, description)
-- Alt text on images
-- Error messages and success messages
-- Legal pages (privacy, terms)
-- Form labels and placeholders
-
-## What Does NOT Get Translated
-
-- Code snippets
-- Brand names and product names
-- URLs and slugs
-- Email addresses and phone numbers
-- Technical identifiers
-
-## Playwright Test
-
-```typescript
-test('Spanish translation works', async ({ page }) => {
-  await page.goto('/?lang=es');
-  // Verify Spanish content is present
-  const h1 = await page.locator('h1').textContent();
-  expect(h1).not.toMatch(/^[A-Za-z\s]+$/); // Should contain Spanish characters or words
-  // Verify hreflang tags
-  const hreflang = await page.locator('link[hreflang="es"]').getAttribute('href');
-  expect(hreflang).toContain('lang=es');
-});
-```
+Follow each language link by keyboard and verify the equivalent route. Compare alternate sets in both directions and test missing bundles, stale preferences, right-to-left focus order and text expansion.

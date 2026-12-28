@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * skill-health-report.mjs — per-skill health score for the agentskills repo.
+ * skill-health-report.mjs — advisory scores for numbered skills.
+ * Requires Python 3 and PyYAML 6, as used by the release validator.
  *
  * Health combines:
- *   - token cost: estimated tokens (chars/4) across all *.md files in the skill dir
+ *   - token cost: estimated tokens (Unicode code points / 4) across all *.md files in the skill dir
  *   - retrieval proxy: count of distinct trigger phrases in SKILL.md frontmatter
- *   - health = normalizedTriggers / normalizedTokens  (leaner + more discoverable = better)
+ *   - health = normalizedTriggers / (normalizedTokens + 0.01)  (leaner + more discoverable = better)
  *
  * Activation counts from ~/.claude/agent-memory/ if present; else "unknown".
  *
@@ -15,118 +16,64 @@
  *   node bin/skill-health-report.mjs --ci
  */
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const ROOT = resolve(new URL('.', import.meta.url).pathname, '..');
+const ROOT = resolve(import.meta.dirname, '..');
 const JSON_FLAG = process.argv.includes('--json');
-const CI_FLAG = process.argv.includes('--ci');
 
-// ── helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Read file bytes safely; returns empty string on error.
- * @param {string} p - Absolute file path.
- * @returns {string}
- */
-function safeRead(p) {
-  try { return readFileSync(p, 'utf8'); } catch { return ''; }
-}
-
-/**
- * Recursively collect all *.md files under a directory.
- * @param {string} dir
- * @returns {string[]}
- */
-function findMdFiles(dir) {
-  const out = [];
-  let entries;
-  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
-  for (const e of entries) {
-    const full = join(dir, e.name);
-    if (e.isDirectory()) {
-      out.push(...findMdFiles(full));
-    } else if (e.isFile() && e.name.endsWith('.md')) {
-      out.push(full);
+function estimateTokens(dir) {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) total += estimateTokens(path);
+    else if (entry.isFile() && entry.name.endsWith('.md')) {
+      const text = readFileSync(path, 'utf8');
+      total += Math.ceil([...text].length / 4);
     }
   }
-  return out;
+  return total;
 }
 
-/**
- * Count chars in a file and estimate tokens (chars / 4).
- * @param {string} p
- * @returns {number}
- */
-function estimateTokens(p) {
-  try {
-    const s = statSync(p);
-    return Math.ceil(s.size / 4);
-  } catch { return 0; }
-}
-
-/**
- * Extract trigger phrases from SKILL.md YAML frontmatter.
- * Handles: triggers: []  and  triggers:\n  - "phrase"
- * @param {string} content - Raw SKILL.md text.
- * @returns {string[]}
- */
-function parseTriggers(content) {
-  // Find frontmatter block
-  const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!fm) return [];
-
-  const block = fm[1];
-
-  // Inline array: triggers: ["a","b"] or triggers: []
-  const inlineMatch = block.match(/^triggers:\s*\[([^\]]*)\]/m);
-  if (inlineMatch) {
-    const inner = inlineMatch[1].trim();
-    if (!inner) return [];
-    return inner.split(',').map(s => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+// Batch the same header validation used by the release tools. Do not rank partial data.
+function triggerCounts(dirs) {
+  const paths = dirs.map(dir => join(dir, 'SKILL.md'));
+  for (const path of paths) {
+    if (!lstatSync(join(ROOT, path)).isFile()) throw new Error('Expected a regular file at ' + path);
   }
-
-  // Multi-line list:
-  // triggers:
-  //   - "phrase"
-  const multiMatch = block.match(/^triggers:\s*\r?\n((?:[ \t]+-[ \t]+.*(?:\r?\n|$))*)/m);
-  if (multiMatch) {
-    return multiMatch[1]
-      .split('\n')
-      .map(l => l.replace(/^[ \t]+-[ \t]+/, '').trim().replace(/^["']|["']$/g, ''))
-      .filter(Boolean);
-  }
-
-  return [];
+  const raw = execFileSync('python3', ['-B', 'bin/lib/skill_metadata.py', '--triggers-only', ...paths], {
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 30000,
+  });
+  return JSON.parse(raw).map(list =>
+    new Set(list.map(phrase => phrase.trim().toLowerCase().normalize('NFC'))).size);
 }
 
-/**
- * Load activation counts from ~/.claude/agent-memory if a matching JSON/JSONL exists.
- * Returns a map of skillName → count, or an empty map if no data found.
- * @returns {Map<string,number>}
- */
 function loadActivations() {
-  const memDir = join(process.env.HOME ?? '/Users/Apple', '.claude', 'agent-memory');
-  if (!existsSync(memDir)) return new Map();
-
   const counts = new Map();
+  if (!process.env.HOME) return counts;
+  const memDir = join(process.env.HOME, '.claude', 'agent-memory');
   let entries;
   try { entries = readdirSync(memDir, { withFileTypes: true }); } catch { return counts; }
 
-  for (const e of entries) {
-    if (!e.isFile()) continue;
-    const full = join(memDir, e.name);
-    const text = safeRead(full);
-    // Look for any mention of skill numbers or names in activation logs
-    const lines = text.split('\n').filter(Boolean);
-    for (const line of lines) {
-      try {
-        const obj = JSON.parse(line);
-        const skillKey = obj.skill ?? obj.skillId ?? obj.name ?? '';
-        if (skillKey) {
-          counts.set(skillKey, (counts.get(skillKey) ?? 0) + 1);
-        }
-      } catch { /* non-JSON line */ }
+  function count(event) {
+    const key = event?.skill ?? event?.skillId ?? event?.name;
+    if (typeof key === 'string' && key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() || !/\.jsonl?$/i.test(entry.name)) continue;
+    let text;
+    try { text = readFileSync(join(memDir, entry.name), 'utf8'); } catch { continue; }
+    if (/\.jsonl$/i.test(entry.name)) {
+      for (const line of text.split('\n')) {
+        if (!line.trim()) continue;
+        try { count(JSON.parse(line)); } catch { /* Ignore individual malformed records. */ }
+      }
+    } else {
+      let data;
+      try { data = JSON.parse(text); } catch { continue; }
+      if (Array.isArray(data)) data.forEach(count);
+      else count(data);
     }
   }
   return counts;
@@ -144,44 +91,23 @@ function minMaxNormalize(arr) {
   return arr.map(v => (v - min) / (max - min));
 }
 
-// ── collect skill data ────────────────────────────────────────────────────────
-
-/** @type {Array<{id:string, label:string, tokens:number, triggers:number, activations:number|'unknown', health:number}>} */
-const skills = [];
-
+const dirs = readdirSync(ROOT, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && /^\d{2}-/.test(entry.name))
+  .map(entry => entry.name)
+  .sort();
+if (!dirs.length) throw new Error('No numbered skills found');
+const triggers = triggerCounts(dirs);
 const activationMap = loadActivations();
-
-let dirEntries;
-try { dirEntries = readdirSync(ROOT, { withFileTypes: true }); } catch { process.exit(1); }
-
-for (const e of dirEntries) {
-  if (!e.isDirectory()) continue;
-  if (!/^\d{2}-/.test(e.name)) continue;
-
-  const skillDir = join(ROOT, e.name);
-  const skillMdPath = join(skillDir, 'SKILL.md');
-  if (!existsSync(skillMdPath)) continue;
-
-  const skillContent = safeRead(skillMdPath);
-  const triggers = parseTriggers(skillContent);
-
-  // Sum tokens across all *.md files in the skill dir
-  const mdFiles = findMdFiles(skillDir);
-  const tokens = mdFiles.reduce((sum, f) => sum + estimateTokens(f), 0);
-
-  // Activation: try matching by skill id (e.g. "operating-system") or directory name
-  const skillId = e.name.replace(/^\d{2}-/, '');
-  const activations = activationMap.get(skillId) ?? activationMap.get(e.name) ?? 'unknown';
-
-  skills.push({
-    id: e.name,
-    label: e.name,
-    tokens,
-    triggers: triggers.length,
-    activations,
-    health: 0, // computed below
-  });
-}
+const skills = dirs.map((id, index) => {
+  const activations = (activationMap.get(id.slice(3)) ?? 0) + (activationMap.get(id) ?? 0);
+  return {
+    id,
+    tokens: estimateTokens(join(ROOT, id)),
+    triggers: triggers[index],
+    activations: activations || 'unknown',
+    health: 0,
+  };
+});
 
 // Compute health scores — attach norm values to each skill object before sorting
 const tokenArr = skills.map(s => s.tokens);
@@ -258,6 +184,3 @@ if (JSON_FLAG) {
   });
   console.log('');
 }
-
-// --ci exits 0 (advisory only — no hard failures)
-process.exit(0);

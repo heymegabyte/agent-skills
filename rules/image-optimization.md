@@ -17,75 +17,35 @@ paths:
 
 # Image Optimization
 
-Optimize images by HOW THEY ARE USED — never a single fixed KB limit for every image. Prefer image quality that looks professional over an arbitrary file-size cap, but treat oversized images as a performance bug. Complements `image-quality` (sourcing: real vs cinematic-AI) and serves `ttfr-north-star` (LCP/CWV).
+Size each derivative for the rendered slot and validate the bytes actually delivered. Apply tighter project or pipeline limits first.
 
-> Supersedes any fixed "largest image ≤200KB" rule (e.g. the old line in `quality-metrics`): use the use-based targets below instead.
+## Use-based size targets
 
-## Use-based size targets (defaults)
+- Plan 5–50KB for icons, 40–120KB for thumbnails, 80–250KB for content and 250–500KB for hero assets. Smaller clear images are welcome.
+- Reserve 400–900KB downloads for justified detail views. Load on demand and avoid shipping raw originals.
+- Keep above-the-fold images under 1MB and target under 2MB for the page. Count actual requests at each breakpoint.
+- Where the [media pipeline](../12-media-orchestration/image-optimization.md) applies, enforce its stricter limits.
+- Those limits are ≤150KB per hero, ≤200KB per image, ≤500KB per page and ≤100KB per route preview card.
 
-- **Icons, logos, UI graphics** — 5–50KB (prefer SVG)
-- **Small thumbnails / cards** — 40–120KB
-- **Normal content images** — 80–250KB
-- **Large hero images** — 250–500KB
-- **Fullscreen / gallery images** — 400–900KB, only when visually justified
-- **Never** ship raw camera uploads or multi-megabyte originals to production pages.
+## Formats and compression
 
-## Page budget (public marketing pages)
-
-- Total **above-the-fold** image weight < **1MB**.
-- Total **page** image weight < **2MB** when practical.
-- Many images on one page → reduce individual sizes aggressively.
-
-## Format rules (modern by default)
-
-- **AVIF** for photos when quality is good.
-- **WebP** as the broad fallback.
-- **SVG** for logos, icons, simple illustrations.
-- **PNG** only when transparency or exact pixel fidelity is required.
-- **JPEG** only as a fallback for photos.
+- Start with AVIF or WebP for photos, JPEG or PNG for fallback, and reviewed SVG for simple graphics.
+- For 0–100 quality encoders try AVIF 45–65, WebP 70–82 and JPEG 72–82. Compare texture and text after decoding before selecting a setting.
+- Generate each format separately with Sharp or the approved image service. Record the dimensions and format of every actual output.
 
 ## Responsive rules
 
-- Every non-trivial image is resized to its actual rendered dimensions.
-- Generate multiple widths: **320w · 640w · 960w · 1280w · 1920w** (1920 only when needed).
-- Use `srcset`/`sizes` (or `<picture>`) so mobile never downloads desktop-sized images.
-
-## Quality starting points (then visually inspect)
-
-- **AVIF** quality 45–65
-- **WebP** quality 70–82
-- **JPEG** quality 72–82
-- Raise quality only if compression artifacts are visible at rendered size.
-
-## Big-image exception
-
-Large images allowed ONLY when essential to the design: hero backgrounds, before/after construction photos, galleries, detail-critical diagrams, portfolio screenshots. Even then: resize, compress, lazy-load.
+- Derive widths from real slots and device density. Consider 320, 640, 960, 1280 and 1920px, cap at source width and deduplicate.
+- Pair width descriptors in `srcset` with accurate `sizes`. Use `picture` for art direction or format selection and always supply an `img` fallback.
+- Set intrinsic width and height. Reserve the correct aspect ratio for each crop. Keep important content in semantic images.
 
 ## Loading rules
 
-- **Eager** load only the primary above-the-fold hero image (`fetchpriority="high"`).
-- **Lazy-load** every below-the-fold image (`loading="lazy"`).
-- Set explicit `width`/`height` to prevent layout shift (CLS).
-- Avoid background-images for important content unless necessary.
-- **Never hotlink** external images in production — mirror approved assets to R2 / project storage.
+- Expose the likely LCP image in initial HTML. Avoid lazy loading visible images. Use high fetch priority sparingly for the measured critical asset.
+- Lazy-load distant images. Preload only when discovery is late and the candidate, URL and credentials match the actual request.
 
-## Acceptance (an image ships when)
+## Acceptance
 
-1. Visually clear at its rendered size.
-2. Not larger than needed (per use-based targets).
-3. Served as AVIF/WebP when possible.
-4. Responsive across screen sizes.
-5. Not causing poor Lighthouse performance.
-
-## Operationalize per project
-
-- Pipeline: `sharp` (or CF Images / CF Image Resizing) generates AVIF + WebP + the responsive widths at build; components emit `<picture>`/`srcset`.
-- Build gate: flag images exceeding their use-based target (warn, then fix) — analog of the `check-sitemap`/`check-llms` drift guards per `drift-detection`.
-- Cleanup: delete orphaned/unreferenced images (grep callers first) per `repo-folder-hygiene`.
-
-## See
-
-- `image-quality` — sourcing (real primary-source vs cinematic AI; no clip-art/artifacts)
-- `ttfr-north-star` — LCP ≤ 2.0s; image weight is the usual culprit
-- `quality-metrics` — CWV budgets (this rule supersedes its fixed per-image KB cap)
-- `repo-folder-hygiene` — orphaned-asset cleanup
+- Inspect `currentSrc`, network transfer, decoded dimensions and visible quality under cold-cache mobile and desktop conditions.
+- Verify LCP, CLS and INP against [[quality-metrics]]. Check failed requests, missing alt text and duplicate downloads.
+- Before removing unused files inspect generated references, feeds, metadata and external consumers. Preserve originals and recovery copies.

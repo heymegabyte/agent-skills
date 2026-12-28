@@ -1,6 +1,6 @@
 ---
 name: repo-folder-hygiene
-description: Repo Folder Hygiene
+description: Use when organizing repository files, cleaning generated output or checking .gitignore coverage for source assets.
 priority: 2
 triggers:
   - "folder"
@@ -11,42 +11,42 @@ triggers:
 pack: "core"
 paths:
   - "rules/repo-folder-hygiene.md"
-last_reviewed: 2026-06-28
+last_reviewed: 2026-12-14
 superseded_by: null
 ---
 
 # Repo Folder Hygiene
 
-Humans navigate a folder best when it holds **≤10 items**. Architect every directory around that ceiling. A repo that dumps loose screenshots, scratch `.md`, brainstorm catalogs, and build artifacts into top-level (or any) folders is cluttered — clutter is drift, fixed in-turn per `drift-detection`. Keep only necessary files; everything generated is gitignored, never tracked.
+Use **≤10 direct items** per folder as a local design target. Organize by owner and responsibility. Preserve paths required for tooling and package consumers.
 
 ## The ≤10 rule
 
-- **A folder should hold ≤10 direct items** (files + subfolders). Past ~10, a human can't scan it at a glance — split into subfolders by concern, or absorb single-callers into their owner per `context-spillover`.
-- **Angular's colocation is the gold standard**: a component folder = `x.component.ts` + `x.component.html` + `x.component.css` (+ `x.component.spec.ts`, `x.service.ts`, an `index.ts`, a `README.md` — still ≤10). One feature, one folder, a handful of tightly-related files. Mirror this shape everywhere: a worker feature module (`manifest.ts` + `schemas.ts` + `service.ts` + `handlers.ts` + `README.md` + `__tests__/`) is the same idea per `feature-module-architecture`.
-- **Top-level repo root is sacred** — it holds project meta only (README, CLAUDE.md, package.json, config, ONE canonical of each doc class). NO loose screenshots, NO `_ideas-*.md`/`_audit.md` scratch, NO `qa-shots/`, NO debug PNGs. Those go in their proper home or get deleted.
+- **A folder should hold ≤10 direct items** (files + subfolders). Split larger directories by concern or absorb single-callers into their owner per `context-spillover`.
+- Colocate React features around `Panel.tsx`, `Panel.test.tsx` and `schema.ts`. A worker feature can group `manifest.ts`, `schemas.ts`, `service.ts`, `handlers.ts`, `README.md` and `__tests__/` per `feature-module-architecture`.
+- Keep root files for project metadata, configuration and entrypoints. Store screenshots and temporary notes in scoped scratch locations.
 
 ## Keep only necessary files
 
 - **One canonical per doc class** — one `PROGRESS.md`, one checklist, one `ARCHITECTURE.md`, one ideas/backlog. Collapse `_ideas-100-v2/v3/allstar/refreshed` brainstorm duplicates into ONE archive (`docs/IDEAS.md`); a doc that only restates another becomes a pointer or is deleted.
 - **Absorb single-callers** — a one-export helper used by exactly one module folds into that module. Two files defining the same shape collapse to one (per `zod-everywhere`).
-- **Delete dead surface** — unmounted components, dead flags, unreachable routes, abandoned scripts, superseded docs. Grep importers/callers FIRST, then delete; every removal is reversible via git history.
-- **Fold good ideas, drop the rest** — a scratch/idea file with something valuable: fold the idea into the real owner (code or canonical doc), then delete the scratch. Obsolete ideas are just deleted.
+- Check importers, dynamic discovery, public exports and external consumers before removing dead code. Confirm ownership and recovery first. Git cannot restore an untracked file.
+- Fold useful findings into their canonical owner. Preserve uncommitted work and only retire verified task-owned scratch files.
 
 ## `.gitignore` is the first line of defense (maintain it per project)
 
-Every generated/regenerated output is gitignored + untracked — NEVER committed. On any project, keep `.gitignore` current with the best-appropriate set for its stack:
+Ignore disposable output. Retain committed inputs required to reproduce releases, such as lockfiles, reviewed baselines and required generated manifests.
 
-- **Always**: `node_modules/`, `dist/`, `build/`, `.cache/`, `coverage/`, `*.log`, `*.tsbuildinfo`, `.env*` (never commit secrets), `.DS_Store`, `*.tmp`, `*-backup-*`.
+- Typical exclusions include `node_modules/`, `dist/`, `build/`, `.cache/`, `coverage/`, `*.log`, `*.tsbuildinfo`, `.env*`, `.DS_Store` and `*.tmp`. Allow a reviewed, placeholder-only `!.env.example` after the broader ignore pattern.
 - **Test/visual artifacts**: ad-hoc screenshot dirs (`**/__visual-qa__/`, `e2e/screenshots/`, `qa-shots/`), Playwright `test-results/`, `playwright-report/`, `blob-report/`. KEEP Playwright `*-snapshots/` baselines + persistent state (`__seen-routes__.json`) tracked — those are source-of-truth, not artifacts.
-- **Framework**: Angular `.angular/`; Vite `.vite/`; Next `.next/`; Cloudflare `.wrangler/`, `.dev.vars`; Python `__pycache__/`, `.ruff_cache/`, `.mypy_cache/`, `.venv/`.
+- Tool caches include Vite `.vite/`, Cloudflare `.wrangler/` and Python `__pycache__/`, `.ruff_cache/`, `.mypy_cache/`, `.venv/`. Ignore local `.dev.vars` and its private variants.
 - **Real assets STAY tracked** — `public/` brand/OG/icons, content images (`assets/blog-art`), favicons. The test is "regenerated by a build/test command?" → ignore. "Authored once, a source-of-truth?" → track.
-- **NEVER blanket-ignore a content-asset extension** (`*.jpeg`, `*.png`, `*.webp`, `*.pdf`, `*.mp4`). It silently un-tracks real source assets — they still ship from local disk + build output, so nothing breaks for YOU, but a clone/CI/rebuild is missing them. **macOS (case-insensitive) hides it; a fresh Linux CI checkout exposes it** — a key reason CI runs the build on a clean tree, not just locally. Ignore SPECIFIC scratch paths (`tmp/*.jpeg`, `_scratch/`), never a bare `*.ext`. Reference incident (nyfoldingbox.com, 2026-06-20): a blanket `*.jpeg` excluded a featured image from git — only its AVIF/WebP variants were tracked; the first CI run caught the untracked source. A `check-image-variants`-style gate (every referenced asset has a committed source) catches this at build.
-- Use a maintained baseline (github/gitignore + `npx gitignore <stack>`) as the floor, then add project-specifics. Re-audit `.gitignore` whenever a new tool/artifact class appears (per `prompt-as-training-signal`).
+- **NEVER blanket-ignore a content-asset extension** (`*.jpeg`, `*.png`, `*.webp`, `*.pdf`, `*.mp4`). Ignore rules hide new assets from normal discovery. Already tracked assets stay tracked. Check a clean build for missing sources and case mismatches.
+- Compare the project patterns to the maintained github/gitignore templates. Use `git check-ignore -v --no-index -- path/to/asset.png` to explain the matching rule independently of index state.
 
 ## Audit cadence (when touching a repo)
 
-- `git ls-files '*.png' | sed -E 's#/[^/]+$##' | sort | uniq -c | sort -rn` — any artifact dir with many tracked images that a test regenerates = untrack + ignore.
-- `find . -maxdepth 1 -type f \( -name '*.png' -o -name '_*.md' \)` — loose root scratch = relocate or delete.
+- Inspect `git ls-files -- '*.png'` and confirm each image’s owner. Untrack only verified disposable output within the agreed scope.
+- Check `git status --short --untracked-files=all` before and after moving files. Confirm source paths with `git ls-files --error-unmatch -- path/to/asset.png`.
 - `ls` any folder; >10 items → split or absorb.
 - After a hygiene sweep, run the project's verify gate so a wrong delete fails the gate, not prod.
 
@@ -54,5 +54,5 @@ Every generated/regenerated output is gitignored + untracked — NEVER committed
 
 - `drift-detection` — clutter is drift, fixed in-turn
 - `context-spillover` — absorb single-callers while context is loaded
-- `feature-module-architecture` — the colocated-feature-folder shape (Angular-style, ≤10 files)
-- `code-style` — Angular standalone + kebab-case file conventions
+- `feature-module-architecture` — colocated feature folders
+- `code-style` — project file conventions

@@ -1,182 +1,167 @@
 #!/usr/bin/env bash
-# check-pricing.sh — detect stale or unannotated pricing references in the docs.
-# Per pass-58→61 manual-audit pattern. Mechanizes the pricing-staleness check
-# that caught 5 latent bugs (Opus pricing direction, $15/$75 vs $5/$25,
-# Haiku 3.5 → 4.5, Workers CPU-ms 625× off, D1 included-tier missing).
-#
-# A pricing reference is any line matching $N/MTok, $N/GB-month, or
-# $N.NN/M variants. Each must have a "verified YYYY-MM-DD" annotation
-# within N (default 3) lines for the audit to consider it CURRENT.
-#
-# R30: a second ADVISORY-ONLY pass surfaces processing fees (N.N% + N¢)
-# and SaaS tiers ($N/mo) — the vendor-repricing class — with an allowlist
-# that drops illustrative amounts (presets, e.g./example, ~approx). These
-# never fail the build; they flag volatile claims worth a dated annotation.
-#
-# Usage:
-#   bash ~/.agentskills/bin/check-pricing.sh [--json] [--max-age-days N]
-#
-# --json: uniform envelope per rules/uniform-json-output.md (6th caller of
-#         bin/lib/emit-json.sh).
-# --max-age-days: default 90. References older than this are flagged "stale".
+# Audit documented unit prices and report advisory payment fees and monthly tiers.
+# Requires Python 3.9+. Exit 1 for stale evidence and 2 for usage or scan failures.
+# Both --max-age-days N and --max-age-days=N accept a nonnegative decimal integer.
 
-set -uo pipefail
+set -euo pipefail
 
 JSON=0
-MAX_AGE_DAYS=90
-for arg in "$@"; do
-  case "$arg" in
+MAX_AGE_DAYS=''
+usage() {
+  printf 'Usage: bash bin/check-pricing.sh [--json] [--max-age-days N]\n' >&2
+  exit 2
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --json) JSON=1 ;;
-    --max-age-days=*) MAX_AGE_DAYS="${arg#--max-age-days=}" ;;
+    --max-age-days | --max-age-days=*)
+      [ -z "$MAX_AGE_DAYS" ] || usage
+      if [ "$1" = --max-age-days ]; then
+        [ "$#" -gt 1 ] || usage
+        shift
+        MAX_AGE_DAYS=$1
+      else
+        MAX_AGE_DAYS=${1#*=}
+      fi
+      [[ "$MAX_AGE_DAYS" =~ ^[0-9]+$ ]] || usage
+      ;;
+    *) usage ;;
   esac
+  shift
 done
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
-
+SKILLS_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$SKILLS_ROOT"
 # shellcheck source=lib/emit-json.sh
 . "$SKILLS_ROOT/bin/lib/emit-json.sh"
-
-CURRENT=0
-STALE=0
-UNANNOTATED=0
-REFS=()
-STATUSES=()
-AGES=()
-LOCATIONS=()
-
-TODAY_EPOCH=$(date -u +%s)
-
-[ "$JSON" = "0" ] && printf '▸ Scanning pricing references (max age=%d days)...\n' "$MAX_AGE_DAYS" >&2
-
-# Find every pricing-like reference in the docs surface.
-# Pass-101: scripts/*.sh + bin/check-pricing.sh added per the scope-completeness
-# discipline (rules/lint-doctrine.md § Codified incidents row 12, pass-100).
-# Note: bin/check-pricing.sh self-scans intentionally to validate its own regex.
-HITS=()
-while IFS= read -r _hit; do HITS+=("$_hit"); done < <(
-  grep -rnE '\$[0-9]+(\.[0-9]+)?(/MTok|/GB-month|/M (requests|extra requests|rows-read|rows-written|reads|writes|CPU-ms))' \
-    rules/*.md \
-    [0-9][0-9]-*/*.md \
-    CONVENTIONS.md \
-    SKILL_PROFILES.md \
-    README.md \
-    agents/*.md \
-    scripts/*.sh \
-    2>/dev/null
-)
-
-for hit in "${HITS[@]}"; do
-  # Parse `<file>:<line>:<content>`
-  file="${hit%%:*}"
-  rest="${hit#*:}"
-  line_no="${rest%%:*}"
-  content="${rest#*:}"
-  loc="${file}:${line_no}"
-
-  # Check for a "verified YYYY-MM-DD" annotation within ±3 lines.
-  start=$((line_no > 3 ? line_no - 3 : 1))
-  end=$((line_no + 3))
-  ctx=$(awk -v s="$start" -v e="$end" 'NR>=s && NR<=e' "$file" 2>/dev/null)
-  annot=$(printf '%s\n' "$ctx" | grep -oiE 'verified [0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
-
-  REFS+=("${content:0:80}")
-  LOCATIONS+=("$loc")
-
-  if [ -z "$annot" ]; then
-    UNANNOTATED=$((UNANNOTATED + 1))
-    STATUSES+=("unannotated")
-    AGES+=("-1")
-    [ "$JSON" = "0" ] && printf '  ⊝ no-annot  %s\n' "$loc" >&2
-  else
-    # Strip "verified " or "Verified " prefix (case-insensitive matched above).
-    annot_date="${annot##* }"
-    annot_epoch=$(date -j -u -f "%Y-%m-%d" "$annot_date" "+%s" 2>/dev/null || date -u -d "$annot_date" "+%s" 2>/dev/null || echo 0)
-    age_days=$(((TODAY_EPOCH - annot_epoch) / 86400))
-    AGES+=("$age_days")
-    if [ "$age_days" -le "$MAX_AGE_DAYS" ]; then
-      CURRENT=$((CURRENT + 1))
-      STATUSES+=("current")
-      [ "$JSON" = "0" ] && printf '  ✓ %dd      %s\n' "$age_days" "$loc" >&2
-    else
-      STALE=$((STALE + 1))
-      STATUSES+=("stale")
-      [ "$JSON" = "0" ] && printf '  ✗ %dd      %s (re-verify)\n' "$age_days" "$loc" >&2
-    fi
-  fi
-done
-
-# --- Fee/tier advisory pass (R30) ---------------------------------------
-# Processing fees (N.N% + N¢) and SaaS tiers ($N/mo) are the vendor-repricing
-# class pass-2 kept finding stale (Inngest/Square/Auth0/Clerk). They are
-# ADVISORY-ONLY (never fail the build) — surfaced so volatile claims can be
-# dated deliberately. The allowlist suppresses illustrative amounts (donation
-# preset arrays, e.g./example/~approx lines) so the list stays signal.
-FEE_TIER=0
-FEE_TIER_DATED=0
-FEE_TIER_LOCS=()
-while IFS= read -r _hit; do
-  [ -z "$_hit" ] && continue
-  FEE_TIER=$((FEE_TIER + 1))
-  _ft_file="${_hit%%:*}"
-  _ft_line="$(printf '%s' "${_hit#*:}" | cut -d: -f1)"
-  # Dated-vs-undated (±3 lines) so deliberate annotation shows as progress.
-  # Still ADVISORY — neither count fails the build.
-  _ft_s=$((_ft_line > 3 ? _ft_line - 3 : 1))
-  _ft_e=$((_ft_line + 3))
-  if awk -v s="$_ft_s" -v e="$_ft_e" 'NR>=s && NR<=e' "$_ft_file" 2>/dev/null \
-    | grep -qiE 'verified [0-9]{4}-[0-9]{2}-[0-9]{2}'; then
-    FEE_TIER_DATED=$((FEE_TIER_DATED + 1))
-  else
-    FEE_TIER_LOCS+=("${_ft_file}:${_ft_line}")
-  fi
-done < <(
-  grep -rnE '([0-9]+\.[0-9]+%[ ]?\+[ ]?(\$?[0-9]+(\.[0-9]+)?|[0-9]+¢)|\$[0-9]+/(mo|month)\b)' \
-    rules/*.md \
-    [0-9][0-9]-*/*.md \
-    CONVENTIONS.md \
-    agents/*.md \
-    commands/*.md \
-    2>/dev/null \
-    | grep -viE '(preset|e\.g\.|example|illustrative|round up|~\$|(\$[0-9]+/){2,})'
-)
-
-TOTAL=${#REFS[@]}
-EXIT=0
-[ "$STALE" -gt 0 ] && EXIT=1
-
-if [ "$JSON" = "0" ]; then
-  printf '\n━━━ SUMMARY: %d total · %d current · %d stale · %d unannotated\n' \
-    "$TOTAL" "$CURRENT" "$STALE" "$UNANNOTATED" >&2
-  if [ "$STALE" -gt 0 ]; then
-    printf '✗ %d pricing reference(s) older than %d days — re-verify per pass-61 doctrine\n' "$STALE" "$MAX_AGE_DAYS" >&2
-  elif [ "$UNANNOTATED" -gt 0 ]; then
-    printf '⊝ %d pricing reference(s) lack "verified YYYY-MM-DD" annotation — add one within ±3 lines\n' "$UNANNOTATED" >&2
-  else
-    printf '✓ all pricing references current\n' >&2
-  fi
-  if [ "$FEE_TIER" -gt 0 ]; then
-    printf 'ℹ %d fee/tier ref(s) (N%%+N¢ / $N/mo) — advisory · %d dated / %d undated:\n' \
-      "$FEE_TIER" "$FEE_TIER_DATED" $((FEE_TIER - FEE_TIER_DATED)) >&2
-    for l in "${FEE_TIER_LOCS[@]}"; do printf '    · %s (date if a vendor claim)\n' "$l" >&2; done
-  fi
+STAMP=$(emit_iso_ts)
+META=''
+if [ "$JSON" = 1 ]; then
+  META=$(emit_meta_block "$PWD" "$STAMP" "$(emit_git_sha "$PWD")" default)
 fi
 
-if [ "$JSON" = "1" ]; then
-  META_TS=$(emit_iso_ts)
-  META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
-  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")
-  printf '{%s,"refs":[' "$META_BLOCK"
-  for i in "${!REFS[@]}"; do
-    [ "$i" -gt 0 ] && printf ','
-    printf '{"location":"%s","status":"%s","age_days":%d,"content":"%s"}' \
-      "$(json_escape "${LOCATIONS[$i]}")" \
-      "$(json_escape "${STATUSES[$i]}")" \
-      "${AGES[$i]}" \
-      "$(json_escape "${REFS[$i]}")"
-  done
-  printf '],"summary":{"total":%d,"current":%d,"stale":%d,"unannotated":%d,"fee_tier_advisory":%d,"fee_tier_dated":%d,"max_age_days":%d,"exit":%d}}\n' \
-    "$TOTAL" "$CURRENT" "$STALE" "$UNANNOTATED" "$FEE_TIER" "$FEE_TIER_DATED" "$MAX_AGE_DAYS" "$EXIT"
-fi
+exec python3 -I - "$STAMP" "$META" "${MAX_AGE_DAYS:-90}" <<'PY'
+from datetime import date
+import json
+from pathlib import Path
+import re
+import sys
 
-exit "$EXIT"
+stamp, meta, threshold = sys.argv[1:]
+unit = re.compile(
+    r"\$[0-9]+(?:\.[0-9]+)?/(?:MTok|GB-month|M[ \t]+(?:requests|extra requests|rows-read|rows-written|reads|writes|CPU-ms))\b",
+    re.IGNORECASE,
+)
+fee = re.compile(
+    r"(?:(?<![0-9])[0-9]+(?:\.[0-9]+)?%[ \t]*\+[ \t]*\$?[0-9]+(?:\.[0-9]+)?¢?|\$[0-9]+(?:\.[0-9]+)?/(?:mo|month)\b)",
+    re.IGNORECASE,
+)
+example = re.compile(
+    r"preset|e\.g\.|example|illustrative|round up|~\$|(?:\$[0-9]+/){2,}",
+    re.IGNORECASE,
+)
+annotation = re.compile(r"\bverified[ \t]+([0-9]{4}-[0-9]{2}-[0-9]{2})\b", re.IGNORECASE)
+
+
+def inventory():
+    yield from map(Path, ("CONVENTIONS.md", "SKILL_PROFILES.md", "README.md"))
+    groups = sorted(p for p in Path(".").iterdir() if re.match(r"^[0-9]{2}-", p.name) and (p.is_dir() or p.is_symlink()))
+    if not groups:
+        raise ValueError("No numbered skill directories")
+    for folder in [Path("rules"), *groups, Path("agents"), Path("commands"), Path("scripts")]:
+        if folder.is_symlink():
+            raise ValueError(f"Linked directory {folder}")
+        suffix = ".sh" if folder.name == "scripts" else ".md"
+        files = sorted(p for p in folder.iterdir() if p.suffix == suffix and not p.name.startswith("."))
+        if not files:
+            raise ValueError(f"No {suffix} sources in {folder}")
+        for path in files:
+            if folder.name == "agents" and path.is_symlink():
+                target = path.readlink()
+                if target.name != str(target) or (folder / target) not in files or (folder / target).is_symlink():
+                    raise ValueError(f"Invalid agent alias {path}")
+                continue
+            yield path
+
+
+def evidence(lines, index, today):
+    # The nearest line wins. On a tie an invalid date wins, then the oldest date.
+    for distance in range(4):
+        ages = []
+        for pos in {index - distance, index + distance}:
+            if 0 <= pos < len(lines):
+                for raw in annotation.findall(lines[pos]):
+                    try:
+                        age = (today - date.fromisoformat(raw)).days
+                    except ValueError:
+                        return -1
+                    if age < 0:
+                        return -1
+                    ages.append(age)
+        if ages:
+            return max(ages)
+    return None
+
+
+def scan(today, limit):
+    refs, undated = [], []
+    dated = 0
+    for path in inventory():
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Expected regular file {path}")
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError as error:
+            raise ValueError(f"Invalid UTF-8 in {path}") from error
+        if "\0" in text:
+            raise ValueError(f"Unexpected NUL in {path}")
+        lines = text.split("\n")
+        for index, content in enumerate(lines):
+            price = unit.search(content)
+            advisory = fee.search(content) and not example.search(content)
+            if not price and not advisory:
+                continue
+            age = evidence(lines, index, today)
+            location = f"{path}:{index + 1}"
+            if price:
+                status = "unannotated" if age is None else "current" if 0 <= age <= limit else "stale"
+                refs.append(dict(location=location, status=status, age_days=-1 if age is None else age, content=content[:80]))
+            if advisory:
+                if age is None or age < 0:
+                    undated.append(location)
+                else:
+                    dated += 1
+    return refs, undated, dated
+
+
+try:
+    max_age = int(threshold)
+    refs, undated, dated = scan(date.fromisoformat(stamp[:10]), max_age)
+except (OSError, ValueError) as error:
+    print(f"Pricing scan failed: {error}", file=sys.stderr)
+    sys.exit(2)
+
+counts = {key: sum(row["status"] == key for row in refs) for key in ("current", "stale", "unannotated")}
+status = int(counts["stale"] > 0)
+summary = dict(total=len(refs), **counts, fee_tier_advisory=dated + len(undated),
+               fee_tier_dated=dated, max_age_days=max_age, exit=status)
+if meta:
+    result = json.loads("{" + meta + "}")
+    result.update(refs=refs, summary=summary)
+    print(json.dumps(result, separators=(",", ":")))
+else:
+    for row in refs:
+        age = row["age_days"]
+        detail = f"{age}d" if age >= 0 else "missing" if row["status"] == "unannotated" else "invalid or future"
+        print(f'  {row["status"]} ({detail}) {row["location"]}', file=sys.stderr)
+    print("SUMMARY: {total} total · {current} current · {stale} stale · {unannotated} unannotated".format(**summary),
+          file=sys.stderr)
+    if status or counts["unannotated"]:
+        print(f'Review unit prices within {max_age} days. Mark "verified YYYY-MM-DD" within ±3 lines.', file=sys.stderr)
+    if summary["fee_tier_advisory"]:
+        print(f'Fee/tier advisory · {dated} dated / {len(undated)} undated', file=sys.stderr)
+        for location in undated:
+            print(f"  {location}", file=sys.stderr)
+sys.exit(status)
+PY

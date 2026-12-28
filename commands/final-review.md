@@ -1,36 +1,22 @@
 ---
-description: Orchestrate the final review fan-out (integration + diversity + risk + release readiness)
-argument-hint: [scope, optional]
+description: "Review integration, assignment, risk and release evidence for a specific change."
+argument-hint: "[scope, optional]"
+disable-model-invocation: true
 ---
 
-Orchestrate the final review fan-out per [[agent-selection]].
+# Final review
 
-**Purpose** — gate the run with a parallel review swarm before declaring DONE.
+Use `$ARGUMENTS` or the current change scope. Pin the revision, applicable acceptance criteria and evidence. Follow [agent selection](../rules/agent-selection.md) and [the review policy](../rules/evidence-gated-autonomous-orchestration.md). Check that the required roles are available before requesting independent reviews.
 
-**When to use** — at the end of every major run / website build / feature wave.
+## Parallel review
 
-**Inputs** — `$ARGUMENTS` (optional scope); else the full run output.
+- Integration checks compatibility, migrations, caller behavior and orphaned work.
+- Assignment review completes [the Agent Diversity Review table](agent-diversity-review.md) from actual assignments. Include the filled table in the result.
+- Risk review checks permissions, irreversible actions, billing, identity, privacy and recovery.
+- Release review verifies the authorized target, build, deployed revision, production journeys, accessibility and performance where applicable.
 
-Fan out in ONE multi-tool message per [[monitor-orchestration]]:
+## Verdict
 
-- **final-integration-reviewer** — do the parts cohere, no broken seams, no orphaned work?
-- **agent-diversity-reviewer** — runs the Agent Diversity Review gate (see below).
-- **risk-and-approval-reviewer** — irreversible actions, payment/auth/security surfaces, approval gates honored?
-- **release-readiness-reviewer** — deploy + prod-E2E + a11y + perf gates per [[verification-loop]].
+Report pass, fail, missing evidence or inapplicable with reasons per review. Record reviewer identity, independence and evidence. Never assign a verdict to a reviewer who did not respond.
 
-MUST include the Agent Diversity Review table:
-
-| Review Question | Result | Action Taken |
-|---|---|---|
-| Specialist per distinct role? | | |
-| Any generic-worker overuse? | | |
-| Any scope overlap? | | |
-| Concrete output contracts? | | |
-| Independent work parallelized? | | |
-| Review/approval got its own agent? | | |
-
-**Outputs** — folded review verdict (PASS/FAIL per reviewer) + the diversity table + the fix list (shipped in-turn per [[auto-integrate-recs]]).
-
-**Verification** — every reviewer returned a verdict; all FAILs fixed + re-verified; release-readiness green.
-
-**Can update ~/.agentskills or ~/.claude?** YES — via the diversity gate, when an improvement is identified (commit+push).
+Send defects to the owning implementer. Retest the correction and integrated revision. Keep required missing reviews open. Approval to review grants no additional release authority.

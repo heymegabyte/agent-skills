@@ -1,0 +1,4 @@
+- [x] Reproduce type and wire-format failures.
+- [x] Share a standalone transport template and fix schema generation.
+- [x] Update all eight snapshots and service guides.
+- [x] Verify the complete local method and alias inventories and the packaged generator.

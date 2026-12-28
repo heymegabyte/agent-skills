@@ -4,8 +4,9 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -20,6 +21,7 @@ export const GetEmailsEmailIdInputSchema = z.object({
 }).strict();
 
 export const PatchEmailsEmailIdInputSchema = z.object({
+  scheduled_at: z.string().min(1),
   email_id: z.string().describe("The ID of the email."),
 }).strict();
 
@@ -28,7 +30,7 @@ export const PostEmailsEmailIdCancelInputSchema = z.object({
 }).strict();
 
 export const PostEmailsBatchInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())).min(1).max(100),
 }).strict();
 
 export const GetEmailsEmailIdAttachmentsInputSchema = z.object({
@@ -279,7 +281,7 @@ export const GetContactsContactIdTopicsInputSchema = z.object({
 
 export const PatchContactsContactIdTopicsInputSchema = z.object({
   contact_id: z.string().describe("The Contact ID or email address."),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())),
 }).strict();
 
 export const GetLogsInputSchema = z.object({}).strict();
@@ -370,7 +372,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Send an email",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -398,10 +405,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "email_id": {
           "type": "string",
           "description": "The ID of the email."
+        },
+        "scheduled_at": {
+          "type": "string",
+          "description": "scheduled at"
         }
       },
       "required": [
-        "email_id"
+        "email_id",
+        "scheduled_at"
       ]
     }
   },
@@ -426,7 +438,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Trigger up to 100 batch emails at once.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
   {
@@ -577,7 +601,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new domain",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -605,6 +634,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "domain_id": {
           "type": "string",
           "description": "The ID of the domain."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -657,7 +690,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new API key",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -689,7 +727,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a template",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -717,6 +760,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Template ID or alias."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -785,7 +832,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a list of contacts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -838,7 +890,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new contact",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -866,6 +923,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Contact ID or email address."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -902,7 +963,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a broadcast",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -930,6 +996,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Broadcast ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -962,6 +1032,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Broadcast ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -995,7 +1069,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new webhook",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1023,6 +1102,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "webhook_id": {
           "type": "string",
           "description": "The Webhook ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1059,7 +1142,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new segment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1107,7 +1195,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new topic",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1135,6 +1228,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Topic ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1171,7 +1268,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new contact property",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1199,6 +1301,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Contact Property ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1305,10 +1411,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "contact_id": {
           "type": "string",
           "description": "The Contact ID or email address."
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       },
       "required": [
-        "contact_id"
+        "contact_id",
+        "body"
       ]
     }
   },
@@ -1354,7 +1467,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create an automation",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1382,6 +1500,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "automation_id": {
           "type": "string",
           "description": "The ID of the automation."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1475,7 +1597,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create an event",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1483,7 +1610,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Send an event",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1511,6 +1643,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "identifier": {
           "type": "string",
           "description": "The event ID (UUID) or event name."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1541,1808 +1677,1889 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "get-emails") {
-      const input = GetEmailsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails";
+      const parsed = GetEmailsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-emails") {
-      const input = PostEmailsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostEmailsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-email-id") {
-      const input = GetEmailsEmailIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/{email_id}";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+      const parsed = GetEmailsEmailIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/{email_id}";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-emails-email-id") {
-      const input = PatchEmailsEmailIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/{email_id}";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+      const parsed = PatchEmailsEmailIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/{email_id}";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
+          body: JSON.stringify({ scheduled_at: input.scheduled_at }),
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-emails-email-id-cancel") {
-      const input = PostEmailsEmailIdCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/{email_id}/cancel";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+      const parsed = PostEmailsEmailIdCancelInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/{email_id}/cancel";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-emails-batch") {
-      const input = PostEmailsBatchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/batch";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostEmailsBatchInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/batch";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-email-id-attachments") {
-      const input = GetEmailsEmailIdAttachmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/{email_id}/attachments";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
-      const qs = new URLSearchParams();
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.before !== undefined) qs.set('before', String(input.before));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetEmailsEmailIdAttachmentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/{email_id}/attachments";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        const qs = new URLSearchParams();
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.before !== undefined) qs.set('before', String(input.before));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-email-id-attachments-attachment-id") {
-      const input = GetEmailsEmailIdAttachmentsAttachmentIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/{email_id}/attachments/{attachment_id}";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
-      url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
+      const parsed = GetEmailsEmailIdAttachmentsAttachmentIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/{email_id}/attachments/{attachment_id}";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-receiving") {
-      const input = GetEmailsReceivingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/receiving";
-      const qs = new URLSearchParams();
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.before !== undefined) qs.set('before', String(input.before));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetEmailsReceivingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/receiving";
+        const qs = new URLSearchParams();
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.before !== undefined) qs.set('before', String(input.before));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-receiving-email-id") {
-      const input = GetEmailsReceivingEmailIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/receiving/{email_id}";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+      const parsed = GetEmailsReceivingEmailIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/receiving/{email_id}";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-receiving-email-id-attachments") {
-      const input = GetEmailsReceivingEmailIdAttachmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/receiving/{email_id}/attachments";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
-      const qs = new URLSearchParams();
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.before !== undefined) qs.set('before', String(input.before));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetEmailsReceivingEmailIdAttachmentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/receiving/{email_id}/attachments";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        const qs = new URLSearchParams();
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.before !== undefined) qs.set('before', String(input.before));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-emails-receiving-email-id-attachments-attachment-id") {
-      const input = GetEmailsReceivingEmailIdAttachmentsAttachmentIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/emails/receiving/{email_id}/attachments/{attachment_id}";
-      url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
-      url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
+      const parsed = GetEmailsReceivingEmailIdAttachmentsAttachmentIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/emails/receiving/{email_id}/attachments/{attachment_id}";
+        url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
+        url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-domains") {
-      const input = GetDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains";
+      const parsed = GetDomainsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-domains") {
-      const input = PostDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostDomainsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-domains-domain-id") {
-      const input = GetDomainsDomainIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains/{domain_id}";
-      url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+      const parsed = GetDomainsDomainIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains/{domain_id}";
+        url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-domains-domain-id") {
-      const input = PatchDomainsDomainIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains/{domain_id}";
-      url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
-      const bodyKeys = new Set(["domain_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchDomainsDomainIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains/{domain_id}";
+        url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-domains-domain-id") {
-      const input = DeleteDomainsDomainIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains/{domain_id}";
-      url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+      const parsed = DeleteDomainsDomainIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains/{domain_id}";
+        url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-domains-domain-id-verify") {
-      const input = PostDomainsDomainIdVerifyInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/domains/{domain_id}/verify";
-      url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+      const parsed = PostDomainsDomainIdVerifyInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/domains/{domain_id}/verify";
+        url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-api-keys") {
-      const input = GetApiKeysInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/api-keys";
+      const parsed = GetApiKeysInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/api-keys";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-api-keys") {
-      const input = PostApiKeysInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/api-keys";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostApiKeysInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/api-keys";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-api-keys-api-key-id") {
-      const input = DeleteApiKeysApiKeyIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/api-keys/{api_key_id}";
-      url = url.replace('{api_key_id}', encodeURIComponent(String(input.api_key_id)));
+      const parsed = DeleteApiKeysApiKeyIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/api-keys/{api_key_id}";
+        url = url.replace('{api_key_id}', encodeURIComponent(String(input.api_key_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-templates") {
-      const input = GetTemplatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates";
+      const parsed = GetTemplatesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-templates") {
-      const input = PostTemplatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostTemplatesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-templates-id") {
-      const input = GetTemplatesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetTemplatesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-templates-id") {
-      const input = PatchTemplatesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchTemplatesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-templates-id") {
-      const input = DeleteTemplatesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteTemplatesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-templates-id-publish") {
-      const input = PostTemplatesIdPublishInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates/{id}/publish";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = PostTemplatesIdPublishInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates/{id}/publish";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-templates-id-duplicate") {
-      const input = PostTemplatesIdDuplicateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/templates/{id}/duplicate";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = PostTemplatesIdDuplicateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/templates/{id}/duplicate";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-audiences") {
-      const input = GetAudiencesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/audiences";
+      const parsed = GetAudiencesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/audiences";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-audiences") {
-      const input = PostAudiencesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/audiences";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostAudiencesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/audiences";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-audiences-id") {
-      const input = GetAudiencesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/audiences/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetAudiencesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/audiences/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-audiences-id") {
-      const input = DeleteAudiencesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/audiences/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteAudiencesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/audiences/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contacts") {
-      const input = GetContactsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts";
-      const qs = new URLSearchParams();
-      if (input.segment_id !== undefined) qs.set('segment_id', String(input.segment_id));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetContactsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts";
+        const qs = new URLSearchParams();
+        if (input.segment_id !== undefined) qs.set('segment_id', String(input.segment_id));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-contacts") {
-      const input = PostContactsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostContactsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contacts-id") {
-      const input = GetContactsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetContactsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-contacts-id") {
-      const input = PatchContactsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchContactsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-contacts-id") {
-      const input = DeleteContactsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteContactsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-broadcasts") {
-      const input = GetBroadcastsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts";
+      const parsed = GetBroadcastsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-broadcasts") {
-      const input = PostBroadcastsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostBroadcastsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-broadcasts-id") {
-      const input = GetBroadcastsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetBroadcastsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-broadcasts-id") {
-      const input = PatchBroadcastsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchBroadcastsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-broadcasts-id") {
-      const input = DeleteBroadcastsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteBroadcastsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-broadcasts-id-send") {
-      const input = PostBroadcastsIdSendInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/broadcasts/{id}/send";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostBroadcastsIdSendInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/broadcasts/{id}/send";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-webhooks") {
-      const input = GetWebhooksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/webhooks";
-      const qs = new URLSearchParams();
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.before !== undefined) qs.set('before', String(input.before));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetWebhooksInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/webhooks";
+        const qs = new URLSearchParams();
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.before !== undefined) qs.set('before', String(input.before));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-webhooks") {
-      const input = PostWebhooksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/webhooks";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostWebhooksInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/webhooks";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-webhooks-webhook-id") {
-      const input = GetWebhooksWebhookIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/webhooks/{webhook_id}";
-      url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
+      const parsed = GetWebhooksWebhookIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/webhooks/{webhook_id}";
+        url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-webhooks-webhook-id") {
-      const input = PatchWebhooksWebhookIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/webhooks/{webhook_id}";
-      url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
-      const bodyKeys = new Set(["webhook_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchWebhooksWebhookIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/webhooks/{webhook_id}";
+        url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-webhooks-webhook-id") {
-      const input = DeleteWebhooksWebhookIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/webhooks/{webhook_id}";
-      url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
+      const parsed = DeleteWebhooksWebhookIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/webhooks/{webhook_id}";
+        url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-segments") {
-      const input = GetSegmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/segments";
+      const parsed = GetSegmentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/segments";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-segments") {
-      const input = PostSegmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/segments";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostSegmentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/segments";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-segments-id") {
-      const input = GetSegmentsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/segments/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetSegmentsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/segments/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-segments-id") {
-      const input = DeleteSegmentsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/segments/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteSegmentsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/segments/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-topics") {
-      const input = GetTopicsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/topics";
+      const parsed = GetTopicsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/topics";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-topics") {
-      const input = PostTopicsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/topics";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostTopicsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/topics";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-topics-id") {
-      const input = GetTopicsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/topics/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetTopicsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/topics/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-topics-id") {
-      const input = PatchTopicsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/topics/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchTopicsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/topics/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-topics-id") {
-      const input = DeleteTopicsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/topics/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteTopicsIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/topics/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contact-properties") {
-      const input = GetContactPropertiesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contact-properties";
+      const parsed = GetContactPropertiesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contact-properties";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-contact-properties") {
-      const input = PostContactPropertiesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contact-properties";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostContactPropertiesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contact-properties";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contact-properties-id") {
-      const input = GetContactPropertiesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contact-properties/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = GetContactPropertiesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contact-properties/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-contact-properties-id") {
-      const input = PatchContactPropertiesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contact-properties/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchContactPropertiesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contact-properties/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-contact-properties-id") {
-      const input = DeleteContactPropertiesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contact-properties/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = DeleteContactPropertiesIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contact-properties/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contacts-contact-id-segments") {
-      const input = GetContactsContactIdSegmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{contact_id}/segments";
-      url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+      const parsed = GetContactsContactIdSegmentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{contact_id}/segments";
+        url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-contacts-contact-id-segments-segment-id") {
-      const input = PostContactsContactIdSegmentsSegmentIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{contact_id}/segments/{segment_id}";
-      url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
-      url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
+      const parsed = PostContactsContactIdSegmentsSegmentIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{contact_id}/segments/{segment_id}";
+        url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+        url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-contacts-contact-id-segments-segment-id") {
-      const input = DeleteContactsContactIdSegmentsSegmentIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{contact_id}/segments/{segment_id}";
-      url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
-      url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
+      const parsed = DeleteContactsContactIdSegmentsSegmentIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{contact_id}/segments/{segment_id}";
+        url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+        url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-contacts-contact-id-topics") {
-      const input = GetContactsContactIdTopicsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{contact_id}/topics";
-      url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+      const parsed = GetContactsContactIdTopicsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{contact_id}/topics";
+        url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-contacts-contact-id-topics") {
-      const input = PatchContactsContactIdTopicsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/contacts/{contact_id}/topics";
-      url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
-      const bodyKeys = new Set(["contact_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchContactsContactIdTopicsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/contacts/{contact_id}/topics";
+        url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-logs") {
-      const input = GetLogsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/logs";
+      const parsed = GetLogsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/logs";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-logs-log-id") {
-      const input = GetLogsLogIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/logs/{log_id}";
-      url = url.replace('{log_id}', encodeURIComponent(String(input.log_id)));
+      const parsed = GetLogsLogIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/logs/{log_id}";
+        url = url.replace('{log_id}', encodeURIComponent(String(input.log_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-automations") {
-      const input = GetAutomationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations";
-      const qs = new URLSearchParams();
-      if (input.status !== undefined) qs.set('status', String(input.status));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetAutomationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations";
+        const qs = new URLSearchParams();
+        if (input.status !== undefined) qs.set('status', String(input.status));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-automations") {
-      const input = PostAutomationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostAutomationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-automations-automation-id") {
-      const input = GetAutomationsAutomationIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+      const parsed = GetAutomationsAutomationIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-automations-automation-id") {
-      const input = PatchAutomationsAutomationIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
-      const bodyKeys = new Set(["automation_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchAutomationsAutomationIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-automations-automation-id") {
-      const input = DeleteAutomationsAutomationIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+      const parsed = DeleteAutomationsAutomationIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-automations-automation-id-stop") {
-      const input = PostAutomationsAutomationIdStopInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}/stop";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+      const parsed = PostAutomationsAutomationIdStopInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}/stop";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-automations-automation-id-runs") {
-      const input = GetAutomationsAutomationIdRunsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}/runs";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
-      const qs = new URLSearchParams();
-      if (input.status !== undefined) qs.set('status', String(input.status));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = GetAutomationsAutomationIdRunsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}/runs";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        const qs = new URLSearchParams();
+        if (input.status !== undefined) qs.set('status', String(input.status));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-automations-automation-id-runs-run-id") {
-      const input = GetAutomationsAutomationIdRunsRunIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/automations/{automation_id}/runs/{run_id}";
-      url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
-      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+      const parsed = GetAutomationsAutomationIdRunsRunIdInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/automations/{automation_id}/runs/{run_id}";
+        url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
+        url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-events") {
-      const input = GetEventsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events";
+      const parsed = GetEventsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-events") {
-      const input = PostEventsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostEventsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "post-events-send") {
-      const input = PostEventsSendInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events/send";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PostEventsSendInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events/send";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get-events-identifier") {
-      const input = GetEventsIdentifierInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events/{identifier}";
-      url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
+      const parsed = GetEventsIdentifierInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events/{identifier}";
+        url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "patch-events-identifier") {
-      const input = PatchEventsIdentifierInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events/{identifier}";
-      url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
-      const bodyKeys = new Set(["identifier"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PatchEventsIdentifierInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events/{identifier}";
+        url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete-events-identifier") {
-      const input = DeleteEventsIdentifierInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.resend.com/events/{identifier}";
-      url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
+      const parsed = DeleteEventsIdentifierInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.resend.com/events/{identifier}";
+        url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: `Unknown tool: ${request.params.name}` }],
-  };
+  throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
 });
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -3353,7 +3570,7 @@ async function main() {
   process.stderr.write('resend-mcp MCP server running on stdio\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(`Fatal: ${err instanceof Error ? err.message : String(err)}\n`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\n');
   process.exit(1);
 });

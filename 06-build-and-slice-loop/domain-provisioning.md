@@ -1,175 +1,60 @@
 ---
 name: "Domain Provisioning"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Auto-provision new domains with CF Worker, DNS, SSL, and a gorgeous animated placeholder — NOT a boring 'coming soon.' Full dark theme with gradient mesh, animated orbs, newsletter signup, meta tags, favicon set, Easter egg, multi-language support, and Megabyte Labs branding. Triggers when new project folder appears."
+version: "3.0.0"
+updated: "2026-12-21"
+description: "Prepare and verify an owned domain, accessible launch experience, Worker origin and release rollback."
 ---
 
 # Domain Provisioning
 
-## Placeholder Requirements
+## Confirm the destination
 
-The placeholder is NOT a placeholder — it's the first impression. It must be:
+A domain-shaped folder identifies the intended public URL. Check the repository, approved project record, account and active zone before provisioning. Follow `rules/domain-named-project-dns.md` for delegation and cutover. Preserve the current service while validation is pending.
 
-### Visual
+## Build the first useful experience
 
-- Full-screen dark theme (#060610 background)
-- Animated gradient mesh with floating cyan/blue orbs (CSS only, no libraries)
-- Domain name in Space Grotesk 700 as hero headline
-- "Something extraordinary is being built." subtext in Sora 400
-- Subtle particle effect or noise overlay
-- Responsive at 375px and 1280px
+- Start with the ProjectSites.dev template, React 19, Vite, Hono and `@theme.tools/ui`. Ship the requested application. For an approved prelaunch page, explain the offer, give one real next action and identify the operator.
+- Use Sora, Space Grotesk and JetBrains Mono with the project palette `#060610`, `#00E5FF`, `#50AAE3` and `#7C3AED`. Check contrast, visible focus, touch targets and keyboard operation.
+- Keep decorative motion optional. Respect reduced motion and provide a pause control for qualifying automatic motion [lasting over five seconds](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+- Provide truthful titles, descriptions, canonical URLs, social imagery, icons, manifest and accurate structured data. Publish language alternatives only for translated pages. Include the privacy notice and real contact route.
+- For an authorized waitlist, collect explicit consent. Validate Turnstile server-side, constrain list membership and use Listmonk opt-in. Send transactional mail through a verified SES identity.
+- Test invalid input, duplicate signup, expired challenge, provider outage and recovery. Announce form results accessibly and avoid revealing prior membership.
 
-### Functional
+## Prepare the release
 
-- Newsletter signup form (connected to Listmonk via `13-observability-and-growth`)
-- Turnstile captcha on the form (`05/shared-api-pool`)
-- Contact — `brian@megabyte.space` (mailto link)
-- Megabyte Labs logo in footer
-- Easter egg (`06/easter-eggs` — AI chooses what)
-- Language selector (EN + ES minimum, `01-operating-system`)
-
-### SEO & Meta
-
-- Full OG tags (title, description, image)
-- Twitter Card (`summary_large_image`)
-- Favicon set (generated via Ideogram, skill 12)
-- JSON-LD — Organization + WebSite
-- `robots.txt` and `sitemap.xml` (`06/web-manifest-system`)
-- `site.webmanifest` (`06/web-manifest-system`)
-
-### Performance
-
-- Zero external JS dependencies
-- Inline CSS (no external stylesheet requests)
-- Total page weight < 100KB (excluding favicon)
-- LCP < 1 second
-
-## Setup Steps
-
-### 1. Initialize Project
-
-```bash
-mkdir -p src public
-npm init -y
-npm install hono wrangler --save-dev
-```
-
-### 2. Create wrangler.toml
+This `wrangler.toml` assumes the build emits deployable assets in `public`. Substitute the actual output directory, approved hostname and tested date. Keep domain settings explicit in the deployed environment.
 
 ```toml
-name = "domain-name"
+name = "example-com"
 main = "src/index.ts"
-compatibility_date = "2025-01-01"
-compatibility_flags = ["nodejs_compat"]
-account_id = "${CLOUDFLARE_ACCOUNT_ID}"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "example.com", custom_domain = true }]
 
-routes = [
-  { pattern = "domain.com", custom_domain = true },
-  { pattern = "www.domain.com", custom_domain = true }
-]
+[assets]
+directory = "./public"
+binding = "ASSETS"
 ```
 
-### 3. Create Worker (src/index.ts)
+- Configure an authorized `www` hostname separately and redirect to the canonical origin, preserving path and query. Test for loops. Keep unrelated records intact.
+- Reserve API paths for Hono. Test that SPA fallback cannot answer API errors or expose private assets. Configure Worker-first handling for paths that require authorization.
+- [Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/) apply to asset responses. Set headers on Worker responses in code. Generate a fresh nonce per dynamic document and match the CSP to its scripts. Avoid shared caching of nonce-bearing HTML.
+- Build and run the repository checks. Inspect `pnpm exec wrangler deploy --dry-run` for the intended entry point and bindings. Record the prior version, DNS state and rollback procedure.
 
-```typescript
-import { Hono } from 'hono';
-const app = new Hono();
+## Publish under one release owner
 
-app.get('*', (c) => {
-  // Return gorgeous placeholder HTML
-  return c.html(placeholderHTML, 200, {
-    'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'; ...",
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Strict-Transport-Security': 'max-age=31536000',
-  });
-});
+- Acquire the project release lock. Recheck the target and revision, run the authorized release command once and record its deployment ID. Follow certificate and domain status to readiness.
+- Purge changed public URLs using the correct zone’s [purge API](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/). Include custom cache-key variants when applicable. Check both HTTP status and API success.
 
-export default app;
+```json
+{"files":["https://example.com/","https://example.com/og.png"]}
 ```
 
-### 4. Generate Brand Assets
+## Verify the public result
 
-- Logo via Ideogram (3 variations, pick best)
-- Favicon set via Pillow processing
-- OG image (1200x630, domain name + brand colors)
-
-### 5. Deploy
-
-```bash
-npx wrangler deploy
-# Purge cache
-curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
-  -H "Authorization: Bearer $CF_API_TOKEN" \
-  --data '{"purge_everything":true}'
-```
-
-### 6. Configure DNS (if new subdomain)
-
-```bash
-curl -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/dns_records" \
-  -H "Authorization: Bearer $CF_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"type":"CNAME","name":"subdomain","content":"domain-name.workers.dev","proxied":true}'
-```
-
-### 7. Verify
-
-- Visit the live URL
-- Test newsletter signup form
-- Take screenshots at 1280px and 375px
-- Verify meta tags with social card validators
-- Run axe-core accessibility audit
-
-## Animated Background CSS (No Libraries)
-
-```css
-.orbs {
-  position: fixed; inset: 0; z-index: 0; overflow: hidden;
-}
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.3;
-  animation: float 20s infinite ease-in-out;
-}
-.orb:nth-child(1) {
-  width: 400px; height: 400px;
-  background: #00E5FF;
-  top: -10%; left: -5%;
-  animation-delay: 0s;
-}
-.orb:nth-child(2) {
-  width: 300px; height: 300px;
-  background: #50AAE3;
-  bottom: -5%; right: -5%;
-  animation-delay: -7s;
-}
-.orb:nth-child(3) {
-  width: 250px; height: 250px;
-  background: #8B5CF6;
-  top: 40%; left: 50%;
-  animation-delay: -14s;
-}
-
-@keyframes float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.9); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orb { animation: none; }
-}
-```
-
-## GitHub Auto-Config (First Deploy)
-
-After first deploy, automatically:
-
-1. Set repo description — `gh repo edit --description "Meta description text"`
-2. Set homepage URL — `gh repo edit --homepage "https://domain.com"`
-3. Add topics — `gh repo edit --add-topic "cloudflare,hono,emdash"`
-4. Generate README.md from site content
+- Resolve the canonical host externally. Verify TLS, redirect chain, expected status and MIME type for `/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png` and the manifest.
+- Match an uncached release marker to the deployed revision. Decode images and parse health JSON. Check an unknown API path returns a real error. Confirm protected paths deny anonymous requests.
+- Start at the homepage and complete the primary journey at all six project breakpoints. Use an isolated test tenant. Check focus, reduced motion, offline recovery, accessibility, Web Vitals and browser errors.
+- On failure, halt rollout, restore compatible code and routing, purge affected URLs and rerun the same probes. Worker rollback does not revert migrations or external state.
+- After successful verification, update canonical monitors and links. Where authorized, use `gh repo edit OWNER/REPO --homepage https://example.com` with verified values. Keep topics, description and README accurate.

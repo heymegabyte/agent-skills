@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "fail-fast-build-fail-soft-prod"
 priority: 2
@@ -25,56 +25,28 @@ paths:
 
 # Fail Fast in Build, Fail Soft in Prod
 
-Throw hard in build/CI/scripts; return typed error objects and graceful fallbacks in production Workers — never crash a live request.
+Stop invalid builds. Use graceful fallbacks in production for independent features while rejecting unsafe requests. See `reference/fail-fast-build-fail-soft-prod.md` for examples.
 
-## The core rule
+## Build and test
 
-| Context | Philosophy | Mechanism |
-|---|---|---|
-| Build / CI / Vitest / scripts | **Fail fast, fail loud** | `throw`, `zod.parse()`, `assert()`, exit code 1 |
-| Production request handler | **Fail soft, degrade gracefully** | `zod.safeParse()`, `try/catch` with fallback, stale cache, `X-Degraded` header |
+- Validate required configuration, schema invariants and migration preconditions before mutation. Stop on failure and return a nonzero status from the CLI.
+- Use [Zod](https://zod.dev/basics) parsing with a handled exception or explicitly check the result of safe parsing. Include invalid fixtures and verify the failure path.
+- Close resources and flush diagnostics before exit. Avoid logging credentials, personal data or raw validation inputs.
 
-## Build-time: fail fast
+## Required request paths
 
-- Use `zod.parse()` (not `safeParse`) in build scripts, test setup, code generation, and schema validation tooling — throw hard and block the deploy.
-- In Vitest tests, use `expect(() => ...).toThrow()` freely — the throw IS the assertion.
-- In seed/migration scripts, call `process.exit(1)` on any data corruption or unexpected DB state.
+- Reject malformed input with 400, unsupported media with 415 and oversized bodies with 413. Return safe error codes and validate successful upstream results too.
+- For bearer authentication, respond with 401 and a challenge for missing or invalid credentials. Use 403 for denied access. If verification is unavailable, stop protected processing and signal the outage.
+- Use 503 for temporary service unavailability and 500 for unexpected internal failures. Report a sanitized diagnostic with a correlation ID. Avoid converting a failed write into a successful response.
+- When work continues after the response, follow [[sync-ui-async-backing]]. A lost acknowledgement requires reconciliation before replay.
 
-See `reference/fail-fast-build-fail-soft-prod.md` for full examples.
+## Optional dependencies
 
-## Production: fail soft
+- Establish identity and permissions before fetching private data. Run authorized independent reads with timeouts. Show an unavailable panel if a nonessential read fails.
+- Serve stale values only for approved data classes with validated scope, shape and maximum age. Keep a fresh result if a cache write fails.
+- Expose degraded state explicitly, for example through a response field or `X-Degraded` header. Measure fallback rates and alert on persistent failures.
 
-A 500 is the worst outcome — no recovery signal for the user.
+## Verification
 
-- **`zod.safeParse()` in prod handlers** — return a structured `400` with `parsed.error.flatten()`; never throw.
-- **Non-critical service failure** — use `Promise.allSettled`, serve the page with the failed section as `null`, and set `X-Degraded: 1` on the response; log the failure.
-- **Stale cache over error** — when D1 is down, serve the stale KV value and log a `warn`; `false` (default-off) is safer than a crash.
-- **Queue failed work** — on email/notification failure, enqueue for retry and return `202 Accepted`; never `500` and never silently swallow.
-
-See `reference/fail-fast-build-fail-soft-prod.md` for all four patterns with full code.
-
-## Exception: security-critical prod paths must throw
-
-Auth, payment, and data-integrity paths do NOT degrade gracefully — an auth failure that "degrades" to letting the user in is a security incident.
-
-- Return `401`/`403` immediately on missing or invalid credentials.
-- The rule applies to infrastructure failures (DB down, email timeout), not intentional rejection logic.
-
-See `reference/fail-fast-build-fail-soft-prod.md` for the auth middleware example.
-
-## Anti-patterns
-
-- `zod.parse()` in a prod handler — one unexpected API response crashes all users.
-- `try/catch { return 500 }` for a non-critical feature — show disabled UI instead.
-- `catch (e) {}` silently — degraded = logged, never invisible.
-- `process.exit(1)` inside a Worker fetch handler — terminates the isolate abruptly.
-- Treating all 500s as equivalent — track in Sentry with full context.
-- Deferring error handling — graceful degradation is part of the feature spec.
-
-## Cross-links
-
-- `[[zod-everywhere]]` — `parse` vs `safeParse` selection IS this rule in practice
-- `[[error-recovery]]` — retry logic and recovery patterns for queue consumers
-- `[[verification-loop]]` — build-time failure gates that enforce fail-fast
-- `[[production-observability-default-on]]` — fail-soft is only safe when `X-Degraded` and structured logs are observed
-- `[[state-is-the-enemy]]` — stateless Workers have simpler failure modes; stateful ones compound gracefully
+- Exercise malformed data, denied access, identity outages, cache failures and successful recovery. Verify that protected handlers never run after a denial.
+- Run `node bin/validate-fail-mode.mjs --ci --root=/path/to/project` from the checkout as a syntax review. A skipped scan provides no coverage. Inspect findings and test behavior before editing.

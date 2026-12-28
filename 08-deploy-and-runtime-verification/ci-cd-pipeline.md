@@ -1,209 +1,92 @@
 ---
 name: "CI/CD Pipeline"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Workers Builds (native, preferred) + GitHub Actions fallback. Auto-deploy on main push, E2E on PR, branch previews, Lighthouse audit, auto-merge on passing PRs."
+version: "1.4.0"
+updated: "2026-12-14"
+description: "Verify candidate reports, infrastructure plans, D1 migration history and the serving release independently of GitHub Actions."
 ---
 
-# CI/CD Pipeline
+# CI/CD pipeline
 
-## Note on Usage
+Keep GitHub Actions disabled by default. Run all gates locally or on an approved independent runner for direct main changes and PRs. The [manual-only exception](../rules/github-actions-manual-only.md) covers authorized, one-off AI requests for parallel commands. Routine checks and releases must work without it.
 
-Brian deploys live from CLI (`npx wrangler deploy`). This pipeline exists for: contributor PRs, auto-test-on-push safety net, branch previews, Lighthouse tracking over time.
+## Check a saved OpenTofu plan
 
-## GitHub Actions Workflow
+- Use the project’s pinned providers and review process. Keep the saved binary and `tofu show -json` output in private temporary storage. The JSON can contain sensitive values.
+- Require successful rendering and Conftest evaluation. Run the project’s plan policy separately from workflow-permission rules. Include the shared `@theme-tools/testing/conftest/opentofu-plan-safety.rego` export where applicable.
+- For MCP Cloudflare infrastructure, confirm the repository exposes `npm run plan:check -- <saved-plan>` before use. Follow its offline runbook for the qualified package bundle, prepared lockfile and provider plugins.
+- Record the SHA-256 of the reviewed binary, scope and policy version. Compare the digest again before any authorized apply. Replan on drift.
 
-### `.github/workflows/deploy.yml`
+## Rehearse shared D1 migrations
 
-```yaml
-name: Deploy
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+1. Identify the activated operations. Stateless adapters may need no schema. For stateful use record the consumer revision, package archive digest, database identity, binding and writer.
+2. For separate package and consumer sequences configure distinct Wrangler `migrations_dir` and `migrations_table` values. Read the configured primary. Match ledger names in applied order to preserved baseline bytes and digests.
+3. Stop for missing history on existing managed tables. Reconstruct the verified baseline in isolated D1 with synthetic data. Rehearse the combined order, serialize writers, verify the runtime journey and repeat to prove a no-op.
+4. Before activation recheck both ledgers and issue a targeted read-only query selecting required columns with `LIMIT 0` on the primary. Test actual data behavior separately. Preserve a recovery point.
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx eslint . --max-warnings=0
-      - run: npx prettier --check .
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Run E2E tests
-        run: npx playwright test
-        env:
-          PROD_URL: ${{ secrets.PROD_URL }}
+## Verify each candidate
 
-  deploy:
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Deploy to Cloudflare
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Purge Cache
-        run: |
-          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
-            -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" \
-            --data '{"purge_everything":true}'
+Use the repository’s frozen toolchain and full scripts. In an npm consumer with the following locked binaries, run in a clean checkout. Prepare the browser runtime and an isolated test server through the project’s configured harness.
 
-  lighthouse:
-    needs: deploy
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: treosh/lighthouse-ci-action@v12
-        with:
-          urls: ${{ secrets.PROD_URL }}
-          uploadArtifacts: true
+```bash
+set -euo pipefail
+npm ci
+./node_modules/.bin/tsc --noEmit
+./node_modules/.bin/eslint . --max-warnings=0
+./node_modules/.bin/prettier --check .
+./node_modules/.bin/vitest run --coverage
+npm run build
+./node_modules/.bin/playwright test
 ```
 
-## Required GitHub Secrets
+Retain reports, coverage and traces even on failure. Include [conditional checks](../reference/conditional-ci-gates.md). Define the required names, including each shard, before running. Bind results to the full source revision and SHA-256 of the candidate artifact through the trusted build record. Verify each referenced report independently.
 
-- **`CLOUDFLARE_API_TOKEN`** — Wrangler deploy token
-- **`CF_ZONE_ID`** — for cache purge
-- **`PROD_URL`** — `https://domain.com`
+The first helper checks that record for one candidate. The second compares one migration sequence using independent digest receipts. Wrangler migration filenames alone cannot establish the bytes applied.
 
-Set via: `gh secret set CLOUDFLARE_API_TOKEN --body "..."` or through GitHub UI.
+```js
+const text = value => typeof value === 'string' && value.trim().length > 0;
+const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
-## Branch Preview Deploys (Optional)
+export function verify(plan, reports) {
+  if (!text(plan.revision) || !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(plan.revision) || !sha(plan.digest) ||
+      !Array.isArray(plan.required) || !plan.required.length || !plan.required.every(text) ||
+      !Array.isArray(reports)) throw Error('Invalid candidate');
+  const remaining = new Set(plan.required);
+  if (remaining.size !== plan.required.length) throw Error('Duplicate check');
+  for (const row of reports) {
+    if (!remaining.delete(row.name) || row.revision !== plan.revision ||
+        row.digest !== plan.digest || row.status !== 'passed' || !text(row.evidence)) {
+      throw Error('Unverified check');
+    }
+  }
+  if (remaining.size) throw Error('Missing checks: ' + [...remaining].join(', '));
+}
 
-```yaml
-  preview:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Deploy Preview
-        run: npx wrangler deploy --env preview
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Comment PR with preview URL
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: '🚀 Preview deployed: https://preview.domain.com'
-            });
+export function pending(files, applied) {
+  if (!Array.isArray(files) || !Array.isArray(applied) || applied.length > files.length) {
+    throw Error('Invalid history');
+  }
+  const names = new Set();
+  for (const [i, file] of files.entries()) {
+    if (!text(file.name) || names.has(file.name) || !sha(file.digest)) throw Error('Invalid migration');
+    names.add(file.name);
+    if (i < applied.length && (applied[i].name !== file.name || applied[i].digest !== file.digest)) {
+      throw Error('Reconcile migration history');
+    }
+  }
+  return files.slice(applied.length);
+}
 ```
 
-## MCP Tools Available
+## Preview and publish
 
-### GitHub MCP (`mcp__github-mcp__*`)
+- Keep any authorized preview isolated with its own bindings. Record its URL and results. Recheck the exact approved main revision after integration.
+- Under one per-app release lease, verify the approved origin, account, environment, candidate digest and rollback target. Run the project release command once. Record the provider deployment ID, serving version IDs and traffic allocation.
+- Purge the authorized cache scope including affected variants. Check HTTP status and the API result. Reconcile a timeout against current state before retrying.
 
-- **`list_pull_requests`** — check open PRs and their CI status
-- **`pull_request_read`** — read PR details including check results
-- **`create_pull_request`** — create PRs programmatically for feature branches
-- **`merge_pull_request`** — auto-merge PRs that pass all checks
-- **`add_issue_comment`** — comment CI results on PRs
-- **`search_code`** — search for workflow files across repos
-- **`create_or_update_file`** — create / update `.github/workflows/*.yml` files
-- **`push_files`** — push workflow changes in a single commit
+## Tools and acceptance
 
-### Playwright MCP (`mcp__playwright__*`) — for E2E in CI verification
+Discover available MCP operations at runtime. Use GitHub for PR evidence, Cloudflare for configuration and deployment records, and Playwright for rendered journeys, screenshots, console and network diagnostics.
 
-- **`browser_navigate`** — navigate to preview / production URL post-deploy
-- **`browser_take_screenshot`** — screenshot pages for visual regression
-- **`browser_snapshot`** — get accessibility tree for a11y checks
-- **`browser_console_messages`** — check for JS errors on deployed pages
-- **`browser_network_requests`** — verify API calls succeed (no 4xx / 5xx)
+Follow the [launch sequence](launch-day-sequence.md). Verify the serving version through fresh [health JSON](uptime-and-health.md), then check asset types, page content, synthetic user outcomes, backend telemetry and Lighthouse budgets. Use bounded retries and recheck deployment identity after the observation window.
 
-### Cloudflare MCP — for deployment verification
-
-- **`workers_get_worker`** — verify Worker deployed successfully
-- **`workers_list`** — list all Workers and their status
-
-## Deployment Verification Patterns
-
-### Post-Deploy Smoke Test (run after `wrangler deploy` in CI)
-
-```yaml
-  verify:
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Wait for edge propagation
-        run: sleep 5
-      - name: Smoke test production
-        run: |
-          npx playwright test tests/smoke.spec.ts
-        env:
-          PROD_URL: ${{ secrets.PROD_URL }}
-      - name: Check health endpoint
-        run: |
-          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "${{ secrets.PROD_URL }}/health")
-          if [ "$STATUS" != "200" ]; then
-            echo "Health check failed with status $STATUS"
-            exit 1
-          fi
-```
-
-### PR Check Workflow (gate merges on quality)
-
-```yaml
-  pr-checks:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx vitest run --coverage
-      - name: Playwright E2E
-        run: npx playwright test
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-```
-
-## Computer Use Integration
-
-Use `mcp__computer-use__*` for debugging CI failures visually:
-
-1. **GitHub Actions UI** — screenshot the Actions tab to see failed job steps when log parsing is insufficient
-2. **Preview deploy verification** — open the preview URL and screenshot at multiple viewports to verify the deploy looks correct before merging
-3. **Cloudflare dashboard** — screenshot Workers & Pages dashboard to verify deployment status and error rates
-
-## Acceptance Criteria
-
-1. CI runs on every push to main — GitHub Actions shows a workflow run for every main branch commit
-2. CI runs on every PR — PRs show check status (pass / fail) before merge
-3. TypeScript compilation passes — `npx tsc --noEmit` exits 0 in CI
-4. E2E tests pass in CI — Playwright test job exits 0, report artifact uploaded
-5. Deploy only happens on main push — deploy job has correct `if` condition, no deploy on PRs
-6. Lighthouse score tracked — Lighthouse CI job runs on main, scores uploaded as artifacts
-7. Health endpoint verified post-deploy — smoke test confirms `/health` returns 200
-8. Preview deploys comment on PR — PR has a bot comment with preview URL
-9. Secrets configured — `gh secret list` shows `CLOUDFLARE_API_TOKEN`, `CF_ZONE_ID`, `PROD_URL`
-10. Failed CI blocks merge — branch protection requires CI to pass before merge is allowed
+Missing checks, failed purges or ambiguous release identity block completion. Record the active version and follow authorized recovery. A Worker rollback leaves storage changes in place. Use the data recovery procedure when necessary.

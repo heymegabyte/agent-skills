@@ -1,0 +1,11 @@
+{
+  "name": "agent-skills-nexus-sdk-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "@theme.tools/sdk": "1.0.4"
+  }
+}

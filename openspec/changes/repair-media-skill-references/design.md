@@ -1,0 +1,12 @@
+## Scope and sources
+
+Codex owns this independent review and verification. The release contract is [HyperFrames 0.10.40](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/plugin.json) and its [published CLI](https://registry.npmjs.org/hyperframes/0.10.40). The [Agent Skills specification](https://agentskills.io/specification) treats resources as optional. This distribution ships entry points alone, so use [permanent GitHub links](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) for reading and a separate [Git checkout](https://git-scm.com/docs/git-clone) for execution. Local policy remains authoritative.
+
+## Coverage
+
+- All five frontmatter records, plugin preambles and shared dispatch sections. Preserve names and ownership text. Use the [launcher rules](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes/references/plugin-installation.md) for standalone and managed installs.
+- [HyperFrames](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes/SKILL.md) covers contract, editable scenes, workflow, desktop handoff and reading routes. Clarify clip timing and asset roots.
+- [CLI](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-cli/SKILL.md) covers job selection, checks, timeline edits, history, rendering, recovery and command references. Validate the runtime floor and avoid implicit skill installation.
+- [Registry](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-registry/SKILL.md) covers search, examples, wiring and contributing. Separate local search from external feedback.
+- [Migration](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/remotion-to-hyperframes/SKILL.md) covers native, hosted and media imports. Verify comparison arguments against [diff.ts](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/packages/cli/src/commands/diff.ts).
+- [Media](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/SKILL.md) covers resolution, providers, treatments, suggestions and references. Distinguish HyperFrames credits from the [HeyGen CLI](https://developers.heygen.com/cli).

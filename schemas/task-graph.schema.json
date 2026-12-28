@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Advisory product task graph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "planningOnly",
+    "_comment",
+    "_usage",
+    "project",
+    "nodes",
+    "edges",
+    "parallel_groups",
+    "agent_assignments",
+    "completion"
+  ],
+  "properties": {
+    "$schema": {
+      "$ref": "#/$defs/text"
+    },
+    "planningOnly": {
+      "const": true
+    },
+    "_comment": {
+      "$ref": "#/$defs/text"
+    },
+    "_usage": {
+      "$ref": "#/$defs/text"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain", "created_at", "estimated_duration_minutes", "status"],
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/text"
+        },
+        "created_at": {
+          "type": "string",
+          "if": {
+            "minLength": 1
+          },
+          "then": {
+            "format": "date-time"
+          }
+        },
+        "estimated_duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "const": "planning"
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "parallel_groups": {
+      "type": "object",
+      "minProperties": 2,
+      "required": ["_comment"],
+      "properties": {
+        "_comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^(_comment|wave_[1-9][0-9]*)$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/id"
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      }
+    },
+    "agent_assignments": {
+      "type": "object",
+      "minProperties": 2,
+      "required": ["_comment"],
+      "properties": {
+        "_comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^(_comment|agent_[1-9][0-9]*)$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 0
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_nodes",
+        "completed",
+        "in_progress",
+        "blocked",
+        "failed",
+        "percent_complete"
+      ],
+      "properties": {
+        "total_nodes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "completed": {
+          "const": 0
+        },
+        "in_progress": {
+          "const": 0
+        },
+        "blocked": {
+          "const": 0
+        },
+        "failed": {
+          "const": 0
+        },
+        "percent_complete": {
+          "const": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "skill_refs",
+        "estimated_minutes",
+        "priority",
+        "status",
+        "assigned_agent",
+        "dependencies",
+        "outputs",
+        "acceptance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "skill_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "priority": {
+          "enum": ["critical-path", "high", "medium", "low", "final"]
+        },
+        "status": {
+          "const": "pending"
+        },
+        "assigned_agent": {
+          "const": null
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "acceptance": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

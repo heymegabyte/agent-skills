@@ -1,0 +1,8 @@
+# One parser for both release paths
+
+- Read [YAML scalar and collection syntax](https://yaml.org/spec/1.2.2/) with the same [SafeLoader](https://pyyaml.org/wiki/PyYAMLDocumentation) and duplicate key checks across both paths. Accept only local Markdown filenames in category submodule lists.
+- Use [a single synchronous subprocess](https://nodejs.org/api/child_process.html) per batch with [JSON](https://docs.python.org/3/library/json.html) over standard streams. Parse a single snapshot per file. Return the body separately so examples cannot override routing. Suppress [bytecode writes](https://docs.python.org/3/using/cmdline.html) during release checks.
+- Transfer text fields supported by the [Agent Skills specification](https://agentskills.io/specification), keep generated provenance, and check [link destinations](https://spec.commonmark.org/0.31.2/) relative to both mirror depths. Validate the unpacked helper and shell script together.
+- Run both generators against deliberately malformed fixtures. Check the committed outputs, routing, package and policy locally. No workflow dispatch or permissions change.
+- Use the same reader in the three shell audits. The previous pack regex missed category 28 because its pack was single-quoted. Parse pack members as YAML and preserve the compact JSON output consumed by lint-all.
+- Install PyYAML in an [isolated environment](https://docs.python.org/3/library/venv.html) in both existing jobs using the [workflow path file](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands). Verify [npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/) locally without publishing.

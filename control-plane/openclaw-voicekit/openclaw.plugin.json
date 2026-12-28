@@ -1,0 +1,41 @@
+{
+  "id": "voicekit",
+  "version": "1.0.1",
+  "name": "VoiceKit planning settings",
+  "description": "Stores fleet planning defaults. The separate voicekit-mcp server previews settings. This plugin does not generate audio, transcribe media or check a live balance.",
+  "activation": {
+    "onStartup": false
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "apiBaseUrl": {
+        "type": "string",
+        "default": "https://api.voicekit.ai/v1"
+      },
+      "creditsTierUsd": {
+        "type": "number",
+        "description": "Planning reference only. Verify current balance and eligibility before paid use.",
+        "minimum": 0,
+        "default": 17000
+      },
+      "defaultVoiceHostA": {
+        "type": "string",
+        "default": "voicekit-sage"
+      },
+      "defaultVoiceHostB": {
+        "type": "string",
+        "default": "voicekit-river"
+      },
+      "fallbackChain": {
+        "type": "array",
+        "description": "Planning order only. Verify VoiceKit access and check local Piper installation and voice licensing before use.",
+        "items": {
+          "type": "string"
+        },
+        "default": ["voicekit", "piper-local"]
+      }
+    }
+  }
+}

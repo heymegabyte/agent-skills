@@ -1,84 +1,31 @@
-# claude-bootstrap
+# Portable release control plane
 
-Policy projection and source-selection operations use the [instruction policy runbook](INSTRUCTION-POLICY.md). It defines supported user-controlled instruction layers, provider limits, managed-block ownership, explicit-source update/rollback, and troubleshooting without claiming provider-controlled prompt authority.
+This directory contains the Node CLI used by the release commands in agent-skills. It resolves project information, proposes checks and verifies HTTP evidence. Release authority stays with the configured provider and project owner.
 
-Parallel task ownership, integration-writer leases, interruption/resume, handoff, clean-worktree reconciliation and failure recovery use the [durable execution runbook](DURABLE-EXECUTION.md).
+## Start in a target repository
 
-The canonical, portable **Claude Code control plane**. Vendor it into any GitHub
-repo and a Claude Code **web** session — an isolated cloud sandbox that clones the
-repo and where the laptop's `~/.claude` does **not** load — can autonomously
-**implement → test → deploy → verify** Cloudflare Workers projects.
+1. Follow `commands/claude-bootstrap.md` from the reviewed agent-skills source. It describes the files to copy into the target project. Invoking the command requires a client that has discovered it.
+2. Run the local checks below from the target root. Verify the Worker, environment and canonical host against the project record.
+3. Use `/bootstrap-status` to identify missing capabilities. Keep production unverified until the public endpoint and intended user outcome are confirmed.
 
-## The hierarchy
-
-```
-Claude account (connectors, Cloud Environment, account Skills)
-  └─ claude-bootstrap (this repo — the canonical control plane)
-       └─ any GitHub repo (vendors .claude/ + CLAUDE.md via /claude-bootstrap)
-            └─ Claude Code cloud session (clones repo; runs setup.sh)
-                 └─ GitHub (branch / PR / Workers Builds trigger)
-                      └─ Cloudflare (preview → production)
-                           └─ Browser verify (change observable on live URL)
-                                └─ Reporting (PR comment / summary)
+```bash
+node .claude/control-plane/ccctl.mjs doctor
+node .claude/control-plane/ccctl.mjs resolve
+node .claude/control-plane/ccctl.mjs plan "update icon" --files public/icon.svg
 ```
 
-## Quick start
+## Contents and ownership
 
-In any repo, run:
+- `control-plane/ccctl.mjs` is standalone Node ESM. The central `sites.jsonc` registry is optional. Keep project facts in `.claude/site.json` when inference is insufficient.
+- The eight command guides cover bootstrap, status, sync, shipping, deployment, small fixes, production verification and rollback. Use `/sync-claude` to compare reviewed versions and preserve project edits.
+- The source also includes optional `agents/browser-operator.md` and `agents/resource-broker.md` profiles. Confirm their discovery and capabilities before use.
+- See [architecture](ARCHITECTURE.md), [instruction policy](INSTRUCTION-POLICY.md) and [durable execution](DURABLE-EXECUTION.md) for decision boundaries, ownership and recovery.
 
-```
-/claude-bootstrap
-```
+## Local and hosted sessions
 
-It vendors `.claude/commands`, `.claude/agents`, `.claude/control-plane`, and a
-least-privilege `.claude/settings.json` (merged, never clobbered), so the repo
-carries its own deploy brain. Then just describe intent (`/ship`, `/fast-fix`, or
-plain English) and the loop runs to a verified live change.
+Inspect the actual environment for available project files, installed tools, trusted hooks, approved network destinations, provider connections and browser support. Test the portable copy in isolation. A desktop plugin or local login may be absent in a hosted session.
 
-## What's inside
-
-- **commands/** — `ship`, `deploy`, `fast-fix`, `bootstrap-status`,
-  `claude-bootstrap`, `sync-claude`, `verify-production`, `rollback`.
-- **agents/** — `browser-operator` (real-browser live-URL verification),
-  `resource-broker` (resolve/provision CF resources before deploy).
-- **control-plane/** — `ccctl.mjs`, the zero-dep Node ESM **deterministic brain**
-  (`resolve` / `classify` / `plan` / `invalidation-plan` / `verify` / `doctor`),
-  and `sites.jsonc`, the target registry.
-- **bootstrap/** — `setup.sh`, the cloud-session setup script.
-
-## How web sessions use it
-
-Claude Code on the web only sees what travels **with the repo**: `.claude/skills`,
-`.claude/commands`, `CLAUDE.md`, `.claude/settings.json`, hooks, and `.mcp.json`.
-`~/.claude/plugins` does **not** load on web — which is exactly why the whole
-control plane is vendored into the repo rather than assumed on the machine.
-
-- **Remote (HTTP/SSE) MCP works on web**; **stdio MCP does not** — prefer remote
-  MCP endpoints in `.mcp.json`.
-- The **Cloud Environment** UI injects env vars / API credentials, so `wrangler`
-  authenticates headlessly.
-- `npm` / `npx` / `wrangler` and outbound HTTPS all work in the sandbox.
-- **Routines** can trigger sessions on a schedule or on GitHub events.
-
-## One-time account setup
-
-Do these once on your Claude account so every repo's web sessions can deploy:
-
-1. **Cloud Environment secrets** — <https://claude.ai/settings/claude-code> → add
-   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` so wrangler authenticates
-   headlessly.
-2. **Connectors** — connect the **GitHub** connector (branches/PRs) and, if you
-   want draft-email reporting, the **Google Workspace** connector.
-3. **Cloudflare plugin** — `/plugin marketplace add cloudflare/claude-code` then
-   `/plugin install cloudflare` *(verify current syntax at
-   developers.cloudflare.com)*.
-4. **Cloudflare Code Mode MCP** — add the remote MCP endpoint
-   <https://mcp.cloudflare.com/mcp>.
-
-## Security
-
-- **No secrets are committed** — this repo contains code + config only.
-- **OAuth** for interactive connectors; **CI secrets** for CI.
-- Prefer **GitHub → Workers Builds** over distributing Cloudflare credentials:
-  push a branch and let Cloudflare build/deploy, so CF creds stay in Cloudflare
-  rather than fanning out to every session.
+- Use the [client settings](https://code.claude.com/docs/en/settings) appropriate to the active environment. Keep permission grants narrow and review MCP server configuration before enabling it.
+- Confirm repository access and build authority separately. When [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) owns publication, follow its deployment for the selected branch.
+- For direct Cloudflare operations inject a scoped token and correct account through the approved secret store. Never commit values or copy local credentials into the bundle. Optional connectors require independent authorization.
+- In version 1.2.0, doctor reports scoped token and account ID presence instead of the legacy credential pair. Check `authenticationVerified` before interpreting a report. The local diagnostic always leaves it false.

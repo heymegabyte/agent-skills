@@ -1,31 +1,70 @@
 #!/usr/bin/env python3
-"""Prepare verified official runner binaries without requiring registration OAuth."""
-import hashlib
-import json
-import platform
-import subprocess
-import tarfile
-import urllib.request
-from fleet import AI, manifest, atomic_json
+"""Verify Linux runner binaries without registering workers or starting services."""
 
-release = json.load(urllib.request.urlopen('https://api.github.com/repos/actions/runner/releases/latest'))
-arch = {'x86_64': 'x64', 'aarch64': 'arm64'}.get(platform.machine())
-if not arch:
-    raise SystemExit('Unsupported runner architecture')
-asset = next(a for a in release['assets'] if a['name'].startswith(f'actions-runner-linux-{arch}-') and a['name'].endswith('.tar.gz'))
-cache = AI / 'tools' / asset['name']
-cache.parent.mkdir(parents=True, exist_ok=True)
-if not cache.exists():
-    with urllib.request.urlopen(asset['browser_download_url']) as response:
-        cache.write_bytes(response.read())
-digest = 'sha256:' + hashlib.sha256(cache.read_bytes()).hexdigest()
-if asset.get('digest') != digest:
-    raise SystemExit('Official runner release checksum missing or mismatched')
-for number in range(1, manifest()['runnerInstances'] + 1):
-    directory = AI / 'runners' / f'worker-{number:02d}'
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if not (directory / 'run.sh').exists():
-        with tarfile.open(cache) as archive:
-            archive.extractall(directory, filter='data')
-    subprocess.run([str(directory / 'bin/Runner.Listener'), '--version'], cwd=directory, check=True)
-atomic_json(AI / 'state/runner-preparation.json', {'version': release['tag_name'], 'digest': digest, 'instances': manifest()['runnerInstances'], 'status': 'binaries verified; registration pending'})
+import json
+import subprocess
+import tempfile
+import urllib.request
+from pathlib import Path
+
+from fleet import AI, atomic_json, manifest
+from runner_archive import architecture, download, installation, positive, private_directory, stage, unpack
+
+LATEST = "https://api.github.com/repos/actions/runner/releases/latest"
+MAX_METADATA = 2 * 1024 * 1024
+
+
+def prepare(root):
+    arch = architecture()
+    count = positive(manifest()["runnerInstances"])
+    if count > 99:
+        raise ValueError("Invalid runner capacity")
+    with urllib.request.urlopen(LATEST, timeout=30) as response:
+        if response.geturl() != LATEST:
+            raise ValueError("Unexpected release metadata source")
+        payload = response.read(MAX_METADATA + 1)
+    if len(payload) > MAX_METADATA:
+        raise ValueError("Oversized runner metadata")
+    release = json.loads(payload)
+    cache, digest = download(AI, release, arch)
+    workers = [root / f"worker-{number:02d}" for number in range(1, count + 1)]
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        scratch = Path(folder) / "probe"
+        unpack(cache, scratch, digest)
+        result = subprocess.run(
+            [str(scratch / "bin/Runner.Listener"), "--version"],
+            cwd=scratch,
+            env={"HOME": folder, "PATH": "/usr/bin:/bin"},
+            check=True,
+            timeout=30,
+            capture_output=True,
+            text=True,
+        )
+        if result.stdout.strip() != release["tag_name"][1:]:
+            raise ValueError("Runner version mismatch")
+        staged = stage(cache, digest, Path(folder), workers)
+        for worker, candidate in staged.items():
+            candidate.replace(worker)
+    return {
+        "version": release["tag_name"],
+        "digest": digest,
+        "instances": count,
+        "status": "binaries verified; registration pending",
+    }
+
+
+def main():
+    with installation(AI) as root:
+        report = AI / "state/runner-preparation.json"
+        private_directory(report.parent)
+        atomic_json(report, {"status": "in progress"})
+        try:
+            result = prepare(root)
+        except Exception:
+            atomic_json(report, {"status": "failed"})
+            raise
+        atomic_json(report, result)
+
+
+if __name__ == "__main__":
+    main()

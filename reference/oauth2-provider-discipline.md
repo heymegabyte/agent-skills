@@ -1,77 +1,31 @@
 # OAuth2 Provider Discipline — implementation reference
 
-Sourced on demand by rules/oauth2-provider-discipline.md.
+Use [the provider rule](../rules/oauth2-provider-discipline.md) with the application's locked SDK versions. Verify supported grants against the registered client.
 
 ## Decision tree
 
-```
-Is this flow user-facing (browser redirect → consent → callback)?
-  YES → authorization_code + PKCE
-        └─ pick provider below for the token endpoint
-  NO (M2M / server-to-server) → client_credentials
-        └─ use decision table below
-```
+- User access follows the authorization code flow with PKCE. Service workloads use a dedicated identity accepted by the destination.
+- Keep each resource server's token separate. Never forward user credentials to a different service to substitute for workload authorization.
 
-### M2M / server-to-server decision table
+- For an approved Worker service binding, call the bound service and enforce the application's tenant and action checks at the receiving boundary.
 
-```
-Who owns the data / identity store?
-├── Brian / Megabyte Labs internal tools
-│   ├── Secrets / vault credentials              → Bitwarden  (bitwarden-token-cache.ts)
-│   └── Any other internal Worker-to-Worker M2M  → Bitwarden  (bitwarden-token-cache.ts)
-│
-├── B2B customer (you're selling SaaS)
-│   ├── Customer wants SAML / OIDC federation    → Auth0      (auth0-token-cache.ts)
-│   ├── Customer is enterprise IT (Okta shop)    → Okta       (okta-token-cache.ts)
-│   └── Customer is AWS-native                   → Cognito    (cognito-token-cache.ts)
-│
-└── Partner / external service
-    ├── Partner already uses Auth0               → Auth0      (auth0-token-cache.ts)
-    ├── Partner uses Okta / Workforce IdP        → Okta       (okta-token-cache.ts)
-    └── Partner uses AWS Cognito User Pool       → Cognito    (cognito-token-cache.ts)
-```
+## Provider profiles
 
-## Provider usage snippets
+- Bitwarden credentials authorize their corresponding Bitwarden API and scope. The local `bitwarden-token-cache.ts` preset is for its documented API, never generic Worker authentication.
 
-### Bitwarden — internal credentials and M2M
+- Auth0 client credentials require an authorized machine application and the intended API audience. Confirm the configured tenant domain and granted permissions.
 
-- Token endpoint: `https://identity.bitwarden.com/connect/token`
-- Grant: `client_credentials`, scope `api`
+- For Okta management APIs use the organization authorization server, scoped service app, required administrative roles and supported private-key client authentication.
+- A custom authorization server for your API has different scope and issuer rules. Do not assume the default server is enabled.
 
-```typescript
-import { getBitwardenToken } from "@/utils";
-const token = await getBitwardenToken({ clientId: env.BW_ID, clientSecret: env.BW_SECRET });
-```
+- Use a dedicated confidential app client and resource-server scopes for Cognito client credentials. Keep user flows on a separately configured app client.
 
-### Auth0 — B2B SaaS and SAML/OIDC federation
+- Where Clerk M2M is already deployed, validate the token with its supported SDK and check machine permissions for the requested resource.
 
-- Token endpoint: `https://<tenant>.us.auth0.com/oauth/token`
-- Grant: `client_credentials` (M2M) or `authorization_code + PKCE` (user-facing)
-- Pricing: 7k MAU free; M2M tokens limited to 1k/month on free plan
+## Verification
 
-```typescript
-import { getAuth0Token } from "@/utils";
-const token = await getAuth0Token({ domain: env.AUTH0_DOMAIN, clientId: env.AUTH0_ID, clientSecret: env.AUTH0_SECRET, audience: env.AUTH0_AUDIENCE });
-```
+- Verify the configured issuer, metadata, audience, allowed scope and token authentication method. Never derive the issuer from an untrusted request.
+- Before using any helper under `template/utils/`, compare the installed signature and supported grant to these requirements.
 
-### Okta — enterprise IT and workforce
-
-- Token endpoint: `https://<org>.okta.com/oauth2/default/v1/token`
-- Grant: `client_credentials` (service app) or `authorization_code + PKCE` (workforce SSO)
-- Free Developer org: up to 100 MAU (suitable for prototyping)
-
-```typescript
-import { getOktaToken } from "@/utils";
-const token = await getOktaToken({ orgUrl: env.OKTA_ORG_URL, clientId: env.OKTA_ID, clientSecret: env.OKTA_SECRET, scope: "openid profile" });
-```
-
-### Cognito — AWS-tenant federation
-
-- Token endpoint: `https://<pool>.auth.<region>.amazoncognito.com/oauth2/token`
-- Grant: `client_credentials` (app client without secret rotation) or `authorization_code`
-- Anti-pattern: avoid for non-AWS stacks — Cognito has AWS-specific JWT claims
-
-```typescript
-import { getCognitoToken } from "@/utils";
-const token = await getCognitoToken({ tokenEndpoint: env.COGNITO_TOKEN_URL, clientId: env.COGNITO_ID, clientSecret: env.COGNITO_SECRET });
-```
+- In a synthetic fixture, require a valid scoped token to succeed. Reject inactive credentials, unrelated audiences and wrong tenants. Verify no effect on rejection.
+- Exercise cache expiry and concurrent refresh. Confirm separate client scopes never share a cached token. Use `node --test tests/oauth-token-caches.test.mjs` in this checkout.

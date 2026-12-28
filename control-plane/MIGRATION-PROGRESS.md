@@ -1,36 +1,28 @@
-# Control-Plane Migration — Progress Checkpoint
+# Control-plane migration checkpoint
 
-_Resume doc for the 15m loop / a fresh session. Never store secret values here._
+This record covers the 2026-09-30 njsk.org migration. It grants no authority to deploy, change integrations or resume a schedule. The identifiers below are historical abbreviations. Resolve them in the original project before reuse.
 
-## ✅ CORE GOAL VERIFIED (2026-09-30)
+## What the session observed
 
-The claude.ai → push → Workers Builds → deploy loop is **GREEN end-to-end**. The build of commit `38c6ed8` (the custom_domain-routes fix) = **Success**, all 5 stages green, now the **ACTIVE deployment** (Worker version `ec868834`, 100% traffic). Deploys to `njsk-org.manhattan.workers.dev`; zero secrets in the sandbox. Saying a change in a claude.ai njsk.org session ships to production autonomously.
+- The session reported publishing `heymegabyte/claude-bootstrap` with setup, commands, agents and documentation. It exercised target resolution, risk classification, planning, invalidation planning and HTTP verification.
+- The njsk.org project at `bcac250` included a site manifest, vendored CLI, six commands, settings and shipping instructions. The recorded Workers endpoint returned HTTP 200 with security headers.
+- The session reported Cloudflare API read access, local deployment credentials, connected repositories, three Claude routines and a 15-minute job `ddd6685c`. These observations establish no current login, permission or scheduler state.
+- Account skill upload, Google Workspace consent and Cloudflare connector setup were listed for follow-up. Their completion was not recorded.
 
-## DONE + verified
+## Build sequence
 
-- `heymegabyte/claude-bootstrap` created + pushed — ccctl brain, 8 commands, 2 agents (browser-operator, resource-broker), `bootstrap/setup.sh`, README/ARCHITECTURE/capability-matrix. Secret-scan clean.
-- `ccctl.mjs` built + live-tested: resolve/classify(fast|normal|high)/plan/invalidation/verify. Verified against `https://njsk-org.manhattan.workers.dev` (200 + security headers).
-- njsk.org web-ready + pushed (`bcac250`): `.claude/site.json`, vendored `ccctl.mjs`, 6 commands, `settings.json`, **Auto-Ship CLAUDE.md** (any change request → full /ship pipeline).
-- Cloudflare API read verified (account "Megabyte Labs"). Local secrets complete for CF deploy (`ANTHROPIC_API_KEY` correctly unset in env).
-- Claude Code web confirmed live (Bz · Max; repos connected; 3 Routines exist).
-- Durable cron `ddd6685c` (every 15m) scheduled to continue this work.
+1. The build for `ef02fed` stopped during initialization because the selected build token had been deleted or rolled. Project code had not run.
+2. Creating a token through the dashboard failed. The operator reconnected Workers Builds using an existing token and triggered `83b92b9`. The report mentioned permission warnings. It did not record a final result for that retry.
+3. The later report for the custom-domain route fix at `38c6ed8` recorded five successful stages and Worker version `ec868834` serving 100% of traffic at `njsk-org.manhattan.workers.dev`. This was a separate result. It does not establish the current custom domain or release.
 
-## REMAINING (exact steps — each is browser/OAuth-gated to Brian's session)
+## Resume from current evidence
 
-1. **Web deploys = GitHub → Cloudflare Workers Builds (NOT a sandbox CF token).** FINDING (verified 2026-09-30): the claude.ai Cloud Environment has NO secret-safe env slot — its Environment-variables box is plaintext ("don't add secrets"), API-credentials only injects request headers, setup-script would expose a pasted token. So do NOT put `CLOUDFLARE_API_TOKEN` there. One-time: connect the `njsk-org` worker → Workers Builds → repo `heymegabyte/njsk.org` branch `main` (CF dash → Workers & Pages → njsk-org → Settings → Build → Connect to Git). Then web `/ship` deploys by `git push`; CF builds + deploys server-side with the account's own creds.
-2. **Account Skills upload:** claude.ai → Settings → Capabilities → Skills → enable code execution → upload account-worthy skills as ZIPs (package the control-plane workflow first). Verify with `/skills`.
-3. **Connectors:** Google Workspace/Gmail (OAuth consent); Cloudflare official plugin/MCP (`mcp.cloudflare.com/mcp`). GitHub already authed.
+1. Inspect the current repository, Worker, account, domain, production branch, build root and trigger. Check for an existing deployment before retrying. Use one authorized publisher to avoid duplicate releases.
+2. For a token error, check the failed stage and the selected build credential with the owner. Verify resource scope and required permissions for the current bindings. Replace an invalid token through the approved service settings. Avoid broadening permissions or reconnecting Git as a routine retry.
+3. Keep deployment credentials in the approved build service or protected operator environment. Never paste tokens into a session, setup script, shared clipboard, report or repository. A connected repository alone does not authorize production changes.
+4. Match the source commit to the build, deployed version, traffic split and intended hostname. Follow the [capability matrix](capability-matrix.md) for release verification. Record unknowns if the service lacks a revision endpoint.
+5. Check current client discovery and connector scopes separately. Follow [fleet policy](FLEET.md) for execution. Do not restart the former job. Recurring checks are for monitoring only.
 
-## Secret discipline
+## References
 
-- Clipboard is the ONLY transit for a value into a browser field; clear with `pbcopy </dev/null` after paste. Never print or commit values. Use the bitwarden MCP for specific items only.
-
-## Gotcha (verified 2026-09-30) — Workers Builds "rolled build token"
-
-- njsk-org's FIRST Workers Build (commit ef02fed) FAILED at _Initializing_ (4s): "The build token selected for this build has been deleted or rolled and cannot be used." The connection's build token was stale — code never ran (not a build failure).
-- Fix: in Workers Builds settings regenerate the build token OR disconnect+reconnect Git (re-mints a token), then re-trigger. **Confirm a GREEN build before claiming web push→deploy is live.**
-- **FIXED 2026-09-30:** reconnected Workers Builds. NOTE: the "Create new token" path hit a persistent Cloudflare internal error ("An internal error prevented the form from submitting") — the workaround was to select an EXISTING valid build token from the dropdown (`megabyte-labs-sites build token`) instead. Connection saved clean (no token error). Re-triggered build `83b92b9`. That token warns it lacks `ai_search_write` / `email_routing_*` / `connectivity_directory_*` perms — not needed for njsk's `wrangler deploy` (Workers/D1/KV/R2/AI), but CONFIRM the build goes green on the dashboard Builds page (heavy build, ~minutes).
-
-## Context note
-
-- Cron fires in-session while idle (accumulates context). For genuinely fresh context, RESTART the session — the durable cron + this file resume the work deterministically.
+[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [build troubleshooting](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/), [token permissions](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) and [deployments](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/) describe the controls to inspect. The historical results above come from the prior project record.

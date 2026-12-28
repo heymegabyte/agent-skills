@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0.0",
+  "taskId": "10.2",
+  "generatedAt": "2026-11-25T16:00:00.000Z",
+  "evidenceStrength": "controlled-deterministic-simulation",
+  "scenarios": [
+    {
+      "scenarioId": "interruption-resume",
+      "fault": "coordinator stops after one completed receipt and before the next ready dispatch",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "resumed-ready-only",
+            "stateDigest": "sha256:dd5722ae0c5564a475c95853c4ad263f89094677b2de7f577226cc561462544f",
+            "checkpointRef": "sha256:9a9870958e9ed4f6e32a4458228d2b7ed0f5e9c41714e946e235a6c961261f66",
+            "blockedEdges": ["release:@theme.tools/ui:published-version"]
+          },
+          "ownership": {
+            "repository": "heymegabyte/agent-skills",
+            "activeOwner": "worker-ready",
+            "waitingOwners": [],
+            "taskOwners": ["worker-completed", "worker-ready"]
+          },
+          "evidence": [
+            {
+              "evidenceId": "resume-result",
+              "digest": "sha256:9ac1b64a3c7d5b046695c9feebc6d5bf76d57b9007abd7508ee76135c16ff80e",
+              "observation": "completed receipt reused; only unfinished ready task launched; external release edge preserved"
+            }
+          ],
+          "nextAction": {
+            "action": "await-running-dispatch-and-release-observation",
+            "target": "sha256:ea7581b27f1242519075375150767da19fc26769510d7a1cb2d9ef5abfecae5a",
+            "resumable": true
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "duplicate-dispatch",
+      "fault": "the same stable dispatch identity is delivered twice",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "existing-execution",
+            "stateDigest": "sha256:208c11ea3764055f72318dc9d4649286d0b54dfdf9a689d85757ad1b8d063d0a",
+            "checkpointRef": "sha256:d4e24ab39d08264fda692f67063410bd114d22b74d9390a1f6bd2d3604c8026c",
+            "blockedEdges": []
+          },
+          "ownership": {
+            "repository": "heymegabyte/agent-skills",
+            "activeOwner": "worker-a",
+            "waitingOwners": [],
+            "taskOwners": ["worker-a"]
+          },
+          "evidence": [
+            {
+              "evidenceId": "duplicate-dispatch-result",
+              "digest": "sha256:c969af836d6b6bd8e2a7372bbc0c9e34228c380484a3629b95a3e7cbe3d6faab",
+              "observation": "one execution exists and the duplicate returns the existing execution"
+            }
+          ],
+          "nextAction": {
+            "action": "continue-existing-execution",
+            "target": "sha256:60bbbd2dec5fbb21288d15ca12ade0028b0f049484fc1587c3e1ffb4f6867f31",
+            "resumable": true
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "competing-writers",
+      "fault": "a second run claims a repository with an unexpired writer lease",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "collision-waiting",
+            "stateDigest": "sha256:74cd1e8bfb5247fc804b6b4131c993b92c48cc7834b34f0713d3e7815152dd69",
+            "checkpointRef": "sha256:23374fb9fa62a572da78019ed70f4881d32c2290404052b22bfe59ae34232c93",
+            "blockedEdges": ["writer-lease:heymegabyte/agent-skills:held-by:run-a"]
+          },
+          "ownership": {
+            "repository": "heymegabyte/agent-skills",
+            "activeOwner": "run-a",
+            "waitingOwners": ["run-b"],
+            "taskOwners": []
+          },
+          "evidence": [
+            {
+              "evidenceId": "writer-collision-receipt",
+              "digest": "sha256:a2872131d4b56344ebaf18dc136112963da28626d8913d0f0d4ea7a2f598874b",
+              "observation": "run-a remains the sole writer and run-b has an attributable collision receipt"
+            }
+          ],
+          "nextAction": {
+            "action": "wait-for-lease-release-or-expiry",
+            "target": "sha256:3e2ee796426a5e52179d9f5ac33171e39c158e3b6e2bc2ae9f4817123e09a923",
+            "resumable": true
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "blocked-release",
+      "fault": "source validation exists but registry and consumer evidence are unavailable",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "blocked",
+            "stateDigest": "sha256:ca01a78fe5cb2f2b6c9df4a36dc4d0b9e07581445c69238604235d33955c57b0",
+            "checkpointRef": "@theme.tools/prompt-hydration-probe:1111111111111111111111111111111111111111:2222222222222222222222222222222222222222",
+            "blockedEdges": ["@theme.tools/prompt-hydration-probe@1.0.1:release-to-consumer"]
+          },
+          "ownership": {
+            "repository": "@theme.tools/prompt-hydration-probe",
+            "activeOwner": "release-verifier",
+            "waitingOwners": ["consumer-integration-writer"],
+            "taskOwners": ["release-verifier"]
+          },
+          "evidence": [
+            {
+              "evidenceId": "blocked-release-receipt",
+              "digest": "sha256:ca01a78fe5cb2f2b6c9df4a36dc4d0b9e07581445c69238604235d33955c57b0",
+              "observation": "the exact release-to-consumer edge remains blocked and idempotently resumable"
+            }
+          ],
+          "nextAction": {
+            "action": "observe-published-version-and-consumer-chain",
+            "target": "node --experimental-strip-types bin/theme-tools-release-chain.ts verify --scenario <scenario> --registry <registry-url> --json",
+            "resumable": true
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "remote-main-advance",
+      "fault": "remote main advances after the integration tree is tested",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "remote-commit-mismatch",
+            "stateDigest": "sha256:ecf02afece261bacb58404096724e86627ed245ec89df0e35743cc1279dd57f7",
+            "checkpointRef": "tested-tree:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "blockedEdges": ["remote-main:cccccccccccccccccccccccccccccccccccccccc"]
+          },
+          "ownership": {
+            "repository": "heymegabyte/agent-skills",
+            "activeOwner": "integration-writer",
+            "waitingOwners": [],
+            "taskOwners": ["integration-writer"]
+          },
+          "evidence": [
+            {
+              "evidenceId": "remote-main-observation",
+              "digest": "sha256:ecf02afece261bacb58404096724e86627ed245ec89df0e35743cc1279dd57f7",
+              "observation": "remote commit differs from the exact tested local commit; delivery remains incomplete"
+            }
+          ],
+          "nextAction": {
+            "action": "reconcile-current-main-and-rerun-invalidated-checks",
+            "target": "cccccccccccccccccccccccccccccccccccccccc",
+            "resumable": true
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "maintenance-recursion",
+      "fault": "maintenance emits an equivalent trigger for the same evidence revision",
+      "status": "pass",
+      "observations": [
+        {
+          "sequence": 1,
+          "state": {
+            "disposition": "equivalent-trigger-covered",
+            "stateDigest": "sha256:2ab3c19c380365cda07270ac095af8c358104838d07b5d50ad177c067dde34f0",
+            "checkpointRef": "sha256:5d63d6825777ed1eff2ae5771854aec915bfefbe4220ad55eba00ef4e6bf8e5e",
+            "blockedEdges": []
+          },
+          "ownership": {
+            "repository": "heymegabyte/agent-skills",
+            "activeOwner": "maintenance-coordinator",
+            "waitingOwners": [],
+            "taskOwners": []
+          },
+          "evidence": [
+            {
+              "evidenceId": "maintenance-admission",
+              "digest": "sha256:fb6c744706674381ce9bd3379bebf5cae0bb99a28243f8f27dadd88f050a6fa1",
+              "observation": "equivalent maintenance is suppressed without inventing a second run"
+            }
+          ],
+          "nextAction": {
+            "action": "continue-unrelated-ready-work",
+            "target": "scheduler:ready-queue",
+            "resumable": true
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "scenarioIds": [
+      "interruption-resume",
+      "duplicate-dispatch",
+      "competing-writers",
+      "blocked-release",
+      "remote-main-advance",
+      "maintenance-recursion"
+    ]
+  },
+  "evaluationId": "sha256:e5917bb67bfc64449c85770c785ba6f69978353e0a725e2423519ee2b4e7a387"
+}

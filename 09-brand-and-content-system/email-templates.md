@@ -1,8 +1,8 @@
 ---
 name: "Email Templates"
 version: "1.1.0"
-updated: "2026-04-23"
-description: "Branded HTML transactional email: dark gradient header, clean body, dark mode. Contact confirmations, newsletter welcome, donation receipts. Resend via verified megabyte.space."
+updated: "2026-12-21"
+description: "Branded HTML transactional email: dark gradient header, clean body, dark mode. Contact confirmations, newsletter welcome, donation receipts. Amazon SES transactional mail and Listmonk campaigns."
 ---
 
 # Email Templates
@@ -10,7 +10,7 @@ description: "Branded HTML transactional email: dark gradient header, clean body
 ## Design Principles (Source: Litmus, Really Good Emails)
 
 - **Dark mode support** — emails must look great in both light and dark email clients
-- **Max width: 560px** — optimal reading width across all clients
+- **Max width: 560px** — house target, test narrow screens
 - **System fonts** — `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
 - **Single-column** — simplest, most reliable across email clients
 - **Minimal images** — email clients often block images by default
@@ -34,6 +34,8 @@ description: "Branded HTML transactional email: dark gradient header, clean body
 
 ## Base HTML Template
 
+This shell is for transactional mail. Replace example values with approved sender data. Inline critical styles, escape inserted text and allow only trusted absolute HTTPS destinations. Use [Listmonk](../13-observability-and-growth/email-marketing-and-listmonk.md) for marketing with the required visible opt-out, address and signed headers.
+
 ```html
 <!DOCTYPE html>
 <html lang="en">
@@ -47,34 +49,35 @@ description: "Branded HTML transactional email: dark gradient header, clean body
     :root { color-scheme: light dark; }
     body { margin: 0; padding: 0; background: #f0f0f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     .wrapper { max-width: 560px; margin: 0 auto; }
-    .header { background: linear-gradient(135deg, #060610, #0a0a1a); padding: 24px; text-align: center; border-radius: 12px 12px 0 0; }
+    .header { background: #060610; background: linear-gradient(135deg, #060610, #0a0a1a); padding: 24px; text-align: center; border-radius: 12px 12px 0 0; }
     .header img { max-width: 120px; height: auto; }
     .body { background: #ffffff; padding: 32px; font-size: 16px; line-height: 1.6; color: #333333; }
     .body h1 { font-size: 22px; color: #060610; margin-top: 0; }
-    .cta { display: inline-block; background: linear-gradient(135deg, #00E5FF, #50AAE3); color: #060610; font-weight: 600; padding: 14px 32px; border-radius: 8px; text-decoration: none; margin: 16px 0; }
+    .cta { display: inline-block; background: #00E5FF; background: linear-gradient(135deg, #00E5FF, #50AAE3); color: #060610; font-weight: 600; padding: 14px 32px; border-radius: 8px; text-decoration: none; margin: 16px 0; }
     .divider { border: none; border-top: 1px solid #50AAE3; margin: 24px 0; opacity: 0.3; }
-    .footer { background: #f5f5f5; padding: 20px 32px; font-size: 12px; color: #999999; text-align: center; border-radius: 0 0 12px 12px; }
-    .footer a { color: #50AAE3; }
+    .footer { background: #f5f5f5; padding: 20px 32px; font-size: 12px; color: #50505a; text-align: center; border-radius: 0 0 12px 12px; }
+    .footer a { color: #005d80; }
     /* Dark mode */
     @media (prefers-color-scheme: dark) {
       body { background: #1a1a2e !important; }
       .body { background: #0f0f1f !important; color: #e0e0e5 !important; }
       .body h1 { color: #f0f0f5 !important; }
-      .footer { background: #060610 !important; color: #666680 !important; }
+      .footer { background: #060610 !important; color: #dddded !important; }
+      .footer a { color: #00E5FF !important; }
     }
   </style>
 </head>
 <body>
   <div class="wrapper">
     <div class="header">
-      <img src="https://domain.com/logo.png" alt="Brand Name">
+      <img src="https://example.org/logo.png" alt="Brand Name">
     </div>
     <div class="body">
       <!-- Content here -->
     </div>
     <div class="footer">
-      <p>Brand Name — brian@megabyte.space</p>
-      <p><a href="{{{unsubscribe}}}">Unsubscribe</a> · <a href="https://domain.com/privacy">Privacy</a></p>
+      <p>Brand Name — support@example.org</p>
+      <p><a href="https://example.org/privacy">Privacy</a></p>
     </div>
   </div>
 </body>
@@ -92,17 +95,17 @@ Hi {{name}},
 
 Thanks for reaching out. We received your message and will get back to you shortly.
 
-Here's what you sent:
-— Subject: {{subject}}
-— Message: {{message}}
+Reference: {{case_reference}}
 
 If this is urgent, reply directly to this email.
 
 Best,
-Brian
+{{support_team}}
 ```
 
 ### 2. Newsletter Welcome
+
+Send after the relevant list confirms opt-in.
 
 **Subject:** "You're in 🎉"
 
@@ -124,26 +127,26 @@ No spam. Unsubscribe anytime.
 **Subject:** "Thank you — here's your receipt"
 
 ```
-Thank you for your generous donation of ${{amount}}.
+Thank you for your generous donation of {{formatted_amount}}.
 
 Date: {{date}}
 Transaction ID: {{transaction_id}}
-Tax-deductible: This receipt may be used for tax purposes.
+Recipient organization: {{organization}}
 
-Your support directly funds [specific impact].
-
-[CTA: Share with Friends]
+Thank you for your support.
 ```
+
+Use verified payment status, amount and currency. Keep a payment receipt separate from a charitable acknowledgment. Never promise deductibility. For a US acknowledgment verify the organization, contribution details and any goods or services supplied against [IRS requirements](https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-contributions-written-acknowledgments).
 
 ### 4. Volunteer Signup
 
 **Subject:** "Welcome aboard"
 
 ```
-You're officially signed up to volunteer.
+We received your volunteer application.
 
 Next steps:
-1. We'll reach out within 48 hours with scheduling
+1. Look for scheduling details by {{verified_reply_date}}
 2. Bring: comfortable clothes and a willingness to help
 3. Location: [address]
 
@@ -152,10 +155,12 @@ Questions? Reply to this email.
 
 ### 5. Goal Reached Celebration
 
+Use the subscribed audience and confirmed totals in the campaign currency.
+
 **Subject:** "We did it! Goal reached."
 
 ```
-Thanks to people like you, we've reached our ${{goal}} goal!
+Thanks to people like you, we've reached our {{formatted_goal}} goal!
 
 {{raised}} raised from {{donor_count}} supporters.
 
@@ -164,26 +169,36 @@ This means [specific impact statement].
 [CTA: See the Impact]
 ```
 
-## Sending via Resend
+## Sending through Amazon SES
+
+Verify the identity and sending region, suppression state and purpose. Use a scoped sender role. Never accept arbitrary sender headers from the caller. Build [SES v2 SendEmail](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html) input from validated server data.
 
 ```typescript
-import { Resend } from 'resend';
+interface Mail {
+  from: string;
+  recipient: string;
+  subject: string;
+  html: string;
+  text: string;
+}
 
-const resend = new Resend(env.RESEND_API_KEY);
-
-await resend.emails.send({
-  from: 'Brian <brian@megabyte.space>',
-  to: [recipient],
-  subject: 'Subject line',
-  html: renderedTemplate,
-  reply_to: 'brian@megabyte.space',
-});
+export function transactionalInput(mail: Mail) {
+  if ([mail.subject, mail.from, mail.recipient].some(value => /[\r\n]/.test(value))) {
+    throw new Error('Invalid mail header');
+  }
+  const part = (Data: string) => ({ Data, Charset: 'UTF-8' });
+  return {
+    FromEmailAddress: mail.from,
+    Destination: { ToAddresses: [mail.recipient] },
+    Content: { Simple: {
+      Subject: part(mail.subject),
+      Body: { Html: part(mail.html), Text: part(mail.text) },
+    } },
+  };
+}
 ```
 
-- **Verified domain** — megabyte.space
-- **API key** — shared key pool (05/shared-api-pool)
-- **Rate limit** — 100 emails/day on free tier
-- **For bulk** — use Listmonk on Cloudflare Containers
+Persist the event key before dispatch. Record provider acceptance separately from delivery. Investigate ambiguous timeouts before retrying. Exercise bounce and complaint handling with the [mailbox simulator](https://docs.aws.amazon.com/ses/latest/dg/send-email-simulator.html) only in an authorized environment.
 
 ## Testing Checklist
 
@@ -192,7 +207,7 @@ await resend.emails.send({
 - [ ] Dark mode displays properly
 - [ ] Logo loads (and email is readable without it)
 - [ ] CTA button is tappable on mobile (min 44px height)
-- [ ] Unsubscribe link works
+- [ ] For subscribed mail, verify visible opt-out and one-click headers against [sender policy](../rules/email-deliverability.md)
 - [ ] Links are absolute URLs (not relative)
 - [ ] No broken images
 - [ ] Subject line <50 characters

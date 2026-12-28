@@ -1,0 +1,3 @@
+The change owner is Codex. Scope is the temporary lint hook fixture, the recurring resource cleanup rule and this record. Leave developer shell startup, installed tools and customer hooks unchanged.
+
+Resolve the [current Node executable](https://nodejs.org/docs/latest-v24.x/api/process.html#processexecpath) before changing HOME. A [Volta shim directory](https://docs.volta.sh/advanced/installers) can depend on the home directory. Link the fixture’s private bin/node to the selected executable and include only standard POSIX tool directories after it. A sibling named node can differ from a parent named node24. Keep existing timeouts. Test the shell lookup with a harmless failing stand-in. Never reproduce a recursive launch.

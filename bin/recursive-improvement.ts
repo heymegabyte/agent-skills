@@ -1,8 +1,9 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, mkdirSync, openSync, unlinkSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { compileHydratedDeliveryScope, type CompiledDeliveryBundle, type HydratedDeliveryScope, type ScopeRequirement } from "./openspec-delivery-compiler.ts";
+import { isRecordedInstant } from "./validate-schema-instance.ts";
 import type { RunState } from "./orchestration-run-state.ts";
 
 export interface ImprovementCandidate {
@@ -26,13 +27,34 @@ export interface ScoredImprovement extends ImprovementCandidate { readonly finge
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 export function improvementFingerprint(candidate: Pick<ImprovementCandidate, "title">): string {
-  const normalized = candidate.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const normalized = candidate.title.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  requireText(normalized, "candidate title");
   return createHash("sha256").update(normalized).digest("hex").slice(0, 16);
 }
 
-export function scoreImprovement(candidate: ImprovementCandidate, policy: ImprovementPolicy, priorFingerprints: ReadonlySet<string> = new Set()): ScoredImprovement {
-  const weights = { evidence: .27, expectedValue: .27, novelty: .16, reversibility: .12, verifiability: .18, ...policy.weights };
+const defaults = { evidence: .27, expectedValue: .27, novelty: .16, reversibility: .12, verifiability: .18 };
+function unit(value: number): boolean { return Number.isFinite(value) && value >= 0 && value <= 1; }
+function validatePolicy(policy: ImprovementPolicy) {
+  const weights = { ...defaults, ...policy.weights };
   const denominator = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+  if (!Number.isSafeInteger(policy.maxWip) || policy.maxWip < 1 || !unit(policy.confidenceFloor) ||
+      !unit(policy.valueFloor) || !Number.isFinite(policy.maxCost) || policy.maxCost < 0 ||
+      !Number.isFinite(denominator) || denominator <= 0 ||
+      Object.entries(weights).some(([key, value]) => !Object.hasOwn(defaults, key) || !Number.isFinite(value) || value < 0))
+    throw new Error("invalid improvement policy or weights");
+  return { weights, denominator };
+}
+
+function selectionLimit(seen: Set<string>, fingerprint: string, limit: number): string | undefined {
+  if (seen.has(fingerprint)) return "duplicate-or-repetitive";
+  if (seen.size >= limit) return "wip-cap";
+  seen.add(fingerprint);
+}
+
+export function scoreImprovement(candidate: ImprovementCandidate, policy: ImprovementPolicy, priorFingerprints: ReadonlySet<string> = new Set()): ScoredImprovement {
+  const { weights, denominator } = validatePolicy(policy);
+  if (![candidate.evidence, candidate.expectedValue, candidate.novelty, candidate.reversibility, candidate.verifiability, candidate.risk].every(unit) ||
+      !Number.isFinite(candidate.cost) || candidate.cost < 0) throw new Error("invalid improvement score inputs");
   const confidence = clamp((candidate.evidence * weights.evidence + candidate.expectedValue * weights.expectedValue + candidate.novelty * weights.novelty + candidate.reversibility * weights.reversibility + candidate.verifiability * weights.verifiability) / denominator - candidate.risk * .2);
   const fingerprint = improvementFingerprint(candidate);
   const reasons: string[] = [];
@@ -45,27 +67,36 @@ export function scoreImprovement(candidate: ImprovementCandidate, policy: Improv
 }
 
 export function runImprovementWave(candidates: readonly ImprovementCandidate[], policy: ImprovementPolicy, priorFingerprints: ReadonlySet<string> = new Set()) {
+  validatePolicy(policy);
+  requireDense(candidates);
   const scored = candidates.map((candidate) => scoreImprovement(candidate, policy, priorFingerprints));
-  const accepted = scored.filter((item) => item.accepted).sort((a, b) => b.confidence - a.confidence).slice(0, policy.maxWip);
-  const acceptedSet = new Set(accepted.map((item) => item.fingerprint));
-  const ledger = scored.map((item) => ({ ...item, disposition: acceptedSet.has(item.fingerprint) ? "completed" as const : "rejected-with-evidence" as const }));
-  return { accepted, ledger, terminated: accepted.length === 0, reason: accepted.length === 0 ? "confidence-floor" as const : "wave-integrated" as const };
+  const seen = new Set<string>();
+  const accepted: ScoredImprovement[] = [];
+  for (const item of scored.filter(item => item.accepted).sort((a, b) => b.confidence - a.confidence)) {
+    const reason = selectionLimit(seen, item.fingerprint, policy.maxWip);
+    if (reason) Object.assign(item, { accepted: false, reasons: [reason] });
+    else accepted.push(item);
+  }
+  const ledger = scored.map((item) => ({ ...item, disposition: item.accepted ? "accepted" as const : "rejected-with-evidence" as const }));
+  return { accepted, ledger, terminated: accepted.length === 0, reason: accepted.length === 0 ? "no-selection" as const : "candidates-selected" as const };
 }
 
 export function runBoundedImprovementRounds(initial: readonly ImprovementCandidate[], proposeNext: (round: number, prior: readonly ScoredImprovement[]) => readonly ImprovementCandidate[], policy: ImprovementPolicy, maxRounds = 5) {
+  if (!Number.isSafeInteger(maxRounds) || maxRounds < 1) throw new Error("maxRounds must be a positive safe integer");
   const ledger: ReturnType<typeof runImprovementWave>["ledger"][number][] = [];
   const fingerprints = new Set<string>();
   let candidates = initial;
   let consecutiveNoWinnerRounds = 0;
-  for (let round = 1; round <= Math.max(1, maxRounds); round += 1) {
+  for (let round = 1; round <= maxRounds; round += 1) {
     const wave = runImprovementWave(candidates, policy, fingerprints);
     ledger.push(...wave.ledger);
     for (const item of wave.accepted) fingerprints.add(item.fingerprint);
-    if (wave.terminated) {
+    // The initial list predates the first refresh.
+    if (round > 1 && wave.terminated) {
       consecutiveNoWinnerRounds += 1;
       if (consecutiveNoWinnerRounds >= 2) return { rounds: round, terminated: true, reason: "two-refreshed-no-winner-rounds" as const, ledger };
     } else consecutiveNoWinnerRounds = 0;
-    candidates = proposeNext(round, wave.accepted);
+    if (round < maxRounds) candidates = proposeNext(round, wave.accepted);
   }
   return { rounds: maxRounds, terminated: false, reason: "round-cap" as const, ledger };
 }
@@ -101,11 +132,14 @@ export interface ImprovementPhaseState {
   readonly evaluatedAt: string;
   readonly policy: ImprovementPolicy;
   readonly candidates: readonly DurableImprovementCandidate[];
+  readonly priorAcceptedFingerprints?: readonly string[];
   readonly rankedCandidates: readonly RankedImprovementCandidate[];
   readonly stateDigest: string;
 }
 
 export interface ImprovementRefreshSnapshot {
+  /** Optional for historical offline records. Live orchestration always supplies the verified commit. */
+  readonly sourceRevision?: string;
   readonly evidenceIds: readonly string[];
   readonly coverageIds: readonly string[];
   readonly refreshedAt: string;
@@ -137,6 +171,7 @@ export interface ImprovementConvergenceState {
 }
 
 function canonical(value: unknown): string {
+  if (Array.isArray(value) && !dense(value)) throw new Error("sparse or missing improvement state entry");
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
   return JSON.stringify(value);
@@ -149,7 +184,23 @@ function convergenceDigest(state: Omit<ImprovementConvergenceState, "stateDigest
   const { stateDigest: _ignored, ...payload } = state as ImprovementConvergenceState;
   return `sha256:${createHash("sha256").update(canonical(payload)).digest("hex")}`;
 }
-function requireText(value: string, label: string): void { if (!value?.trim()) throw new Error(`${label} is required`); }
+function requireText(value: string, label: string): void { if (typeof value !== "string" || !value.trim()) throw new Error(`${label} is required`); }
+function isImprovementRevision(value: unknown): value is string {
+  return typeof value === "string" && /^(?!0{40})[a-f0-9]{40}$/.test(value);
+}
+function dense(items: readonly unknown[]): boolean {
+  if (!Array.isArray(items)) return false;
+  for (let index = 0; index < items.length; index++) {
+    if (!Object.hasOwn(items, index) || items[index] == null) return false;
+  }
+  return true;
+}
+function requireDense(items: readonly unknown[]) {
+  if (!dense(items)) throw new Error("invalid improvement candidate list");
+}
+function hasText(items: readonly string[]): boolean {
+  return dense(items) && items.length > 0 && items.every(value => typeof value === "string" && value.trim().length > 0);
+}
 function traceToken(candidate: DurableImprovementCandidate): string {
   return improvementFingerprint(candidate).toUpperCase();
 }
@@ -160,33 +211,48 @@ export function evaluateImprovementPhase(input: {
   priorFingerprints?: ReadonlySet<string>;
 }): ImprovementPhaseState {
   requireText(input.runId, "runId"); requireText(input.changeId, "changeId"); requireText(input.evaluatedAt, "evaluatedAt");
-  if (!/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
-  if (!/^[a-f0-9]{40}$/.test(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
+  if (!isRecordedInstant(input.evaluatedAt)) throw new Error("invalid evaluation timestamp");
+  if (typeof input.runStateDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
+  if (!isImprovementRevision(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
+  validatePolicy(input.policy);
+  const prior = new Set(input.priorFingerprints);
   const ids = new Set<string>();
+  requireDense(input.candidates);
   const evaluated = input.candidates.map((candidate) => {
     requireText(candidate.id, "candidate id"); requireText(candidate.summary, `summary for ${candidate.id}`);
     if (ids.has(candidate.id)) throw new Error(`duplicate improvement candidate: ${candidate.id}`); ids.add(candidate.id);
-    const scored = scoreImprovement(candidate, input.policy, input.priorFingerprints);
+    for (const list of [candidate.evidenceIds, candidate.authority.evidenceIds, candidate.affectedPaths,
+      candidate.acceptanceCriteria, candidate.conflictsWith, candidate.packages]) {
+      requireDense(list);
+      if (list.some(item => typeof item !== "string")) throw new Error("invalid improvement candidate list entry");
+    }
+    const scored = scoreImprovement(candidate, input.policy, prior);
     const reasons = [...scored.reasons];
-    if (!candidate.evidenceIds.length) reasons.push("missing-candidate-evidence");
+    if (!hasText(candidate.evidenceIds)) reasons.push("missing-candidate-evidence");
     if (candidate.authority.decision !== "allowed") reasons.push(`authority-${candidate.authority.decision}`);
-    if (!candidate.authority.evidenceIds.length) reasons.push("missing-authority-evidence");
+    if (!hasText(candidate.authority.evidenceIds)) reasons.push("missing-authority-evidence");
     if (candidate.conflictsWith.length) reasons.push("conflicting-candidate");
-    if (!candidate.verification.objective || !candidate.verification.method.trim()) reasons.push("verification-not-objective");
-    if (!candidate.affectedPaths.length || !candidate.acceptanceCriteria.length) reasons.push("incomplete-delivery-scope");
+    if (candidate.verification.objective !== true || !candidate.verification.method.trim()) reasons.push("verification-not-objective");
+    if (!hasText(candidate.affectedPaths) || !hasText(candidate.acceptanceCriteria)) reasons.push("incomplete-delivery-scope");
     const uniqueReasons = [...new Set(reasons)];
     return { ...candidate, fingerprint: scored.fingerprint, confidence: scored.confidence, disposition: uniqueReasons.length ? "rejected" as const : "accepted" as const, reasons: uniqueReasons };
   }).sort((a, b) => b.confidence - a.confidence || a.id.localeCompare(b.id));
-  let accepted = 0;
+  const admitted = new Set<string>();
   const rankedCandidates: RankedImprovementCandidate[] = evaluated.map((candidate, index) => {
-    const overWip = candidate.disposition === "accepted" && accepted >= input.policy.maxWip;
-    if (candidate.disposition === "accepted" && !overWip) accepted += 1;
-    const disposition = overWip ? "rejected" as const : candidate.disposition;
-    const reasons = overWip ? [...candidate.reasons, "wip-cap"] : candidate.reasons;
+    const limit = candidate.disposition === "accepted" ? selectionLimit(admitted, candidate.fingerprint, input.policy.maxWip) : undefined;
+    const disposition = limit ? "rejected" as const : candidate.disposition;
+    const reasons = limit ? [...candidate.reasons, limit] : candidate.reasons;
     const token = traceToken(candidate);
     return { ...candidate, rank: index + 1, disposition, reasons, requirementId: disposition === "accepted" ? `REQ-IMPROV-${token}` : null, taskId: disposition === "accepted" ? `TASK-IMPROV-${token}` : null };
   });
-  const payload = { schemaVersion: 1 as const, phase: "post-request-improvement" as const, runId: input.runId, runStateDigest: input.runStateDigest, changeId: input.changeId, sourceRevision: input.sourceRevision, evaluatedAt: input.evaluatedAt, policy: structuredClone(input.policy), candidates: structuredClone(input.candidates), rankedCandidates };
+  const payload = {
+    schemaVersion: 1 as const, phase: "post-request-improvement" as const,
+    runId: input.runId, runStateDigest: input.runStateDigest, changeId: input.changeId,
+    sourceRevision: input.sourceRevision, evaluatedAt: input.evaluatedAt,
+    policy: structuredClone(input.policy), candidates: structuredClone(input.candidates),
+    ...(prior.size ? { priorAcceptedFingerprints: [...prior].sort() } : {}),
+    rankedCandidates: structuredClone(rankedCandidates),
+  };
   return { ...payload, stateDigest: phaseDigest(payload) };
 }
 
@@ -197,16 +263,32 @@ export function evaluateImprovementPhaseForRun(runState: RunState, input: Omit<P
 
 export function verifyImprovementPhase(state: ImprovementPhaseState): void {
   if (phaseDigest(state) !== state.stateDigest) throw new Error("improvement phase state digest mismatch");
-  state.rankedCandidates.forEach((candidate, index) => {
-    if (candidate.rank !== index + 1) throw new Error("improvement ranking is not contiguous");
-    if (candidate.disposition === "accepted" && (candidate.authority.decision !== "allowed" || candidate.conflictsWith.length || !candidate.evidenceIds.length || !candidate.authority.evidenceIds.length || !candidate.verification.objective)) throw new Error(`unsafe accepted improvement: ${candidate.id}`);
-    if ((candidate.disposition === "accepted") !== Boolean(candidate.requirementId && candidate.taskId)) throw new Error(`improvement trace disposition mismatch: ${candidate.id}`);
+  const replay = evaluateImprovementPhase({
+    runId: state.runId, runStateDigest: state.runStateDigest, changeId: state.changeId,
+    sourceRevision: state.sourceRevision, evaluatedAt: state.evaluatedAt,
+    candidates: state.candidates, policy: state.policy,
+    priorFingerprints: new Set(state.priorAcceptedFingerprints),
   });
+  if (replay.stateDigest !== state.stateDigest) throw new Error("improvement phase ranking replay mismatch");
+}
+
+function saveSnapshot(path: string, state: ImprovementPhaseState | ImprovementConvergenceState): void {
+  const data = JSON.stringify(state, null, 2) + "\n";
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const temporary = path + "." + randomUUID() + ".tmp";
+  const fd = openSync(temporary, "wx", 0o600);
+  try {
+    try { writeFileSync(fd, data); } finally { closeSync(fd); }
+    renameSync(temporary, path);
+  } catch (error) {
+    unlinkSync(temporary);
+    throw error;
+  }
 }
 
 export function saveImprovementPhase(path: string, state: ImprovementPhaseState): void {
-  verifyImprovementPhase(state); mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`); renameSync(temporary, path);
+  verifyImprovementPhase(state);
+  saveSnapshot(path, state);
 }
 export function loadImprovementPhase(path: string): ImprovementPhaseState {
   const state = JSON.parse(readFileSync(path, "utf8")) as ImprovementPhaseState; verifyImprovementPhase(state); return state;
@@ -214,23 +296,70 @@ export function loadImprovementPhase(path: string): ImprovementPhaseState {
 
 export function createImprovementConvergenceState(phase: ImprovementPhaseState): ImprovementConvergenceState {
   verifyImprovementPhase(phase);
-  const payload = { schemaVersion: 1 as const, phaseStateDigest: phase.stateDigest, runId: phase.runId, status: "open" as const, consecutiveNoWinnerRounds: 0, resetRoundOffsets: [0], reopenings: [], rounds: [] };
+  return initialConvergence(phase.stateDigest, phase.runId);
+}
+function initialConvergence(phaseStateDigest: string, runId: string): ImprovementConvergenceState {
+  const payload = { schemaVersion: 1 as const, phaseStateDigest, runId, status: "open" as const, consecutiveNoWinnerRounds: 0, resetRoundOffsets: [0], reopenings: [], rounds: [] };
   return { ...payload, stateDigest: convergenceDigest(payload) };
 }
 
-export function recordImprovementConvergenceRound(state: ImprovementConvergenceState, input: ImprovementRefreshSnapshot & { candidateIds: readonly string[]; winnerIds: readonly string[] }): ImprovementConvergenceState {
+function checkIds(ids: readonly string[], label: string) {
+  if (!Array.isArray(ids) || (ids.length && !hasText(ids)) || new Set(ids).size !== ids.length)
+    throw new Error(`invalid or duplicate ${label} IDs`);
+}
+function checkRefresh(state: ImprovementConvergenceState, refresh: ImprovementRefreshSnapshot) {
+  checkIds(refresh.evidenceIds, "evidence");
+  checkIds(refresh.coverageIds, "coverage");
+  if (!refresh.evidenceIds.length || !refresh.coverageIds.length) throw new Error("refresh requires evidence and coverage");
+  const previous = state.reopenings.at(-1)?.afterRound === state.rounds.length ? state.reopenings.at(-1) : state.rounds.at(-1);
+  if (refresh.sourceRevision === undefined) {
+    if (previous?.sourceRevision !== undefined) throw new Error("missing improvement refresh revision");
+  } else if (!isImprovementRevision(refresh.sourceRevision)) {
+    throw new Error("invalid improvement refresh revision");
+  }
+  if (typeof refresh.refreshedAt !== "string" || !isRecordedInstant(refresh.refreshedAt) ||
+      (previous && Date.parse(refresh.refreshedAt) <= Date.parse(previous.refreshedAt)))
+    throw new Error("refresh timestamp must advance");
+}
+
+function snapshotFields({ evidenceIds, coverageIds, refreshedAt, sourceRevision }: ImprovementRefreshSnapshot) {
+  return {
+    evidenceIds: [...evidenceIds], coverageIds: [...coverageIds], refreshedAt,
+    ...(sourceRevision !== undefined && { sourceRevision }),
+  };
+}
+
+function refreshIdentity({ evidenceIds, coverageIds, sourceRevision }: ImprovementRefreshSnapshot) {
+  const identity = {
+    evidenceIds: [...evidenceIds].sort(), coverageIds: [...coverageIds].sort(),
+    ...(sourceRevision !== undefined && { sourceRevision }),
+  };
+  return `sha256:${createHash("sha256").update(canonical(identity)).digest("hex")}`;
+}
+
+interface RoundInput extends ImprovementRefreshSnapshot { candidateIds: readonly string[]; winnerIds: readonly string[] }
+export function recordImprovementConvergenceRound(state: ImprovementConvergenceState, input: RoundInput): ImprovementConvergenceState {
   verifyImprovementConvergenceState(state);
+  return appendRound(state, input);
+}
+function appendRound(state: ImprovementConvergenceState, input: RoundInput): ImprovementConvergenceState {
   if (state.status === "converged") throw new Error("converged improvement state requires new evidence before another round");
-  requireText(input.refreshedAt, "refresh timestamp");
-  if (!input.evidenceIds.length || !input.coverageIds.length) throw new Error("each improvement round requires refreshed evidence and coverage");
-  const refreshDigest = `sha256:${createHash("sha256").update(canonical({ evidenceIds: [...input.evidenceIds].sort(), coverageIds: [...input.coverageIds].sort() })).digest("hex")}`;
+  checkRefresh(state, input);
+  checkIds(input.candidateIds, "candidate");
+  checkIds(input.winnerIds, "winner");
+  const ids = new Set(input.candidateIds);
+  if (input.winnerIds.some(id => !ids.has(id))) throw new Error("winner absent from candidates");
+  const refreshDigest = refreshIdentity(input);
   const priorRefresh = state.rounds.at(-1)?.refreshDigest;
   const refreshChanged = Boolean(priorRefresh && priorRefresh !== refreshDigest);
   const hasWinners = input.winnerIds.length > 0;
   const consecutiveNoWinnerRounds = hasWinners ? 0 : (refreshChanged ? 1 : state.consecutiveNoWinnerRounds + 1);
   const status = consecutiveNoWinnerRounds >= 2 ? "converged" as const : "open" as const;
   const disposition = status === "converged" ? "converged" as const : hasWinners ? "work-continues" as const : refreshChanged ? "work-reopened" as const : "no-winner" as const;
-  const roundPayload = { round: state.rounds.length + 1, evidenceIds: [...input.evidenceIds], coverageIds: [...input.coverageIds], refreshedAt: input.refreshedAt, refreshDigest, candidateIds: [...input.candidateIds], winnerIds: [...input.winnerIds], consecutiveNoWinnerRounds, disposition };
+  const roundPayload = {
+    round: state.rounds.length + 1, ...snapshotFields(input), refreshDigest,
+    candidateIds: [...input.candidateIds], winnerIds: [...input.winnerIds], consecutiveNoWinnerRounds, disposition,
+  };
   const round: ImprovementConvergenceRound = { ...roundPayload, receiptDigest: `sha256:${createHash("sha256").update(canonical({ priorStateDigest: state.stateDigest, ...roundPayload })).digest("hex")}` };
   const payload = { ...state, status, consecutiveNoWinnerRounds, rounds: [...state.rounds, round] };
   const { stateDigest: _ignored, ...withoutDigest } = payload;
@@ -239,10 +368,14 @@ export function recordImprovementConvergenceRound(state: ImprovementConvergenceS
 
 export function reopenImprovementConvergence(state: ImprovementConvergenceState, refresh: ImprovementRefreshSnapshot): ImprovementConvergenceState {
   verifyImprovementConvergenceState(state);
-  if (!refresh.evidenceIds.length || !refresh.coverageIds.length) throw new Error("reopening requires refreshed evidence and coverage");
-  const nextRefresh = `sha256:${createHash("sha256").update(canonical({ evidenceIds: [...refresh.evidenceIds].sort(), coverageIds: [...refresh.coverageIds].sort() })).digest("hex")}`;
+  return appendReopening(state, refresh);
+}
+function appendReopening(state: ImprovementConvergenceState, refresh: ImprovementRefreshSnapshot): ImprovementConvergenceState {
+  if (state.status !== "converged") throw new Error("only converged work can reopen");
+  const nextRefresh = refreshIdentity(refresh);
   if (nextRefresh === state.rounds.at(-1)?.refreshDigest) throw new Error("unchanged evidence cannot reopen converged improvement work");
-  const reopeningPayload = { afterRound: state.rounds.length, evidenceIds: [...refresh.evidenceIds], coverageIds: [...refresh.coverageIds], refreshedAt: refresh.refreshedAt, refreshDigest: nextRefresh };
+  checkRefresh(state, refresh);
+  const reopeningPayload = { afterRound: state.rounds.length, ...snapshotFields(refresh), refreshDigest: nextRefresh };
   const reopening: ImprovementConvergenceReopening = { ...reopeningPayload, receiptDigest: `sha256:${createHash("sha256").update(canonical({ priorStateDigest: state.stateDigest, ...reopeningPayload })).digest("hex")}` };
   const payload = { ...state, status: "open" as const, consecutiveNoWinnerRounds: 0, resetRoundOffsets: [...state.resetRoundOffsets, state.rounds.length], reopenings: [...state.reopenings, reopening] };
   const { stateDigest: _ignored, ...withoutDigest } = payload;
@@ -251,25 +384,23 @@ export function reopenImprovementConvergence(state: ImprovementConvergenceState,
 
 export function verifyImprovementConvergenceState(state: ImprovementConvergenceState): void {
   if (convergenceDigest(state) !== state.stateDigest) throw new Error("improvement convergence state digest mismatch");
-  let consecutive = 0;
-  state.rounds.forEach((round, index) => {
-    if (state.resetRoundOffsets.includes(index)) consecutive = 0;
-    if (round.round !== index + 1 || !round.evidenceIds.length || !round.coverageIds.length) throw new Error("invalid improvement convergence round");
-    const prior = index === 0 ? null : state.rounds[index - 1];
-    const changed = Boolean(prior && prior.refreshDigest !== round.refreshDigest);
-    consecutive = round.winnerIds.length ? 0 : changed ? 1 : consecutive + 1;
-    if (round.consecutiveNoWinnerRounds !== consecutive) throw new Error("invalid no-winner convergence count");
-  });
-  if (state.resetRoundOffsets.includes(state.rounds.length)) consecutive = 0;
-  if (!state.resetRoundOffsets.length || state.resetRoundOffsets[0] !== 0 || state.resetRoundOffsets.some((offset, index) => offset < 0 || offset > state.rounds.length || (index > 0 && offset <= state.resetRoundOffsets[index - 1]))) throw new Error("invalid improvement convergence reset ledger");
-  if (state.reopenings.length !== state.resetRoundOffsets.length - 1 || state.reopenings.some((reopening, index) => reopening.afterRound !== state.resetRoundOffsets[index + 1] || !reopening.evidenceIds.length || !reopening.coverageIds.length || !/^sha256:[a-f0-9]{64}$/.test(reopening.receiptDigest))) throw new Error("invalid improvement convergence reopening ledger");
-  if (state.consecutiveNoWinnerRounds !== consecutive) throw new Error("convergence count does not match rounds");
-  if ((state.status === "converged") !== (consecutive >= 2)) throw new Error("convergence status does not match two-round evidence");
+  // Replay from the bound phase so every receipt includes the correct predecessor.
+  let cursor = initialConvergence(state.phaseStateDigest, state.runId);
+  let offset = 0;
+  for (const round of state.rounds) {
+    cursor = appendRound(cursor, round);
+    const reopening = state.reopenings[offset];
+    if (reopening?.afterRound === cursor.rounds.length) {
+      cursor = appendReopening(cursor, reopening);
+      offset++;
+    }
+  }
+  if (cursor.stateDigest !== state.stateDigest) throw new Error("improvement convergence receipt replay mismatch");
 }
 
 export function saveImprovementConvergenceState(path: string, state: ImprovementConvergenceState): void {
-  verifyImprovementConvergenceState(state); mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`); renameSync(temporary, path);
+  verifyImprovementConvergenceState(state);
+  saveSnapshot(path, state);
 }
 export function loadImprovementConvergenceState(path: string): ImprovementConvergenceState {
   const state = JSON.parse(readFileSync(path, "utf8")) as ImprovementConvergenceState; verifyImprovementConvergenceState(state); return state;

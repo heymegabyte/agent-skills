@@ -1,12 +1,13 @@
 # Kernel Index
 
-Shared definitions for the rule + skill mesh. Reference by anchor (`#anchor-id`) instead of repeating content.
+Use the shared definitions below. Check the governing rule and installed release before applying a version-sensitive recommendation.
 
 ## Files
 
-- `standards.md` — WCAG, ADA, OWASP, CWV, breakpoints, asset budget, brand, anti-slop word list, AI crawlers, JSON-LD policy, default stack, observability tiers, model routing, Cmd+K mandate, determinism order
-- `routing.md` — 10 skill-routing improvement ideas + priority table (5 + 7 shipped)
+- [Standards](standards.md) covers accessibility, OWASP, performance, brand, crawling, structured data, stack, telemetry, providers, keyboard access, hooks and scope.
+- [Routing](routing.md) explains offline selection, pack expansion, budget omissions, evidence and client entrypoints.
+- [Pack format](../_packs/README.md) defines the membership and validation contract.
 
 ## Citation convention
 
-Other files cite kernel content via the anchor: "per `_kernel/standards.md#wcag22`". Don't repeat the criteria list.
+Link to a stable identifier such as [WCAG 2.2](standards.md#wcag22). From outside this directory, adjust the relative path and retain the fragment.

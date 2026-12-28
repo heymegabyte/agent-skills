@@ -2,10 +2,30 @@
 // API: openai-hardened-mcp
 // DO NOT EDIT — re-run forge to regenerate
 
+import { createCallBudget } from './rate-limiter.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpSizeLimitError, mcpCaughtError } from './mcp-error-response.js';
+
+function requestParts(input: object): FormData {
+  const parts = new FormData();
+  function append(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      for (const item of value) append(key, item);
+    } else if (value && typeof value === 'object' && 'filename' in value && 'base64' in value &&
+        typeof value.filename === 'string' && typeof value.base64 === 'string') {
+      const bytes = Uint8Array.from(atob(value.base64), char => char.charCodeAt(0));
+      parts.append(key, new Blob([bytes]), value.filename);
+    } else if (value && typeof value === 'object') {
+      for (const [child, item] of Object.entries(value)) append(key + '[' + child + ']', item);
+    } else parts.append(key, String(value ?? ''));
+  }
+  for (const [key, value] of Object.entries(input)) append(key, value);
+  return parts;
+}
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -279,7 +299,11 @@ export const ListFilesInputSchema = z.object({
 }).strict();
 
 export const CreateFileInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.object({
+    file: z.object({ filename: z.string().min(1), base64: z.string().base64() }).strict(),
+    purpose: z.enum(["assistants","batch","fine-tune","vision","user_data","evals"]),
+    expires_after: z.record(z.unknown()).optional(),
+  }).strict(),
 }).strict();
 
 export const RetrieveFileInputSchema = z.object({
@@ -404,11 +428,11 @@ export const AdminApiKeysDeleteInputSchema = z.object({
 
 export const ListAuditLogsInputSchema = z.object({
   effective_at: z.record(z.unknown()).describe("Return only events whose `effective_at` (Unix seconds) is in this range.").optional(),
-  project_ids[]: z.array(z.string()).describe("Return only events for these projects.").optional(),
-  event_types[]: z.array(z.record(z.unknown())).describe("Return only events with a `type` in one of these values. For example, `project.created`. For all options, see the documentation for the [audit log object](/docs/api-reference/audit-logs/object).").optional(),
-  actor_ids[]: z.array(z.string()).describe("Return only events performed by these actors. Can be a user ID, a service account ID, or an api key tracking ID.").optional(),
-  actor_emails[]: z.array(z.string()).describe("Return only events performed by users with these emails.").optional(),
-  resource_ids[]: z.array(z.string()).describe("Return only events performed on these targets. For example, a project ID updated.").optional(),
+  "project_ids[]": z.array(z.string()).describe("Return only events for these projects.").optional(),
+  "event_types[]": z.array(z.record(z.unknown())).describe("Return only events with a `type` in one of these values. For example, `project.created`. For all options, see the documentation for the [audit log object](/docs/api-reference/audit-logs/object).").optional(),
+  "actor_ids[]": z.array(z.string()).describe("Return only events performed by these actors. Can be a user ID, a service account ID, or an api key tracking ID.").optional(),
+  "actor_emails[]": z.array(z.string()).describe("Return only events performed by users with these emails.").optional(),
+  "resource_ids[]": z.array(z.string()).describe("Return only events performed on these targets. For example, a project ID updated.").optional(),
   limit: z.number().int().describe("A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 20.\n").optional(),
   after: z.string().describe("A cursor for use in pagination. `after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with obj_foo, your subsequent call can include after=obj_foo in order to fetch the next page of the list.\n").optional(),
   before: z.string().describe("A cursor for use in pagination. `before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with obj_foo, your subsequent call can include before=obj_foo in order to fetch the previous page of the list.\n").optional(),
@@ -1008,7 +1032,7 @@ export const ListRunsInputSchema = z.object({
 
 export const CreateRunInputSchema = z.object({
   thread_id: z.string().describe("The ID of the thread to run."),
-  include[]: z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
+  "include[]": z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
   body: z.record(z.unknown()).optional(),
 }).strict();
 
@@ -1035,14 +1059,14 @@ export const ListRunStepsInputSchema = z.object({
   order: z.enum(["asc","desc"]).describe("Sort order by the `created_at` timestamp of the objects. `asc` for ascending order and `desc` for descending order.\n").optional(),
   after: z.string().describe("A cursor for use in pagination. `after` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, ending with obj_foo, your subsequent call can include after=obj_foo in order to fetch the next page of the list.\n").optional(),
   before: z.string().describe("A cursor for use in pagination. `before` is an object ID that defines your place in the list. For instance, if you make a list request and receive 100 objects, starting with obj_foo, your subsequent call can include before=obj_foo in order to fetch the previous page of the list.\n").optional(),
-  include[]: z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
+  "include[]": z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
 }).strict();
 
 export const GetRunStepInputSchema = z.object({
   thread_id: z.string().describe("The ID of the thread to which the run and run step belongs."),
   run_id: z.string().describe("The ID of the run to which the run step belongs."),
   step_id: z.string().describe("The ID of the run step to retrieve."),
-  include[]: z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
+  "include[]": z.array(z.enum(["step_details.tool_calls[*].file_search.results[*].content"])).describe("A list of additional fields to include in the response. Currently the only supported value is `step_details.tool_calls[*].file_search.results[*].content` to fetch the file search result content.\n\nSee the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.\n").optional(),
 }).strict();
 
 export const SubmitToolOuputsToRunInputSchema = z.object({
@@ -1329,7 +1353,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "**Starting a new project?** We recommend trying [Responses](/docs/api-reference/responses)\nto take advantage of the latest OpenAI platform features. Compare\n[Chat Completions with Responses](/docs/guides/responses-vs-chat-completions?api-mode=responses).\n\n---\n\nCreates a model response for the given chat conversation. Learn more in the\n[text generation](/docs/guides/text-generation), [vision](/docs/guides/vision),\nand [audio](/docs/guides/audio) guides.\n\nParameter support can differ depending on the model used to generate the\nresponse, particularly for newer reasoning models. Parameters that are only\nsupported for reasoning models are noted below. For the current state of\nunsupported parameters in reasoning models,\n[refer to the reasoning guide](/docs/guides/reasoning).\n\nReturns a chat completion object, or a streamed sequence of chat completion\nchunk objects if the request is streamed.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1337,7 +1366,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates a completion for the provided prompt and parameters.\n\nReturns a completion object, or a sequence of completion objects if the request is streamed.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1345,7 +1379,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates an embedding vector representing the input text.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1378,7 +1417,51 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Upload a file that can be used across various endpoints. Individual files\ncan be up to 512 MB, and each project can store up to 2.5 TB of files in\ntotal. There is no organization-wide storage limit. Uploads to this\nendpoint are rate-limited to 1,000 requests per minute per authenticated\nuser.\n\n- The Assistants API supports files up to 2 million tokens and of specific\n  file types. See the [Assistants Tools guide](/docs/assistants/tools) for\n  details.\n- The Fine-tuning API only supports `.jsonl` files. The input also has\n  certain required formats for fine-tuning\n  [chat](/docs/api-reference/fine-tuning/chat-input) or\n  [completions](/docs/api-reference/fine-tuning/completions-input) models.\n- The Batch API only supports `.jsonl` files up to 200 MB in size. The input\n  also has a specific required\n  [format](/docs/api-reference/batch/request-input).\n- For Retrieval or `file_search` ingestion, upload files here first. If\n  you need to attach multiple uploaded files to the same vector store, use\n  [`/vector_stores/{vector_store_id}/file_batches`](/docs/api-reference/vector-stores-file-batches/createBatch)\n  instead of attaching them one by one. Vector store attachment has separate\n  limits from file upload, including 2,000 attached files per minute per\n  organization.\n\nPlease [contact us](https://help.openai.com/) if you need to increase these\nstorage limits.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "required": [
+            "file",
+            "purpose"
+          ],
+          "properties": {
+            "file": {
+              "type": "object",
+              "required": [
+                "filename",
+                "base64"
+              ],
+              "properties": {
+                "filename": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "base64": {
+                  "type": "string",
+                  "contentEncoding": "base64"
+                }
+              }
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "assistants",
+                "batch",
+                "fine-tune",
+                "vision",
+                "user_data",
+                "evals"
+              ]
+            },
+            "expires_after": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
   {
@@ -1423,7 +1506,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates a fine-tuning job which begins the process of creating a new model from a given dataset.\n\nResponse includes details of the enqueued job including job status and the name of the fine-tuned models once complete.\n\n[Learn more about fine-tuning](/docs/guides/model-optimization)\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1431,7 +1519,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates an image given a prompt. [Learn more](/docs/guides/images).\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1463,7 +1556,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Classifies if text and/or image inputs are potentially harmful. Learn\nmore in the [moderation guide](/docs/guides/moderation).\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 ],
@@ -1471,393 +1569,338 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
+const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const limited = checkCallBudget();
+  if (limited) return limited;
     if (request.params.name === "createChatCompletion") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/chat/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateChatCompletionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/chat/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createCompletion") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateCompletionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createEmbedding") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/embeddings";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateEmbeddingInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/embeddings";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listFiles") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListFilesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const qs = new URLSearchParams();
-      if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.order !== undefined) qs.set('order', String(input.order));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListFilesInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const qs = new URLSearchParams();
+        if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.order !== undefined) qs.set('order', String(input.order));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFile") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateFileInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+          body: requestParts(bodyPayload),
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "deleteFile") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files/{file_id}";
-      url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+      const parsed = DeleteFileInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files/{file_id}";
+        url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listPaginatedFineTuningJobs") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListPaginatedFineTuningJobsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const qs = new URLSearchParams();
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.metadata !== undefined) qs.set('metadata', String(input.metadata));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPaginatedFineTuningJobsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const qs = new URLSearchParams();
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFineTuningJob") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateFineTuningJobInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createImage") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/images/generations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateImageInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/images/generations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listModels") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListModelsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models";
+      const parsed = ListModelsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "retrieveModel") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = RetrieveModelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models/{model}";
-      url = url.replace('{model}', encodeURIComponent(String(input.model)));
+      const parsed = RetrieveModelInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models/{model}";
+        url = url.replace('{model}', encodeURIComponent(String(input.model)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createModeration") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/moderations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateModerationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/moderations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
+
+  throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
+});
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -1867,7 +1910,7 @@ async function main() {
   process.stderr.write('openai-hardened-mcp MCP server running on stdio\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(`Fatal: ${err instanceof Error ? err.message : String(err)}\n`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\n');
   process.exit(1);
 });

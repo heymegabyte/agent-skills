@@ -7,16 +7,85 @@
  *   node bin/forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> \
  *     [--name <skill-name>] [--triggers <comma-separated>] [--base-url <url>]
  *
- * Zero npm-install required — uses only node:* built-ins + global fetch (Node 18+).
+ * Zero npm-install required — uses only node:* built-ins + global fetch (Node 24+).
  * YAML support: attempts to use `js-yaml` if installed; else rejects non-JSON specs.
  */
 
+import { modelDoc } from './lib/forge-model-docs.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve, join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { isUtf8 } from 'node:buffer';
+import { parseArgs } from 'node:util';
+
+import { lstat, stat, mkdtemp, rename, rm } from 'node:fs/promises';
+
+// The caller owns the output parent. Never follow a link at or below the selected root.
+async function inspectOutput(file) {
+  try { return await lstat(file, { bigint: true }); }
+  catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+async function saveOutputs(files, root, source, overwrite) {
+  const input = /^https?:\/\//.test(source) ? null : await stat(source, { bigint: true });
+  const directories = new Set([root]);
+  const pending = [];
+  for (const [file, text] of files) {
+    const parents = [];
+    for (let dir = dirname(file); dir !== root; dir = dirname(dir)) {
+      if (dir === dirname(dir)) throw new Error('Invalid output path');
+      parents.push(dir);
+    }
+    for (const parent of parents.reverse()) directories.add(parent);
+    pending.push({ file, bytes: Buffer.from(text, 'utf8') });
+  }
+  for (const dir of directories) {
+    const entry = await inspectOutput(dir);
+    if (entry && !entry.isDirectory()) throw new Error('Expected physical output directory: ' + dir);
+  }
+  const changes = [];
+  const replacements = new Map();
+  for (const { file, bytes } of pending) {
+    const prior = await inspectOutput(file);
+    if (prior) {
+      if (!prior.isFile()) throw new Error('Expected regular file: ' + file);
+      if (input && prior.dev === input.dev && prior.ino === input.ino) throw new Error('Cannot replace input spec');
+      if (prior.size === BigInt(bytes.length) && bytes.equals(await readFile(file))) continue;
+      if (!overwrite) throw new Error('Refusing to overwrite ' + file + '. Use a fresh directory or --overwrite.');
+      // Renaming the first link changes ctime on every remaining name.
+      const identity = prior.dev + ':' + prior.ino;
+      const other = replacements.get(identity);
+      if (other) throw new Error('Shared replacement targets ' + other + ' and ' + file + '. Use a fresh directory.');
+      replacements.set(identity, file);
+    }
+    changes.push({ file, bytes, prior });
+  }
+  for (const dir of directories) await mkdir(dir, { recursive: true });
+  for (const { file, bytes, prior } of changes) {
+    if (!prior) {
+      await writeFile(file, bytes, { flag: 'wx' });
+      continue;
+    }
+    // Replace the directory entry, never truncate another name for the same inode.
+    const staging = await mkdtemp(join(dirname(file), '.forge-'));
+    try {
+      const next = join(staging, 'output');
+      await writeFile(next, bytes, { flag: 'wx', mode: Number(prior.mode & 0o777n) });
+      const current = await lstat(file, { bigint: true });
+      if (current.dev !== prior.dev || current.ino !== prior.ino || current.ctimeNs !== prior.ctimeNs)
+        throw new Error('Output changed during generation: ' + file);
+      await rename(next, file);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
+}
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -25,7 +94,7 @@ function slugify(str) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .slice(0, 60).replace(/-$/, '');
 }
 
 function titlify(str) {
@@ -35,113 +104,87 @@ function titlify(str) {
     .trim();
 }
 
-/** Inline template substitution — no Handlebars dep */
-function tpl(template, vars) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, k) =>
-    vars[k] !== undefined ? String(vars[k]) : `{{${k}}}`
-  );
-}
-
-/** Parse args: positional + --flag value pairs. Boolean flags (no value) set to true.
- *  Handles both `--flag value` and `--flag=value` forms. */
-function parseArgs(argv) {
-  const args = { positional: [], flags: {} };
-  let i = 0;
-  while (i < argv.length) {
-    if (argv[i].startsWith('--')) {
-      const raw = argv[i].slice(2);
-      const eqIdx = raw.indexOf('=');
-      if (eqIdx !== -1) {
-        // --flag=value form
-        args.flags[raw.slice(0, eqIdx)] = raw.slice(eqIdx + 1);
-        i += 1;
-      } else {
-        const next = argv[i + 1];
-        // Boolean flag: next arg is missing or another flag
-        if (next === undefined || next.startsWith('--')) {
-          args.flags[raw] = true;
-          i += 1;
-        } else {
-          args.flags[raw] = next;
-          i += 2;
-        }
-      }
-    } else {
-      args.positional.push(argv[i]);
-      i++;
-    }
-  }
-  return args;
+function argumentsFor(argv) {
+  const { positionals, values, tokens } = parseArgs({
+    args: argv, allowPositionals: true, tokens: true,
+    options: {
+      name: { type: 'string' }, triggers: { type: 'string' }, 'base-url': { type: 'string' },
+      target: { type: 'string', default: 'skill' }, transport: { type: 'string', default: 'stdio' },
+      harden: { type: 'boolean' }, overwrite: { type: 'boolean' },
+    },
+  });
+  const options = tokens.filter(token => token.kind === 'option').map(token => token.name);
+  if (new Set(options).size !== options.length) throw new Error('Repeated generator option');
+  if (positionals.length !== 2 || positionals.some(arg => !arg.trim())) throw new Error('Expected a spec and output directory');
+  if (!['skill', 'mcp-server'].includes(values.target)) throw new Error('Unknown --target');
+  if (!['stdio', 'http'].includes(values.transport)) throw new Error('Unknown --transport');
+  if (values.name !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.name)) throw new Error('Expected a lowercase slug for --name');
+  return { positional: positionals, flags: values };
 }
 
 /** Load and parse an OpenAPI spec from URL or file path */
 async function loadSpec(source) {
-  let raw;
+  let bytes;
 
   if (/^https?:\/\//.test(source)) {
     const res = await fetch(source, {
+      signal: AbortSignal.timeout(30_000),
       headers: { 'User-Agent': 'forge-skill/1.0', Accept: 'application/json, application/yaml, */*' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${source}`);
-    raw = await res.text();
+    bytes = Buffer.from(await res.arrayBuffer());
   } else {
     const filePath = resolve(process.cwd(), source);
-    raw = await readFile(filePath, 'utf8');
+    bytes = await readFile(filePath);
   }
+
+  if (!isUtf8(bytes)) throw new Error('Expected a UTF-8 OpenAPI document.');
+  const raw = bytes.toString('utf8');
 
   // Try JSON first
   const trimmed = raw.trimStart();
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {
-      return JSON.parse(raw);
+      return JSON.parse(trimmed);
     } catch {
       throw new Error('Source looks like JSON but failed to parse.');
     }
   }
 
-  // Try YAML — multi-path js-yaml resolution
-  const yamlSearchPaths = [
-    // Try relative to script
-    createRequire(import.meta.url),
-    // Try from common global paths
-    ...((() => {
-      try {
-        const npmRoot = execSync('npm root -g 2>/dev/null', { encoding: 'utf8' }).trim();
-        if (npmRoot) return [createRequire(npmRoot + '/js-yaml/package.json')];
-      } catch {}
-      return [];
-    })()),
-    // Volta-managed global packages
-    ...((() => {
-      try {
-        const voltaHome = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
-        const voltaPath = `${voltaHome}/tools/image/packages/js-yaml/lib/node_modules/`;
-        return [createRequire(voltaPath)];
-      } catch {}
-      return [];
-    })()),
-  ];
+  const yaml = yamlParser();
+  if (typeof yaml?.load !== 'function' || !yaml.JSON_SCHEMA)
+    throw new Error('Expected js-yaml with load and JSON_SCHEMA exports.');
+  return yaml.load(raw, { schema: yaml.JSON_SCHEMA });
+}
 
-  for (const req of yamlSearchPaths) {
-    try {
-      const yaml = req('js-yaml');
-      const parsed = yaml.load(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    } catch {}
-  }
-
-  // Last resort: shell out to node with js-yaml via volta
+function yamlParser() {
+  const local = createRequire(import.meta.url);
   try {
-    const voltaHome = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
-    const jsPkg = `${voltaHome}/tools/image/packages/js-yaml/lib/node_modules/js-yaml`;
-    const script = `const y=require(${JSON.stringify(jsPkg)});process.stdout.write(JSON.stringify(y.load(require('fs').readFileSync(process.argv[1],'utf8'))))`;
-    // Write raw to tmp file, parse via subprocess
-    const tmpPath = `/tmp/forge-spec-${Date.now()}.yaml`;
-    await writeFile(tmpPath, raw, 'utf8');
-    const jsonStr = execSync(`node -e ${JSON.stringify(script)} "${tmpPath}"`, { encoding: 'utf8', timeout: 30000 });
-    return JSON.parse(jsonStr);
-  } catch {}
+    local.resolve('js-yaml');
+  } catch (error) {
+    // Only a missing optional dependency permits fallback. Never mask initialization errors.
+    if (error.code !== 'MODULE_NOT_FOUND' || error.path) throw error;
+    return globalYamlParser();
+  }
+  return local('js-yaml');
+}
 
+function globalYamlParser() {
+  const volta = process.env.VOLTA_HOME ??
+    (process.env.HOME && join(process.env.HOME, '.local/share/volta'));
+  const roots = [
+    () => volta && isAbsolute(volta) && join(volta, 'tools/image/packages/js-yaml/lib/node_modules'),
+    () => execFileSync('npm', ['root', '-g'], {
+      encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim(),
+  ];
+  for (const locate of roots) {
+    let root;
+    try { root = locate(); } catch { continue; }
+    if (!root || !isAbsolute(root) || !existsSync(join(root, 'js-yaml'))) continue;
+    const loadGlobal = createRequire(join(root, 'forge.cjs'));
+    return loadGlobal('./js-yaml');
+  }
   throw new Error(
     'Spec appears to be YAML but js-yaml is not available.\n' +
       'Either convert to JSON or: npm i -g js-yaml'
@@ -150,138 +193,226 @@ async function loadSpec(source) {
 
 // ── schema → TypeScript type ──────────────────────────────────────────────────
 
-function schemaToTs(name, schema, schemas, depth = 0) {
-  if (!schema) return 'unknown';
-  const indent = '  '.repeat(depth);
+// Keep wire names separate from TypeScript symbols. Each scope gets its own allocator.
+const reserved = new Set(('arguments eval await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield any boolean bigint never number object string symbol undefined unknown Array Record Promise JSON encodeURIComponent Blob ArrayBuffer FormData Headers appendQuery fields multipart').split(' '));
 
-  if (schema.$ref) {
-    const refName = schema.$ref.split('/').pop();
-    return refName;
+function identifier(raw) {
+  const name = String(raw).replace(/[^a-zA-Z0-9_$]/g, '_') || '_';
+  return /^\d/.test(name) || reserved.has(name) ? '_' + name : name;
+}
+
+function allocator(initial = []) {
+  const used = new Set(initial);
+  return raw => {
+    const base = identifier(raw);
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+    used.add(name);
+    return name;
+  };
+}
+
+function refKey(ref, group) {
+  const prefix = '#/components/' + group + '/';
+  if (!ref.startsWith(prefix)) return undefined;
+  try {
+    return decodeURIComponent(ref.slice(prefix.length)).replace(/~1/g, '/').replace(/~0/g, '~');
+  } catch { return undefined; }
+}
+
+function component(spec, group, value) {
+  const seen = new Set();
+  while (value?.$ref) {
+    const key = refKey(value.$ref, group);
+    if (!key || seen.has(key) || !Object.hasOwn(spec.components?.[group] ?? {}, key)) return undefined;
+    seen.add(key);
+    value = spec.components[group][key];
   }
+  return value;
+}
 
+// Resolve only local JSON Pointers. Keep extensions available for lookups,
+// but never enumerate extensions as HTTP paths.
+function pathItems(spec) {
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  if (spec.paths !== undefined && !object(spec.paths)) throw new Error('Invalid OpenAPI paths');
+  const paths = {};
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
+    if (path.startsWith('x-')) continue;
+    if (!path.startsWith('/')) throw new Error('Invalid OpenAPI path ' + path);
+    let current = item;
+    const seen = new Set();
+    let resolved = {};
+    while (true) {
+      if (!object(current) || seen.has(current)) throw new Error('Invalid or cyclic Path Item for ' + path);
+      seen.add(current);
+      const { $ref, ...local } = current;
+      resolved = { ...local, ...resolved };
+      if ($ref === undefined) break;
+      if (typeof $ref !== 'string' || !$ref.startsWith('#/')) throw new Error('Expected a local Path Item reference for ' + path);
+      current = spec;
+      for (const part of decodeURIComponent($ref.slice(2)).split('/')) {
+        const key = part.replace(/~1/g, '/').replace(/~0/g, '~');
+        if (!current || !Object.hasOwn(current, key)) throw new Error('Unresolved Path Item for ' + path);
+        current = current[key];
+      }
+    }
+    paths[path] = resolved;
+  }
+  return paths;
+}
+
+function serverUrl(server) {
+  return (server?.url ?? '').replace(/\{([^{}]+)\}/g, (_, key) => {
+    const variable = server.variables?.[key];
+    const value = variable?.default;
+    if (typeof value !== 'string' || (variable.enum && !variable.enum.includes(value))) {
+      throw new Error('Invalid default for server variable ' + key);
+    }
+    return value;
+  });
+}
+
+function schemaToTs(schema, names, depth = 0) {
+  if (schema === false) return 'never';
+  if (!schema || schema === true) return 'unknown';
+  const child = s => schemaToTs(s, names, depth);
+  if (schema.nullable) return `(${child({ ...schema, nullable: false })}) | null`;
+  if (schema.$ref) {
+    const { $ref, ...siblings } = schema;
+    const key = refKey($ref, 'schemas');
+    const symbol = names.get(key) ?? (key && /^\w+$/.test(key) ? 'unknown /* unresolved ' + key + ' */' : 'unknown');
+    const constraint = child(siblings);
+    return constraint === 'unknown' ? symbol : '(' + symbol + ') & (' + constraint + ')';
+  }
+  if (schema.const !== undefined) return JSON.stringify(schema.const);
+  if (schema.enum?.length) return schema.enum.map(e => JSON.stringify(e)).join(' | ');
+  if (Array.isArray(schema.type)) return schema.type.map(type => child({ ...schema, type })).join(' | ') || 'never';
+  for (const key of ['oneOf', 'anyOf', 'allOf']) {
+    if (!schema[key]?.length) continue;
+    const parts = schema[key].map(s => `(${child(s)})`);
+    const composed = parts.join(key === 'allOf' ? ' & ' : ' | ');
+    const rest = { ...schema };
+    delete rest[key];
+    return rest.properties || rest.allOf || rest.oneOf || rest.anyOf
+      ? `(${composed}) & (${child(rest)})` : composed;
+  }
   switch (schema.type) {
-    case 'string':
-      if (schema.enum) return schema.enum.map((e) => JSON.stringify(e)).join(' | ');
-      return 'string';
-    case 'number':
-    case 'integer':
-      return 'number';
-    case 'boolean':
-      return 'boolean';
-    case 'null':
-      return 'null';
-    case 'array':
-      if (schema.items) return `Array<${schemaToTs('', schema.items, schemas, depth)}>`;
-      return 'Array<unknown>';
+    case 'string': return schema.format === 'binary' ? 'Blob' : 'string';
+    case 'boolean': case 'null': return schema.type;
+    case 'number': case 'integer': return 'number';
+    case 'array': return `Array<${child(schema.items)}>`;
     case 'object':
     case undefined: {
-      if (schema.properties) {
+      if (schema.properties && Object.keys(schema.properties).length) {
+        const indent = '  '.repeat(depth);
         const required = new Set(schema.required ?? []);
-        const props = Object.entries(schema.properties)
-          .map(([k, v]) => {
-            const opt = required.has(k) ? '' : '?';
-            return `${indent}  ${JSON.stringify(k)}${opt}: ${schemaToTs(k, v, schemas, depth + 1)};`;
-          })
-          .join('\n');
+        const props = Object.entries(schema.properties).map(([k, v]) =>
+          `${indent}  ${JSON.stringify(k)}${required.has(k) ? '' : '?'}: ${schemaToTs(v, names, depth + 1)};`
+        ).join('\n');
         return `{\n${props}\n${indent}}`;
       }
-      if (schema.additionalProperties) {
-        return `Record<string, ${schemaToTs('', schema.additionalProperties, schemas, depth)}>`;
-      }
-      return 'Record<string, unknown>';
+      if (schema.additionalProperties === false) return 'Record<string, never>';
+      if (schema.additionalProperties) return `Record<string, ${child(schema.additionalProperties)}>`;
+      return schema.type === 'object' ? 'Record<string, unknown>' : 'unknown';
     }
-    default:
-      if (schema.anyOf || schema.oneOf) {
-        const union = (schema.anyOf ?? schema.oneOf)
-          .map((s) => schemaToTs('', s, schemas, depth))
-          .join(' | ');
-        return union;
-      }
-      if (schema.allOf) {
-        return schema.allOf.map((s) => schemaToTs('', s, schemas, depth)).join(' & ');
-      }
-      return 'unknown';
+    default: return 'unknown';
   }
 }
 
-// ── extract request body schema ───────────────────────────────────────────────
-
-function extractBodySchema(operation) {
-  const body = operation.requestBody;
-  if (!body) return null;
-  const content = body.content ?? {};
-  const firstKey = Object.keys(content)[0];
-  if (!firstKey) return null;
-  return content[firstKey]?.schema ?? null;
+function mediaEntry(value) {
+  const entries = Object.entries(value?.content ?? {});
+  const [media, data] = entries.find(([key]) => /^application\/(?:[^;]+\+)?json(?:;|$)/i.test(key)) ?? entries[0] ?? [];
+  return { media: media?.toLowerCase().split(';')[0].trim(), schema: data?.schema ?? null };
 }
 
-/** Extract the first 2xx response schema from an operation */
-function extractResponseSchema(operation) {
-  const responses = operation.responses ?? {};
-  for (const code of ['200', '201', '202', '204']) {
-    const r = responses[code];
-    if (!r) continue;
-    const content = r.content ?? {};
-    const firstKey = Object.keys(content)[0];
-    if (firstKey && content[firstKey]?.schema) return content[firstKey].schema;
+function contentSchema(value) {
+  return mediaEntry(value).schema;
+}
+
+function responseShape(operation, spec, method, names) {
+  if (method === 'head') return { type: 'undefined', binary: false };
+  const types = new Set();
+  for (const [code, value] of Object.entries(operation.responses ?? {})) {
+    if (!/^2(?:\d\d|XX)$/.test(code)) continue;
+    const response = component(spec, 'responses', value);
+    const { media, schema } = mediaEntry(response);
+    if (!response) types.add('unknown');
+    else if (code === '204' || code === '205' || !media) types.add('undefined');
+    else if (schema?.format === 'binary' || /^(audio|video|image)\//.test(media) || media === 'application/octet-stream') types.add('ArrayBuffer');
+    else if (media.startsWith('text/')) types.add('string');
+    else types.add(schemaToTs(schema, names));
+  }
+  return { type: [...types].join(' | ') || 'unknown', binary: types.has('ArrayBuffer') && [...types].every(t => t === 'ArrayBuffer' || t === 'undefined') };
+}
+
+function extractBodySchema(operation, spec = {}) {
+  return contentSchema(component(spec, 'requestBodies', operation.requestBody));
+}
+
+function extractResponseSchema(operation, spec = {}) {
+  for (const [code, response] of Object.entries(operation.responses ?? {})) {
+    if (!/^2(?:\d\d|XX)$/.test(code)) continue;
+    const schema = contentSchema(component(spec, 'responses', response));
+    if (schema !== null) return schema;
   }
   return null;
 }
 
-// ── param extraction ──────────────────────────────────────────────────────────
+function extractParams(operation, pathItem, spec, path) {
+  const merged = new Map();
+  for (const value of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
+    const p = component(spec, 'parameters', value);
+    if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
+  }
+  for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) {
+    if (!merged.has('path:' + name)) merged.set('path:' + name, { name, in: 'path', required: true, schema: { type: 'string' } });
+  }
+  return [...merged.values()];
+}
 
-function extractParams(operation, pathItem) {
-  const merged = [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])];
-  const seen = new Set();
-  return merged.filter((p) => {
-    if (seen.has(p.name)) return false;
-    seen.add(p.name);
-    return true;
+// ── render skill templates ─────────────────────────────────────────────────────
+
+function twilioMessaging(baseUrl) {
+  return /^https:\/\/messaging\.twilio\.com(?:\/|$)/i.test(baseUrl);
+}
+
+const templates = new Map();
+
+function renderTemplate(file, fields) {
+  if (!templates.has(file)) {
+    templates.set(file, readFileSync(new URL('../forge-templates/' + file, import.meta.url), 'utf8'));
+  }
+  return templates.get(file).replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (!Object.hasOwn(fields, key)) throw new Error('Unknown template field ' + key);
+    return fields[key];
   });
 }
 
-// ── generate curl example ─────────────────────────────────────────────────────
-
-function buildCurlExample(method, path, params, bodySchema, baseUrl) {
-  const pathParams = params.filter((p) => p.in === 'path');
-  const queryParams = params.filter((p) => p.in === 'query');
-
-  let url = `${baseUrl}${path}`;
-  for (const p of pathParams) url = url.replace(`{${p.name}}`, `$${p.name.toUpperCase()}`);
-
-  if (queryParams.length) {
-    const qs = queryParams
-      .slice(0, 5)
-      .map((p) => `${p.name}=<value>`)
-      .join('&');
-    url += `?${qs}`;
-  }
-
-  const lines = [
-    `curl -X ${method.toUpperCase()} \\`,
-    `  "${url}" \\`,
-    `  -H "Authorization: Bearer $API_TOKEN" \\`,
-    `  -H "Content-Type: application/json"`,
-  ];
-
-  if (bodySchema && ['post', 'put', 'patch'].includes(method.toLowerCase())) {
-    lines[lines.length - 1] += ' \\';
-    lines.push(`  -d '{ /* request body */ }'`);
-  }
-
-  return lines.join('\n');
+// Keep provider prose on one line. Do not emit inline command or HTML delimiters.
+function providerText(value) {
+  return String(value).toWellFormed().replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('`', '&#96;').replaceAll('|', '&#124;').replaceAll('$', '&#36;');
 }
 
 // ── generate command markdown ─────────────────────────────────────────────────
 
+// Python splits headers on Unicode line breaks before YAML decoding. Escape
+// those breaks and characters that YAML cannot accept literally in a scalar.
+function metadataValue(value) {
+  return JSON.stringify(value, (_, item) => typeof item === 'string' ? item.toWellFormed() : item)
+    .replace(/[`$\u007f-\u009f\u2028\u2029\ufffe\uffff]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
 function buildCommandMd(method, path, operation, params, bodySchema, responseSchema, baseUrl, allSchemas) {
-  const opId = operation.operationId ?? `${method}-${slugify(path)}`;
   const summary = operation.summary ?? operation.description ?? `${method.toUpperCase()} ${path}`;
   const description = operation.description ?? summary;
 
   const pathParams = params.filter((p) => p.in === 'path');
   const queryParams = params.filter((p) => p.in === 'query').slice(0, 6);
-  const headerParams = params.filter((p) => p.in === 'header');
+  const allocate = allocator(['API_TOKEN', 'TWILIO_API_KEY_SID', 'TWILIO_API_KEY_SECRET']);
+  const variables = new Map(pathParams.map(p => [p.name, allocate(p.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))]));
 
   const argumentHint = [
     ...pathParams.map((p) => `<${p.name}>`),
@@ -290,73 +421,34 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
     .slice(0, 5)
     .join(' ');
 
-  const curlExample = buildCurlExample(method, path, params, bodySchema, baseUrl);
+  const endpoint = (baseUrl.replace(/\/+$/, '') + path)
+    .replace(/\{([^{}]+)\}/g, (token, name) => variables.has(name) ? '$' + '{' + variables.get(name) + '}' : token)
+    .replace(/[\r\n\u0085\u2028\u2029`]/g, encodeURIComponent);
+  const sample = schema => '```json\n' +
+    JSON.stringify(schemaToJsonExample(schema, allSchemas, 0), null, 2)
+      .replaceAll('`', '\\u0060').replaceAll('$', '\\u0024') + '\n```';
+  const table = params.map(p => '| `' + providerText(p.name) + '` | ' + providerText(p.in) +
+    ' | ' + (p.required || p.in === 'path' ? 'yes' : 'no') + ' | ' + providerText(p.description ?? '') + ' |');
 
-  const respSchemaStr = responseSchema
-    ? '```json\n' + JSON.stringify(schemaToJsonExample(responseSchema, allSchemas, 0), null, 2) + '\n```'
-    : '_No structured response schema defined._';
-
-  const bodySchemaStr = bodySchema
-    ? '```json\n' + JSON.stringify(schemaToJsonExample(bodySchema, allSchemas, 0), null, 2) + '\n```'
-    : '';
-
-  const paramTable =
-    params.length === 0
-      ? ''
-      : `\n| Name | In | Required | Description |\n|---|---|---|---|\n` +
-        params
-          .slice(0, 20)
-          .map(
-            (p) =>
-              `| \`${p.name}\` | ${p.in} | ${p.required ? 'yes' : 'no'} | ${(p.description ?? '').replace(/\|/g, '/')} |`
-          )
-          .join('\n') +
-        '\n';
-
-  return `---
-description: "${summary.replace(/"/g, "'")}"
-argument-hint: ${argumentHint || '<args>'}
-allowed-tools: Bash
----
-
-# ${method.toUpperCase()} ${path}
-
-${description}
-
-## Parameters
-${paramTable}
-## Request
-
-\`\`\`bash
-# Set env vars first:
-# export API_TOKEN=<your-token>
-${pathParams.map((p) => `# export ${p.name.toUpperCase()}=<${p.name}>`).join('\n')}
-
-${curlExample}
-\`\`\`
-
-${bodySchemaStr ? `## Request Body\n\n${bodySchemaStr}\n` : ''}
-## Response
-
-${respSchemaStr}
-
-## Error Handling
-
-- \`400\` — Bad request / validation error. Check param types and required fields.
-- \`401\` — Auth failed. Verify \`$API_TOKEN\` is set correctly.
-- \`403\` — Forbidden. Check OAuth scopes or API key permissions.
-- \`404\` — Resource not found. Verify path params.
-- \`429\` — Rate limited. Implement exponential backoff.
-- \`500\` / \`503\` — Server error. Retry with backoff; log the request ID from response headers.
-
-## Claude Guidance
-
-When the user invokes this command:
-1. Confirm all required path params are available from context or prompt for them.
-2. Run the curl command substituting real values.
-3. Parse the JSON response and summarize the key fields.
-4. Surface any error clearly with the HTTP status and response body.
-`;
+  return renderTemplate('command.md.tpl', {
+    SUMMARY: metadataValue(summary),
+    ARGUMENT_HINT: metadataValue(argumentHint || '<args>'),
+    METHOD: method.toUpperCase(),
+    PATH: providerText(path),
+    DESCRIPTION: providerText(description),
+    PARAM_TABLE: table.length ? ['| Name | In | Required | Description |', '|---|---|---|---|', ...table].join('\n')
+      : '_No parameters declared._',
+    ENDPOINT: endpoint,
+    AUTH: twilioMessaging(baseUrl)
+      ? 'For Twilio HTTP Basic use TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET from the host secret manager.'
+      : 'Verify the provider authentication scheme. Supply credentials through the host secret manager only.',
+    HEAD_OPTION: method === 'head' ? '--head ' : '',
+    BODY_SECTION: bodySchema ? '\n## Request body example\n\n' + sample(bodySchema) + '\n' : '',
+    RESPONSE_SCHEMA: responseSchema ? sample(responseSchema) : '_No structured response schema defined._',
+    RETRY_POLICY: ['get', 'head', 'options'].includes(method)
+      ? 'Use bounded retries with backoff only for safe operations within the request budget.'
+      : 'Reconcile the outcome after a timeout or uncertain response. Never automatically replay a write. Verify idempotency guarantees and reuse the original key when supported before any authorized retry.',
+  });
 }
 
 // ── JSON example generator ────────────────────────────────────────────────────
@@ -401,390 +493,364 @@ function schemaToJsonExample(schema, allSchemas, depth = 0) {
 
 // ── generate TypeScript types ─────────────────────────────────────────────────
 
-function buildTypesTs(spec, apiName) {
-  const schemas = spec.components?.schemas ?? {};
-  const lines = [
-    `// Auto-generated by forge-skill-from-openapi`,
-    `// API: ${apiName}`,
-    `// Source: ${spec.info?.title ?? apiName} v${spec.info?.version ?? 'unknown'}`,
-    `// DO NOT EDIT — re-run forge to regenerate`,
-    ``,
-  ];
-
-  for (const [name, schema] of Object.entries(schemas)) {
-    const tsType = schemaToTs(name, schema, schemas);
-    const desc = schema.description ? `/** ${schema.description} */\n` : '';
-    if (tsType.startsWith('{') || tsType.startsWith('Array') || tsType.includes('|') || tsType.includes('&')) {
-      lines.push(`${desc}export type ${name} = ${tsType};`, ``);
-    } else {
-      lines.push(`${desc}export type ${name} = ${tsType};`, ``);
-    }
-  }
-
-  // Also emit request/response types per operation
-  const paths = spec.paths ?? {};
-  for (const [path, pathItem] of Object.entries(paths)) {
-    for (const method of ['get', 'post', 'put', 'patch', 'delete', 'options']) {
-      const op = pathItem[method];
-      if (!op) continue;
-      const opId = op.operationId;
-      if (!opId) continue;
-
-      const bodySchema = extractBodySchema(op);
-      const respSchema = extractResponseSchema(op);
-
-      if (bodySchema) {
-        const tsType = schemaToTs(`${opId}Body`, bodySchema, schemas);
-        lines.push(`export type ${opId}Body = ${tsType};`, ``);
+// Square ships references in its own documentation syntax. Resolve against this
+// document, including the two obsolete names in the May 2026 release.
+function squareDescription(text, raw, names, operations) {
+  const corrected = raw === 'AdjustLoyaltyPointsResponse'
+    ? text.replace(/\) request\.$/, ') response.') : text;
+  return corrected.replace(/\[([^\]]+)\]\((entity|api-endpoint|webhook):([^)]+)\)/g,
+    (_, label, kind, target) => {
+      if (kind === 'entity') {
+        const key = target === 'OrderFulfillment' && !names.has(target) ? 'Fulfillment' : target;
+        const symbol = names.get(key);
+        if (!symbol) return label;
+        return '{@link ' + symbol + (label === target ? '' : ' | ' + label) + '}';
       }
-      if (respSchema) {
-        const tsType = schemaToTs(`${opId}Response`, respSchema, schemas);
-        lines.push(`export type ${opId}Response = ${tsType};`, ``);
-      }
-    }
-  }
-
-  return lines.join('\n');
-}
-
-// ── generate typed client ─────────────────────────────────────────────────────
-
-function buildClientTs(spec, apiName, baseUrl) {
-  const paths = spec.paths ?? {};
-  const clientMethods = [];
-
-  for (const [path, pathItem] of Object.entries(paths)) {
-    for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
-      const op = pathItem[method];
-      if (!op) continue;
-
-      const opId = op.operationId ?? `${method}${slugify(path).replace(/-./g, (m) => m[1].toUpperCase())}`;
-      const params = extractParams(op, pathItem);
-      const pathParams = params.filter((p) => p.in === 'path');
-      const queryParams = params.filter((p) => p.in === 'query');
-      const bodySchema = extractBodySchema(op);
-      const respType = op.operationId ? `${op.operationId}Response` : 'unknown';
-      const bodyType = bodySchema && op.operationId ? `${op.operationId}Body` : 'Record<string, unknown>';
-
-      const argParts = [
-        ...pathParams.map((p) => `${p.name}: string`),
-        ...(queryParams.length ? ['query?: Record<string, string>'] : []),
-        ...(['post', 'put', 'patch'].includes(method) ? [`body?: ${bodyType}`] : []),
-      ];
-
-      let urlExpr = `\`${baseUrl}${path.replace(/{(\w+)}/g, '${$1}')}\``;
-      if (queryParams.length) urlExpr = `appendQuery(${urlExpr}, query)`;
-
-      const bodyArg = ['post', 'put', 'patch'].includes(method) ? 'body ? JSON.stringify(body) : undefined' : 'undefined';
-
-      clientMethods.push(
-        `  async ${opId}(${argParts.join(', ')}): Promise<${respType}> {`,
-        `    return this.request('${method.toUpperCase()}', ${urlExpr}${['post', 'put', 'patch'].includes(method) ? `, ${bodyArg}` : ''});`,
-        `  },`,
-        ``
-      );
-    }
-  }
-
-  return `// Auto-generated by forge-skill-from-openapi
-// API: ${apiName}
-// DO NOT EDIT — re-run forge to regenerate
-
-import type * as T from './types.js';
-
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? \`\${url}&\${qs}\` : \`\${url}?\${qs}\`;
-}
-
-export class ${titlify(apiName).replace(/\s+/g, '')}Client {
-  constructor(
-    private readonly apiToken: string,
-    private readonly baseUrl: string = '${baseUrl}',
-  ) {}
-
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': \`Bearer \${this.apiToken}\`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
+      if (kind === 'webhook') return '`' + target + '`';
+      const id = target.slice(target.indexOf('-') + 1);
+      const key = id === 'SearchScheduledShift' && !operations.has(id) ? 'SearchScheduledShifts' : id;
+      return operations.has(key) ? '`' + key + '`' : label;
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(\`\${method} \${url} → \${res.status}: \${text}\`);
-    }
-    if (res.status === 204) return undefined as T;
-    return res.json() as T;
+}
+
+function versionHeader(spec) {
+  if (spec.info?.title !== 'Square') return '';
+  const header = spec['x-fern-global-headers']?.find(item => item.header === 'Square-Version');
+  if (!header) return '';
+  const date = /^literal<"(\d{4}-\d{2}-\d{2})">$/.exec(header.type)?.[1];
+  if (!date || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+    throw new Error('Invalid Square-Version declaration');
+  }
+  return '\n    headers.set(\'Square-Version\', "' + date + '");';
+}
+
+function buildTypesTs(spec, apiName) {
+  const square = spec.info?.title === 'Square';
+  const operations = new Set(Object.values(spec.paths ?? {}).flatMap(path =>
+    Object.values(path).map(op => op?.operationId).filter(Boolean)));
+  const schemas = Object.entries(spec.components?.schemas ?? {});
+  const allocateType = allocator();
+  const names = new Map(schemas.map(([name]) => [name, allocateType(name)]));
+  const lines = [];
+  for (const [raw, schema] of schemas) {
+    const text = square ? squareDescription(schema.description ?? '', raw, names, operations) : schema.description;
+    const desc = modelDoc(spec.info?.title, raw, text, schema.deprecated, names);
+    lines.push(`${desc}export type ${names.get(raw)} = ${schemaToTs(schema, names)};`, '');
   }
 
-${clientMethods.join('\n')}
+  const methods = [];
+  const allocateMethod = allocator(['constructor', 'request', 'apiToken', 'baseUrl']);
+  for (const [path, pathItem] of Object.entries(spec.paths ?? {})) {
+    for (const method of ['get', 'post', 'put', 'patch', 'delete', 'options', 'head']) {
+      const op = pathItem[method];
+      if (!op) continue;
+      const name = allocateMethod(op.operationId ?? `${method}${slugify(path).replace(/-./g, m => m[1].toUpperCase())}`);
+      const params = extractParams(op, pathItem, spec, path);
+      const alias = (suffix, type) => {
+        if (!type) return null;
+        const preferred = name + suffix;
+        if (type === preferred) return type;
+        const symbol = allocateType(preferred);
+        lines.push('export type ' + symbol + ' = ' + type + ';', '');
+        return symbol;
+      };
+      const request = ['get', 'head'].includes(method) ? null : component(spec, 'requestBodies', op.requestBody);
+      const { media, schema } = mediaEntry(request);
+      const response = responseShape(op, spec, method, names);
+      const query = params.filter(p => p.in === 'query');
+      const required = query.filter(p => p.required).map(p => JSON.stringify(p.name) + ': ' +
+        (p.schema ? schemaToTs(p.schema, new Map()) : 'string'));
+      const encoding = media === 'multipart/form-data' ? 'multipart'
+        : media === 'application/x-www-form-urlencoded' ? 'form' : 'json';
+      methods.push({
+        name, path, method, encoding, binary: response.binary,
+        pathNames: params.filter(p => p.in === 'path').map(p => p.name),
+        query: query.length > 0, required,
+        bodyRequired: request?.required === true,
+        body: alias('Body', request ? schemaToTs(schema, names) : null),
+        response: alias('Response', response.type),
+      });
+    }
+  }
+  if (!lines.length) lines.push('export {};', '');
+  const comment = value => String(value).replace(/[\r\n\u2028\u2029]/g, ' ');
+  const types = renderTemplate('types.ts.tpl', {
+    API_NAME: slugify(apiName),
+    API_TITLE: comment(spec.info?.title ?? apiName),
+    API_VERSION: comment(spec.info?.version ?? 'unknown'),
+    DECLARATIONS: lines.join('\n').trimEnd(),
+  });
+  return { types, methods };
 }
-`;
+
+// URL parsers normalize dot segments even after encodeURIComponent.
+// Validate only path values. Query fields and bodies have separate semantics.
+function mcpPathGuard(expressions) {
+  if (!expressions.length) return '';
+  const reject = "return mcpValidationError('Invalid path parameter.');";
+  const check = "part == null || ['', '.', '..'].includes(String(part).trim()) || /\\p{Surrogate}/u.test(String(part))";
+  return '      if ([' + expressions.join(', ') + '].some(part => ' + check + ')) ' + reject + '\n';
+}
+
+function renderMethod({ name, path, method, pathNames, query, required, body, bodyRequired, response, encoding, binary }) {
+  const allocate = allocator(['query', 'body', 'String', 'TypeError', 'encodePathPart']);
+  const placeholders = [...path.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
+  const order = new Set([...pathNames.filter(k => placeholders.includes(k)), ...placeholders]);
+  const args = new Map([...order].map(key => [key, allocate(key)]));
+  const parts = [...args.values()].map(arg => arg + ': string');
+  if (query) {
+    if (required.length) parts.push('query: Query & { ' + required.join('; ') + ' }');
+    else parts.push(bodyRequired ? 'query: Query | undefined' : 'query?: Query');
+  }
+  if (body) parts.push((bodyRequired ? 'body: T.' : 'body?: T.') + body);
+  const extra = body || binary ? ', ' + (body ? 'body' : 'undefined') + ", '" + encoding + "'" + (binary ? ', true' : '') : '';
+  const segments = path.split(/\{([^{}]+)\}/g).map((s, i) =>
+    i % 2 ? `encodePathPart(${args.get(s)})` : JSON.stringify(s));
+  const url = 'this.baseUrl + ' + segments.filter(segment => segment !== '""').join(' + ');
+  const endpoint = query ? `appendQuery(${url}, query)` : url;
+  const result = response ? 'T.' + response : 'unknown';
+  return [
+    `  async ${name}(${parts.join(', ')}): Promise<${result}> {`,
+    `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
+    '  }', '',
+  ];
+}
+
+function buildClientTs(methods, apiName, baseUrl, spec) {
+  const twilio = twilioMessaging(baseUrl);
+  return renderTemplate('client.ts.tpl', {
+    credentialHelper: twilio ? readFileSync(new URL('../forge-templates/mcp-twilio-auth.ts.tpl', import.meta.url), 'utf8') + '\n' : '',
+    credentialType: twilio ? 'string | { keySid: string; keySecret: string }' : 'string',
+    authorization: twilio ? 'twilioAuthorization(this.apiToken)' : "this.apiToken ? 'Bearer ' + this.apiToken : ''",
+    validateToken: twilio ? '' : "\n    if (typeof apiToken !== 'string' || /[^!-~]/.test(apiToken)) throw new TypeError('Invalid API token');",
+    api: slugify(apiName),
+    className: identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client',
+    versionHeader: versionHeader(spec),
+    defaultBase: /^https:\/\//i.test(baseUrl) ? ' = ' + JSON.stringify(baseUrl) : '',
+    methods: methods.flatMap(renderMethod).join('\n'),
+  });
 }
 
 // ── generate SKILL.md ─────────────────────────────────────────────────────────
 
-function buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir) {
+function buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl) {
   const title = spec.info?.title ?? titlify(apiName);
   const version = spec.info?.version ?? 'unknown';
-  const description = spec.info?.description ?? `Typed client and slash commands for ${title}.`;
-  const triggerList = triggers.length ? triggers.join(', ') : `${apiName} API, working with ${title}`;
-  const commandList = commands.map((c) => `- \`/${c.slug}\` — ${c.summary}`).join('\n');
+  const subject = [...title.replace(/\s+/g, ' ').trim()].slice(0, 160).join('') || apiName;
+  const context = (spec.info?.description ?? '').replace(/\s+/g, ' ').trim();
+  const purpose = 'Use when integrating ' + subject + ' or checking endpoint parameters, response types and client methods.';
+  const description = (purpose + ' ' + [...context].slice(0, 240).join('')).trim();
+  const triggerList = [...new Set(triggers.map(item => item.toWellFormed()).filter(item => /[^\s\u0085\u001c-\u001f]/.test(item)))];
+  if (!triggerList.length) triggerList.push(apiName + ' API', 'working with ' + subject);
+  const commandList = commands.map((c) => `- \`/${c.slug}\` — ${providerText(c.summary)}`).join('\n');
 
-  return `---
-name: ${skillName}
-description: "${title} API skill — auto-forged from OpenAPI ${version}. ${description.slice(0, 120)}"
-triggers: [${triggerList.split(',').map((t) => `"${t.trim()}"`).join(', ')}]
-version: 1.0.0
-forged-from: openapi
-api-title: ${title}
-api-version: ${version}
----
-
-# ${title} API Skill
-
-Auto-forged from the ${title} OpenAPI spec (v${version}).
-
-## What this skill provides
-
-- **${commands.length} slash commands** — one per API endpoint, with curl examples and typed guidance
-- **\`types.ts\`** — TypeScript types auto-generated from OpenAPI schemas
-- **\`client.ts\`** — Typed fetch-based API client (zero deps, Workers-compatible)
-
-## Slash Commands
-
-${commandList || '_No commands generated — spec had no paths._'}
-
-## Usage
-
-\`\`\`ts
-import { ${titlify(apiName).replace(/\s+/g, '')}Client } from './${skillName}/client.js';
-
-const client = new ${titlify(apiName).replace(/\s+/g, '')}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!);
-\`\`\`
-
-## Auth pattern
-
-Set \`API_TOKEN\` (or the env var specific to this API) before running any command.
-All generated curl examples use \`-H "Authorization: Bearer $API_TOKEN"\`.
-
-## Maintenance
-
-- **Re-forge**: \`node ~/.agentskills/bin/forge-skill-from-openapi.mjs <spec-url> ${outputDir} --name ${skillName}\`
-- **Hand-edit**: add examples, tweak descriptions, add business-context to commands.
-- **Spec drift**: re-running forge overwrites generated files; custom edits in \`commands/*.md\` survive if you rename the file.
-
-## Source
-
-Generated ${new Date().toISOString().slice(0, 10)} by forge-skill-from-openapi.
-Spec: ${spec.info?.['x-spec-url'] ?? spec.servers?.[0]?.url ?? 'unknown'}
-`;
+  const className = identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client';
+  const twilio = twilioMessaging(baseUrl);
+  const credential = twilio
+    ? "{ keySid: required('TWILIO_API_KEY_SID'), keySecret: required('TWILIO_API_KEY_SECRET') }"
+    : `required('${apiName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_API_TOKEN')`;
+  return renderTemplate('SKILL.md.tpl', {
+    NAME: metadataValue(skillName),
+    DESCRIPTION: metadataValue(description),
+    TRIGGERS: metadataValue(triggerList),
+    TITLE: metadataValue(title),
+    VERSION: metadataValue(String(version)),
+    DISPLAY_TITLE: providerText(title),
+    DISPLAY_VERSION: providerText(version),
+    COMMAND_COUNT: commands.length,
+    COMMAND_LIST: commandList || '_No commands generated — spec had no paths._',
+    CLASS_NAME: className,
+    SKILL_NAME: skillName,
+    CLIENT_ARGS: credential + (/^https:\/\//i.test(baseUrl) ? '' : ", required('API_BASE_URL')"),
+    AUTH: twilio
+      ? 'Use a Twilio API key SID and secret with HTTP Basic. A string argument is an OAuth access token.'
+      : 'The client accepts a Bearer token. Verify the provider scheme before use.',
+  });
 }
 
 // ── MCP server generation helpers ────────────────────────────────────────────
 
 /** OAS schema → Zod expression string */
-function oasTypeToZod(schema) {
-  if (!schema) return 'z.unknown()';
-  if (schema.$ref) return 'z.record(z.unknown())'; // refs → opaque record
-  switch (schema.type) {
-    case 'string':
-      if (schema.enum) return `z.enum(${JSON.stringify(schema.enum)})`;
-      return 'z.string()';
-    case 'integer':
-      return 'z.number().int()';
-    case 'number':
-      return 'z.number()';
-    case 'boolean':
-      return 'z.boolean()';
-    case 'array':
-      return `z.array(${oasTypeToZod(schema.items)})`;
-    case 'object':
-      return 'z.record(z.unknown())';
-    default:
-      if (schema.anyOf || schema.oneOf) return 'z.unknown()';
-      if (schema.allOf) return 'z.record(z.unknown())';
-      return 'z.unknown()';
+function mcpField(raw, spec, depth = 0) {
+  const schema = component(spec, 'schemas', raw);
+  if (!schema || depth > 16) return { json: {}, zod: 'z.unknown()' };
+  const { type } = schema;
+  if (type === 'array') {
+    const item = mcpField(schema.items, spec, depth + 1);
+    return { json: { type, items: item.json }, zod: `z.array(${item.zod})` };
   }
+  if (type === 'string' && schema.enum?.length && schema.enum.every(v => typeof v === 'string')) {
+    return { json: { type, enum: schema.enum }, zod: `z.enum(${JSON.stringify(schema.enum)})` };
+  }
+  const primitives = new Map([
+    ['integer', 'z.number().int()'], ['number', 'z.number()'], ['string', 'z.string()'],
+    ['boolean', 'z.boolean()'], ['object', 'z.record(z.unknown())'],
+  ]);
+  if (primitives.has(type)) return { json: { type }, zod: primitives.get(type) };
+  return { json: {}, zod: 'z.unknown()' };
 }
 
-/** Build the Zod schema source string for one operation's input */
-function buildZodSchemaStr(op) {
-  const { params, method, path } = op;
-  const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const schemaName = `${titlify(opId).replace(/\s+/g, '')}InputSchema`;
-
-  const fields = [];
-
-  // Path + query params
+// Build both interfaces from one set of wire fields. A root value keeps its
+// envelope only in MCP. A genuine inline property named "body" stays inline.
+function mcpInput(spec, op, params, method, path, indexed) {
+  const request = method === 'get' ? null : component(spec, 'requestBodies', op.requestBody);
+  const { media, schema } = mediaEntry(request);
+  const fields = new Map();
+  function add(key, raw, required, description) {
+    if (fields.has(key)) throw new Error('Conflicting MCP parameter ' + key + ' in ' + path);
+    const resolved = component(spec, 'schemas', raw);
+    const binary = media === 'multipart/form-data' && resolved?.format === 'binary';
+    const { json, zod } = binary ? {
+      json: { type: 'object', properties: { filename: { type: 'string', minLength: 1 },
+        base64: { type: 'string', contentEncoding: 'base64' } }, required: ['filename', 'base64'] },
+      zod: 'z.object({ filename: z.string().min(1), base64: z.string().base64() }).strict()',
+    } : mcpField(raw, spec);
+    fields.set(key, { json: { ...json, description: description || key }, zod, required });
+  }
   for (const param of params) {
-    if (param.in !== 'path' && param.in !== 'query') continue;
-    const zodType = oasTypeToZod(param.schema ?? {});
-    const required = param.required ?? param.in === 'path';
-    const desc = param.description ? `.describe(${JSON.stringify(param.description)})` : '';
-    fields.push(`  ${param.name}: ${zodType}${desc}${required ? '' : '.optional()'}`);
-  }
-
-  // Request body properties (application/json)
-  const bodySchema = extractBodySchema(op.op);
-  if (bodySchema?.properties) {
-    const required = new Set(bodySchema.required ?? []);
-    for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      const zodType = oasTypeToZod(sch);
-      const desc = sch.description ? `.describe(${JSON.stringify(sch.description)})` : '';
-      fields.push(`  ${key}: ${zodType}${desc}${required.has(key) ? '' : '.optional()'}`);
+    if (param.in === 'path' || param.in === 'query') {
+      add(param.name, param.schema, param.in === 'path' || param.required, param.description);
     }
-  } else if (bodySchema) {
-    // Body is a top-level $ref or primitive — accept as generic record
-    fields.push(`  body: z.record(z.unknown()).optional()`);
   }
-
-  if (fields.length === 0) {
-    return `export const ${schemaName} = z.object({}).strict();`;
+  let envelope;
+  if (request) {
+    const entries = Object.entries(schema?.properties ?? {});
+    if (entries.length && entries.every(([key]) => !fields.has(key))) {
+      for (const [key, field] of entries) add(key, field, schema.required?.includes(key), field.description);
+    } else {
+      envelope = 'body';
+      while (fields.has(envelope)) envelope = '_' + envelope;
+      add(envelope, schema ?? { type: 'object' }, request.required, 'Request body');
+    }
   }
-  return `export const ${schemaName} = z.object({\n${fields.join(',\n')},\n}).strict();`;
+  return { fields, envelope, media, request, indexed };
 }
 
-/** Build MCP tool definition object literal for ListTools */
-function buildToolDef(op) {
-  const { params, method, path } = op;
-  const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const summary = op.op.summary ?? op.op.description ?? `${method.toUpperCase()} ${path}`;
+function buildZodSchemaStr({ schemaName, input }) {
+  const fields = Array.from(input.fields, ([key, field]) =>
+    `  ${JSON.stringify(key)}: ${field.zod}.describe(${JSON.stringify(field.json.description)})${field.required ? '' : '.optional()'}`);
+  const body = fields.length ? '\n' + fields.join(',\n') + ',\n' : '';
+  return `export const ${schemaName} = z.object({${body}}).strict();`;
+}
 
-  const properties = {};
-  const required = [];
-
-  for (const param of params) {
-    if (param.in !== 'path' && param.in !== 'query') continue;
-    const isRequired = param.required ?? param.in === 'path';
-    properties[param.name] = {
-      type: param.schema?.type ?? 'string',
-      description: param.description ?? param.name,
-    };
-    if (isRequired) required.push(param.name);
-  }
-
-  const bodySchema = extractBodySchema(op.op);
-  if (bodySchema?.properties) {
-    const reqSet = new Set(bodySchema.required ?? []);
-    for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      properties[key] = { type: sch.type ?? 'string', description: sch.description ?? key };
-      if (reqSet.has(key)) required.push(key);
-    }
-  }
-
+function buildToolDef({ input, method, path, op }) {
+  const properties = Object.fromEntries(Array.from(input.fields, ([key, field]) => [key, field.json]));
+  const required = [...input.fields].filter(([, field]) => field.required).map(([key]) => key);
   return {
-    name: opId,
-    description: summary,
-    inputSchema: {
-      type: 'object',
-      properties,
-      ...(required.length ? { required } : {}),
-    },
+    name: op.operationId ?? `${method}-${slugify(path)}`,
+    description: op.summary || op.description || `${method.toUpperCase()} ${path}`,
+    inputSchema: { type: 'object', properties, ...(required.length ? { required } : {}) },
   };
 }
 
+function twilioBinding(env) {
+  return `twilioAuthorization({
+    keySid: ${env}.TWILIO_API_KEY_SID,
+    keySecret: ${env}.TWILIO_API_KEY_SECRET,
+    accessToken: ${env}.TWILIO_ACCESS_TOKEN ?? ${env}.API_KEY,
+  })`;
+}
+
+function mcpHelpers(ops, baseUrl) {
+  const helpers = twilioMessaging(baseUrl) ? ['twilio-auth'] : [];
+  if (ops.some(o => o.params.some(p => p.in === 'query') || o.input.media === 'application/x-www-form-urlencoded' || o.input.indexed)) {
+    helpers.push('fields');
+  }
+  if (ops.some(o => o.input.media === 'multipart/form-data')) helpers.push('multipart');
+  return helpers.map(name => readFileSync(new URL('../forge-templates/mcp-' + name + '.ts.tpl', import.meta.url), 'utf8')).join('\n');
+}
+
+// Classify at generation time. An opaque operation ID cannot hide a DELETE.
+function destructiveOperation({ method, op }) {
+  const words = op.operationId.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+  return method.toLowerCase() === 'delete' ||
+    words.some(word => /^(delete|cancel|void|refund|destroy|remove|purge|wipe|drop)$/.test(word));
+}
+
 /** Build the CallTool handler branch string for one operation */
-function buildHandlerStr(op, baseUrl, harden = false) {
+function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') {
   const { params, method, path } = op;
   const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const schemaName = `${titlify(opId).replace(/\s+/g, '')}InputSchema`;
+  const { schemaName } = op;
 
   const pathParams = params.filter((p) => p.in === 'path').map((p) => p.name);
   const queryParams = params.filter((p) => p.in === 'query').map((p) => p.name);
-  const hasBody = !!extractBodySchema(op.op);
+  const { envelope, media, request, indexed } = op.input;
+  const queryOnly = indexed && method === 'delete';
+  const hasBody = request && !queryOnly;
+  const multipart = media === 'multipart/form-data';
+  const form = media === 'application/x-www-form-urlencoded' || (indexed && !multipart);
+  const contentType = form ? 'application/x-www-form-urlencoded' : media || 'application/json';
+  const header = hasBody && !multipart ? "            'Content-Type': " + JSON.stringify(contentType) + ',\n' : '';
+  const serialize = multipart ? 'requestParts(bodyPayload ?? {})' : form
+    ? 'requestFields(bodyPayload ?? {}, ' + indexed + ')' : 'JSON.stringify(bodyPayload)';
 
-  const isDestructive = harden && /^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(opId);
+  const isDestructive = harden && destructiveOperation(op);
 
   // Build path interpolation lines
   const pathReplaceLines = pathParams
-    .map((p) => `      url = url.replace('{${p}}', encodeURIComponent(String(input.${p})));`)
+    .map((p) => `      url = url.replaceAll(${JSON.stringify('{' + p + '}')}, encodeURIComponent(String(input[${JSON.stringify(p)}])));`)
     .join('\n');
 
-  // Build query string
-  const qsLines = queryParams.length
-    ? `      const qs = new URLSearchParams();\n` +
-      queryParams
-        .map((p) => `      if (input.${p} !== undefined) qs.set('${p}', String(input.${p}));`)
-        .join('\n') +
-      `\n      if (qs.toString()) url += '?' + qs.toString();`
+  const omit = queryOnly ? pathParams : [...pathParams, ...queryParams];
+  const flat = `      const bodyKeys = new Set<string>(${JSON.stringify(omit)});\n` +
+    '      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));';
+  const bodyPayload = hasBody || queryOnly
+    ? envelope ? `      const bodyPayload = input[${JSON.stringify(envelope)}];` : flat
+    : '';
+  const query = queryOnly ? 'bodyPayload ?? {}' : '{ ' +
+    queryParams.map(key => JSON.stringify(key) + ': input[' + JSON.stringify(key) + ']').join(', ') + ' }';
+  const qsLines = queryOnly || queryParams.length
+    ? `      const qs = requestFields(${query}, ${indexed});\n` +
+      "      if (qs.size) url += '?' + qs.toString();"
     : '';
 
-  // Body — exclude path+query params from body payload; collect body-only keys
-  const bodyPayload = hasBody
-    ? `      const bodyKeys = new Set<string>(${JSON.stringify([...pathParams, ...queryParams])});\n` +
-      `      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));`
-    : '';
-
-  // Destructive gate (harden only)
   const destructiveGate = isDestructive
-    ? `      // Destructive tool gate\n` +
-      `      if (!process.env['ALLOW_DESTRUCTIVE'] && !(process.env['DESTRUCTIVE_ALLOWLIST'] ?? '').split(',').includes(${JSON.stringify(opId)})) {\n` +
-      `        return mcpSizeLimitError('Destructive tool', 'DESTRUCTIVE_BLOCKED — set ALLOW_DESTRUCTIVE=true or add to DESTRUCTIVE_ALLOWLIST');\n` +
+    ? `      if (${bindings}.ALLOW_DESTRUCTIVE !== 'true' &&\n` +
+      `          !(${bindings}.DESTRUCTIVE_ALLOWLIST ?? '').split(',').some(id => id.trim() === request.params.name)) {\n` +
+      `        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'DESTRUCTIVE_BLOCKED', message: 'Operation requires explicit permission.' }) }] };\n` +
       `      }\n`
     : '';
 
-  // Resource limits + Zod validation (harden only — uses helper functions)
+  // Hardened argument limits precede validation.
   const argsCheck = harden
-    ? `      if (JSON.stringify(request.params.arguments ?? {}).length > 65_536) {\n` +
-      `        return mcpSizeLimitError('Input', '64KB');\n` +
+    ? `      if (new TextEncoder().encode(JSON.stringify(request.params.arguments ?? {})).byteLength > 65_536) {\n` +
+      `        return mcpSizeLimitError('Input', '65536 bytes');\n` +
       `      }\n`
     : '';
 
-  // Zod parse: harden uses safeParse + mcpValidationError; base uses .parse() (throws)
-  const zodParse = harden
-    ? `      const _parsed = ${schemaName}.safeParse(request.params.arguments ?? {});\n` +
-      `      if (!_parsed.success) return mcpValidationError(_parsed.error.message);\n` +
-      `      const input = _parsed.data;`
-    : `      const input = ${schemaName}.parse(request.params.arguments ?? {});`;
+  // Keep validation diagnostics out of both transports.
+  const zodParse =
+    `      const _parsed = ${schemaName}.safeParse(request.params.arguments ?? {});\n` +
+    `      if (!_parsed.success) return mcpValidationError('Invalid tool arguments.');\n` +
+    `      const input = _parsed.data;`;
 
-  // Fetch block — harden uses helpers; base uses inline pattern with res.ok check
-  const fetchCall = harden
-    ? `        const controller = new AbortController();\n` +
-      `        const timeoutId = setTimeout(() => controller.abort(), 30_000);\n` +
-      `        const res = await fetch(url, {\n` +
-      `          method: ${JSON.stringify(method.toUpperCase())},\n` +
-      `          signal: controller.signal,\n` +
-      `          headers: {\n` +
-      `            'Content-Type': 'application/json',\n` +
-      `            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),\n` +
-      `          },\n` +
-      `          ${hasBody ? `body: JSON.stringify(bodyPayload),` : ''}\n` +
-      `        });\n` +
-      `        clearTimeout(timeoutId);\n` +
-      `        const rawText = await res.text();\n` +
-      `        if (rawText.length > 1_048_576) return mcpSizeLimitError('Response', '1MB');\n` +
-      `        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');\n` +
-      `        if (!res.ok) return mcpHttpError(res.status, data);\n` +
-      `        return mcpOk(data);\n`
-    : `        const res = await fetch(url, {\n` +
-      `          method: ${JSON.stringify(method.toUpperCase())},\n` +
-      `          headers: {\n` +
-      `            'Content-Type': 'application/json',\n` +
-      `            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),\n` +
-      `          },\n` +
-      `          ${hasBody ? `body: JSON.stringify(bodyPayload),` : ''}\n` +
-      `        });\n` +
-      `        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));\n` +
-      `        if (!res.ok) return { isError: true as const, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };\n` +
-      `        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };\n`;
-
-  // catch block — harden uses mcpCaughtError helper; base uses inline literal
-  const catchBlock = harden
-    ? `        return mcpCaughtError(err);`
-    : `        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };`;
+  // Both transports use the same bounded JSON decoder, including during body reads.
+  const twilio = twilioMessaging(baseUrl);
+  const authorization = twilio
+    ? (bindings === 'env' ? 'upstreamAuthorization' : 'twilioHeader()')
+    : `'Bearer ' + (${bindings}.API_KEY ?? '')`;
+  const fetchCall =
+    `        return await mcpFetch(() => fetch(url, {\n` +
+    `          method: ${JSON.stringify(method.toUpperCase())},\n` +
+    `          signal: AbortSignal.timeout(30_000),\n` +
+    "          redirect: 'error',\n" +
+    "          credentials: 'omit',\n" +
+    `          headers: {\n` +
+    header +
+    `            'Authorization': ${authorization},\n` +
+    `          },\n` +
+    `          ${hasBody ? `body: ${serialize},` : ''}\n` +
+    `        }));\n`;
+  const catchBlock = 'return mcpCaughtError(err);';
 
   const dangerousTag = isDestructive ? `    /** @dangerous */\n` : '';
 
   return `${dangerousTag}    if (request.params.name === ${JSON.stringify(opId)}) {
-${argsCheck}${zodParse}
-      let url = ${JSON.stringify(baseUrl + path)};
-${pathReplaceLines ? pathReplaceLines + '\n' : ''}${qsLines ? qsLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${destructiveGate}      try {
+${destructiveGate}${argsCheck}${zodParse}
+${mcpPathGuard(pathParams.map(key => 'input[' + JSON.stringify(key) + ']'))}      let url = ${JSON.stringify(baseUrl + path)};
+${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}      try {
 ${fetchCall}      } catch (err) {
         ${catchBlock}
       }
@@ -797,9 +863,9 @@ function renderStdioIndexTs(name, ops, baseUrl, harden = false) {
   const toolDefs = ops.map((op) => buildToolDef(op));
   const handlerBranches = ops.map((op) => buildHandlerStr(op, baseUrl, harden)).join('\n\n');
 
-  const hardenImport = harden
-    ? `import { mcpOk, mcpHttpError, mcpCaughtError, mcpValidationError, mcpSizeLimitError } from './mcp-error-response.js';\n`
-    : '';
+  const responseImport = harden
+    ? `import { mcpFetch, mcpCaughtError, mcpValidationError, mcpSizeLimitError } from './mcp-error-response.js';\n`
+    : `import { mcpFetch, mcpCaughtError, mcpValidationError } from './mcp-error-response.js';\n`;
 
   return `// Auto-generated by forge-skill-from-openapi --target=mcp-server --transport=stdio${harden ? ' --harden' : ''}
 // API: ${name}
@@ -807,9 +873,14 @@ function renderStdioIndexTs(name, ops, baseUrl, harden = false) {
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-${hardenImport}
+${harden ? "import { createCallBudget } from './rate-limiter.js';\n" : ''}${responseImport}
+${mcpHelpers(ops, baseUrl)}
+${twilioMessaging(baseUrl) ? `function twilioHeader(): string {
+  return ${twilioBinding('process.env')};
+}
+` : ''}
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -830,13 +901,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-${handlerBranches}
+${harden ? 'const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);\n' : ''}server.setRequestHandler(CallToolRequestSchema, async (request) => {
+${harden ? '  const limited = checkCallBudget();\n  if (limited) return limited;\n' : ''}${handlerBranches}
 
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: \`Unknown tool: \${request.params.name}\` }],
-  };
+  throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
 });
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -847,8 +915,8 @@ async function main() {
   process.stderr.write('${name} MCP server running on stdio\\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(\`Fatal: \${err instanceof Error ? err.message : String(err)}\\n\`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\\n');
   process.exit(1);
 });
 `;
@@ -858,27 +926,30 @@ main().catch((err) => {
 function renderHttpIndexTs(name, ops, baseUrl, harden = false) {
   const zodSchemas = ops.map((op) => buildZodSchemaStr(op)).join('\n\n');
   const toolDefs = ops.map((op) => buildToolDef(op));
-  const handlerBranches = ops.map((op) => buildHandlerStr(op, baseUrl, harden)).join('\n\n');
+  const handlerBranches = ops.map((op) => buildHandlerStr(op, baseUrl, harden, 'env')).join('\n\n');
 
-  const hardenImport = harden
-    ? `import { mcpOk, mcpHttpError, mcpCaughtError, mcpValidationError, mcpSizeLimitError } from './mcp-error-response.js';\n`
-    : '';
+  const responseImport = harden
+    ? `import { mcpFetch, mcpCaughtError, mcpValidationError, mcpSizeLimitError } from './mcp-error-response.js';\n`
+    : `import { mcpFetch, mcpCaughtError, mcpValidationError } from './mcp-error-response.js';\n`;
 
   return `// Auto-generated by forge-skill-from-openapi --target=mcp-server --transport=http${harden ? ' --harden' : ''}
 // API: ${name} — CF Workers HTTP transport (StreamableHTTP)
 // DO NOT EDIT — re-run forge to regenerate
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-${hardenImport}
+${responseImport}
+${mcpHelpers(ops, baseUrl)}
 
 // ── CF Worker env type ────────────────────────────────────────────────────────
 
 interface Env {
   API_KEY?: string;
-  MCP_SECRET?: string;
+${twilioMessaging(baseUrl) ? '  TWILIO_API_KEY_SID?: string;\n  TWILIO_API_KEY_SECRET?: string;\n  TWILIO_ACCESS_TOKEN?: string;\n' : ''}  MCP_SECRET?: string;
+  ALLOW_DESTRUCTIVE?: string;
+  DESTRUCTIVE_ALLOWLIST?: string;
 }
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
@@ -887,10 +958,7 @@ ${zodSchemas}
 
 // ── MCP server factory (stateless — one per request) ─────────────────────────
 
-function createMcpServer(env: Env): Server {
-  // Expose API_KEY to handler branches via process.env shim
-  if (env.API_KEY) (process.env as Record<string, string>)['API_KEY'] = env.API_KEY;
-
+function createMcpServer(env: Env${twilioMessaging(baseUrl) ? ', upstreamAuthorization: string' : ''}): Server {
   const server = new Server(
     { name: ${JSON.stringify(name)}, version: '1.0.0' },
     { capabilities: { tools: {} } },
@@ -903,10 +971,7 @@ function createMcpServer(env: Env): Server {
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
 ${handlerBranches}
 
-    return {
-      isError: true,
-      content: [{ type: 'text' as const, text: \`Unknown tool: \${request.params.name}\` }],
-    };
+    throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
   });
 
   return server;
@@ -928,16 +993,29 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
-    // Bearer auth guard
-    const auth = request.headers.get('Authorization') ?? '';
-    const secret = env.MCP_SECRET ?? '';
-    if (secret && auth !== \`Bearer \${secret}\`) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const origin = request.headers.get('Origin');
+    if (origin !== null && origin !== url.origin) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
-
-    const server = createMcpServer(env);
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => crypto.randomUUID(),
+    const secret = env.MCP_SECRET;
+    if (!secret?.trim()${twilioMessaging(baseUrl) ? '' : ' || !env.API_KEY?.trim()'}) {
+      return Response.json({ error: 'Service unavailable' }, { status: 503 });
+    }
+    if (request.headers.get('Authorization') !== 'Bearer ' + secret) {
+      return Response.json({ error: 'Unauthorized' }, {
+        status: 401, headers: { 'WWW-Authenticate': 'Bearer' },
+      });
+    }
+${twilioMessaging(baseUrl) ? `    let upstreamAuthorization: string;
+    try {
+      upstreamAuthorization = ${twilioBinding('env').replaceAll('\n', '\n    ')};
+    } catch {
+      return Response.json({ error: 'Service unavailable' }, { status: 503 });
+    }
+` : ''}    const server = createMcpServer(env${twilioMessaging(baseUrl) ? ', upstreamAuthorization' : ''});
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
     });
     await server.connect(transport);
     return transport.handleRequest(request);
@@ -957,9 +1035,8 @@ function renderMcpPackageJson(name, transport) {
         ? { build: 'tsc', dev: 'tsx src/index.ts', start: 'node dist/index.js' }
         : { build: 'tsc', deploy: 'wrangler deploy', dev: 'wrangler dev' },
     dependencies: {
-      '@modelcontextprotocol/sdk': '^1.12.0',
+      '@modelcontextprotocol/sdk': transport === 'http' ? '^1.29.0' : '^1.12.0',
       zod: '^3.23.0',
-      ...(transport === 'http' ? { hono: '^4.7.0' } : {}),
     },
     devDependencies: {
       typescript: '^7.0',
@@ -974,24 +1051,15 @@ function renderMcpPackageJson(name, transport) {
 function renderMcpTsconfig(transport) {
   const opts =
     transport === 'stdio'
-      ? { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true }
+      ? { target: 'ES2022', types: ['node'], module: 'NodeNext', moduleResolution: 'NodeNext', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true }
       : { target: 'ES2022', module: 'ES2022', moduleResolution: 'bundler', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true };
   return JSON.stringify({ compilerOptions: opts }, null, 2);
 }
 
 /** Render wrangler.toml (HTTP transport only) */
-function renderWranglerToml(name, harden = false) {
+function renderWranglerToml(name, harden, baseUrl) {
   const hardenBindings = harden
-    ? `
-[[durable_objects.bindings]]
-name = "MCP_RATE_LIMITER"
-class_name = "McpRateLimiter"
-
-[[d1_databases]]
-binding = "AUDIT_DB"
-database_name = "mcp-audit"
-database_id = "replace-with-real-id"
-`
+    ? '# Configure MCP_RATE_LIMITER and AUDIT_DB only after integrating their handlers.\n'
     : '';
 
   return `name = "${name}"
@@ -1002,12 +1070,13 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # MCP_SECRET = "set-via-wrangler-secret"
 # wrangler secret put MCP_SECRET
-# wrangler secret put API_KEY
+${twilioMessaging(baseUrl) ? '# wrangler secret put TWILIO_API_KEY_SID\n# wrangler secret put TWILIO_API_KEY_SECRET' : '# wrangler secret put API_KEY'}
 ${hardenBindings}`;
 }
 
 /** Render mcp-server/README.md */
-function renderMcpReadme(name, transport, ops) {
+function renderMcpReadme(name, transport, ops, harden, baseUrl) {
+  const twilio = twilioMessaging(baseUrl);
   const toolList = ops
     .map((op) => {
       const opId = op.op.operationId ?? `${op.method}-${slugify(op.path)}`;
@@ -1018,7 +1087,7 @@ function renderMcpReadme(name, transport, ops) {
 
   const claudeJson =
     transport === 'stdio'
-      ? JSON.stringify({ mcpServers: { [name]: { command: 'node', args: ['dist/index.js'], env: { API_KEY: '<your-api-key>' } } } }, null, 2)
+      ? JSON.stringify({ mcpServers: { [name]: { command: 'node', args: ['dist/index.js'], ...(twilio ? {} : { env: { API_KEY: '<your-api-key>' } }) } } }, null, 2)
       : JSON.stringify({ mcpServers: { [name]: { url: `https://${name}.workers.dev/mcp`, headers: { Authorization: 'Bearer <MCP_SECRET>' } } } }, null, 2);
 
   const setupSteps =
@@ -1030,7 +1099,7 @@ npm run build
 \`\`\``
       : `\`\`\`bash
 npm install
-wrangler secret put API_KEY
+${twilio ? 'wrangler secret put TWILIO_API_KEY_SID\nwrangler secret put TWILIO_API_KEY_SECRET' : 'wrangler secret put API_KEY'}
 wrangler secret put MCP_SECRET
 wrangler deploy
 \`\`\``;
@@ -1044,6 +1113,11 @@ Transport: **${transport}**
 
 ${toolList}
 
+## Error handling
+
+- For an unknown name, handle JSON-RPC code -32602 and refresh the tool list before choosing an operation.
+- For an advertised tool, inspect the result's error flag before using its content.
+
 ## Setup
 
 ${setupSteps}
@@ -1056,22 +1130,23 @@ ${claudeJson}
 
 ## Auth
 
-Set \`API_KEY\` (env var for stdio, \`wrangler secret\` for http) to your upstream API token.
-${transport === 'http' ? 'Set `MCP_SECRET` to gate access to the `/mcp` endpoint.\n' : ''}
-## Re-generate
+${twilio ? 'Use `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together for HTTP Basic. Without a pair, use `TWILIO_ACCESS_TOKEN` for OAuth. The legacy `API_KEY` accepts OAuth tokens only.' : 'Set `API_KEY` to the upstream API token.'}
+${transport === 'http' ? 'Set `MCP_SECRET` separately to authenticate requests to `/mcp`. Browser requests must use the same origin.\n' : ''}
+${harden && transport === 'stdio' ? '## Local call budget\n\n- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.\n- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.\n- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.\n- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.\n\n' : ''}${harden ? '## Destructive operations\n\nDELETE requests and destructive action names are denied by default. Set `DESTRUCTIVE_ALLOWLIST` to exact comma-separated tool names. Only `ALLOW_DESTRUCTIVE=true` enables all protected tools. Review custom operation names before deployment. This operator setting does not grant user authorization.\n\n## Audit integration\n\nThe generated helpers are inactive until you bind AUDIT_DB, apply migrations/0001_mcp_tool_calls.sql and wrap the validated handler with withAuditLog. Use a registered tool name and opaque actor ID. Never log response bodies. Storage is best effort. Verify actual rows with synthetic calls before relying on audit coverage.\n\n' : ''}## Re-generate
+
+Review a fresh output directory first. Add \`--overwrite\` to replace changed generated files. Older files outside this run are retained.
 
 \`\`\`bash
 node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \\
-  <spec-url> <output-dir> --name ${name} --target mcp-server --transport ${transport}
+  <spec-url> <output-dir> --name ${name} --target mcp-server --transport ${transport}${harden ? ' --harden' : ''}
 \`\`\`
 `;
 }
 
 /** Generate hardening scaffold files (rate-limiter, audit-log, scrub-pii, migration) */
-async function generateHardeningScaffold(mcpDir, name, transport, allOps) {
+function generateHardeningScaffold(files, mcpDir, name, transport, allOps) {
   const srcDir = join(mcpDir, 'src');
   const migrationsDir = join(mcpDir, 'migrations');
-  await mkdir(migrationsDir, { recursive: true });
 
   // ── rate-limiter.ts ───────────────────────────────────────────────────────
   const rateLimiterContent = transport === 'http'
@@ -1079,18 +1154,19 @@ async function generateHardeningScaffold(mcpDir, name, transport, allOps) {
 // Auto-generated by forge-skill-from-openapi --harden
 // Sliding-window DO rate limiter — bind as MCP_RATE_LIMITER in wrangler.toml
 
-export class McpRateLimiter implements DurableObject {
+export class McpRateLimiter {
   private requests: number[] = [];
-  private state: DurableObjectState;
-
-  constructor(state: DurableObjectState) {
-    this.state = state;
-  }
 
   async fetch(req: Request): Promise<Response> {
-    const body = await req.json<{ toolName: string; windowMs: number; limit: number }>();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' ||
+        !('windowMs' in body) || typeof body.windowMs !== 'number' || !Number.isSafeInteger(body.windowMs) || body.windowMs < 1 ||
+        !('limit' in body) || typeof body.limit !== 'number' || !Number.isSafeInteger(body.limit) || body.limit < 1) {
+      return Response.json({ error: 'Invalid rate limit' }, { status: 400 });
+    }
+    const windowMs = body.windowMs;
     const now = Date.now();
-    this.requests = this.requests.filter(t => t > now - body.windowMs);
+    this.requests = this.requests.filter(t => t > now - windowMs);
     if (this.requests.length >= body.limit) {
       const retryAfter = Math.ceil((this.requests[0] + body.windowMs - now) / 1000);
       return Response.json({ allowed: false, retryAfter }, { status: 429 });
@@ -1112,127 +1188,49 @@ export const TOOL_RATE_LIMITS: Record<string, { windowMs: number; limit: number 
   _default:    { windowMs: 60_000, limit: 60 },
 };
 
+const protectedTools = new Set<string>(${JSON.stringify(allOps.filter(destructiveOperation).map(({ op }) => op.operationId))});
+
 export function getRateLimit(toolName: string): { windowMs: number; limit: number } {
+  if (protectedTools.has(toolName)) return TOOL_RATE_LIMITS._destructive;
   if (/^(list_|get_|search_|find_)/.test(toolName)) return TOOL_RATE_LIMITS._read;
-  if (/^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(toolName)) return TOOL_RATE_LIMITS._destructive;
   if (/^(create_|update_|patch_|put_)/.test(toolName)) return TOOL_RATE_LIMITS._write;
   return TOOL_RATE_LIMITS._default;
 }
 `
-    : `// src/rate-limiter.ts
-// Auto-generated by forge-skill-from-openapi --harden
-// stdio transport: Durable Object rate limiter not applicable.
-// Implement in-process rate limiting here if needed (e.g. a token bucket per tool).
-`;
-
-  await writeFile(join(srcDir, 'rate-limiter.ts'), rateLimiterContent, 'utf8');
-
-  // ── audit-log.ts ──────────────────────────────────────────────────────────
-  const auditLogContent = `// src/audit-log.ts
-// Auto-generated by forge-skill-from-openapi --harden
-// Tool invocation audit logger — writes to D1 binding AUDIT_DB
-
-interface AuditEntry {
-  toolName: string;
-  scrubbedArgs: unknown;
-  status: 'success' | 'error' | 'rate_limited' | 'auth_denied';
-  latencyMs: number;
-  userId: string;
-  errorCode?: string;
-  serverName: string;
-}
-
-interface AuditEnv {
-  AUDIT_DB: D1Database;
-}
-
-export async function logToolCall(env: AuditEnv, entry: AuditEntry): Promise<void> {
-  const argsJson = JSON.stringify(entry.scrubbedArgs);
-  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(argsJson));
-  const argsSha256 = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
-
-  try {
-    await env.AUDIT_DB.prepare(
-      \`INSERT INTO mcp_tool_calls (tool_name, args_sha256, response_status, latency_ms, user_id, server_name, error_code)
-       VALUES (?, ?, ?, ?, ?, ?, ?)\`
-    ).bind(
-      entry.toolName,
-      argsSha256,
-      entry.status,
-      entry.latencyMs,
-      entry.userId,
-      entry.serverName,
-      entry.errorCode ?? null
-    ).run();
-  } catch {
-    // Never let audit log failure break the tool response
+    : `// Generated by forge-skill-from-openapi --harden for stdio only.
+export function createCallBudget(setting: string | undefined, clock = () => performance.now()) {
+  if (setting === undefined) return () => undefined;
+  const limit = Number(setting);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 60_000 || String(limit) !== setting) {
+    throw new Error('MCP_STDIO_CALLS_PER_MINUTE must be an integer from 1 through 60000');
   }
-}
 
-export function withAuditLog<T>(
-  handler: (toolName: string, args: unknown) => Promise<T>,
-  env: AuditEnv,
-  serverName: string,
-  userId: string,
-): (toolName: string, args: unknown) => Promise<T> {
-  return async (toolName, args) => {
-    const start = Date.now();
-    try {
-      const result = await handler(toolName, args);
-      await logToolCall(env, {
-        toolName, scrubbedArgs: args, status: 'success',
-        latencyMs: Date.now() - start, userId, serverName,
+  // The next slot is either unused or holds the oldest admitted attempt.
+  const timestamps = new Float64Array(limit).fill(-Infinity);
+  let next = 0;
+  return () => {
+    const now = clock();
+    const remaining = timestamps[next]! + 60_000 - now;
+    if (remaining > 0) {
+      const text = JSON.stringify({
+        code: 'LOCAL_RATE_LIMITED', message: 'Local tool call budget exhausted',
+        retryAfterMs: Math.ceil(remaining),
       });
-      return result;
-    } catch (err) {
-      await logToolCall(env, {
-        toolName, scrubbedArgs: args, status: 'error',
-        latencyMs: Date.now() - start, userId, serverName,
-        errorCode: err instanceof Error ? err.name : 'UnknownError',
-      });
-      throw err;
+      return { isError: true, content: [{ type: 'text' as const, text }] };
     }
+    timestamps[next] = now;
+    next = (next + 1) % limit;
+    return undefined;
   };
 }
 `;
 
-  await writeFile(join(srcDir, 'audit-log.ts'), auditLogContent, 'utf8');
+  files.set(join(srcDir, 'rate-limiter.ts'), rateLimiterContent);
 
-  // ── scrub-pii.ts ──────────────────────────────────────────────────────────
-  const scrubPiiContent = `// src/scrub-pii.ts
-// Auto-generated by forge-skill-from-openapi --harden
-// Redact PII / secrets from args + responses before audit logging
-
-const REDACT_KEYS = /^(token|secret|key|password|auth|bearer|ssn|cc_number|card|api_key|apikey|access_token|refresh_token|private_key)/i;
-const REDACT_PATTERNS = [
-  /\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b/g,           // credit card
-  /\\b\\d{3}-\\d{2}-\\d{4}\\b/g,                               // SSN
-  /\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}\\b/g, // email
-  /\\+?[\\d\\s\\-().]{10,}/g,                                  // phone
-  /Bearer\\s+[A-Za-z0-9\\-._~+/]+=*/gi,                       // bearer token
-];
-
-export function redactPii(value: unknown, depth = 0): unknown {
-  if (depth > 6) return '[truncated]';
-  if (value === null || value === undefined) return value;
-  if (typeof value === 'string') {
-    let s = value;
-    for (const pattern of REDACT_PATTERNS) s = s.replace(pattern, '[REDACTED]');
-    return s;
+  for (const helper of ['audit-log', 'scrub-pii']) {
+    const source = new URL('../forge-templates/mcp-' + helper + '.ts.tpl', import.meta.url);
+    files.set(join(srcDir, helper + '.ts'), readFileSync(source, 'utf8'));
   }
-  if (Array.isArray(value)) return value.map(v => redactPii(v, depth + 1));
-  if (typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = REDACT_KEYS.test(k) ? '[REDACTED]' : redactPii(v, depth + 1);
-    }
-    return out;
-  }
-  return value;
-}
-`;
-
-  await writeFile(join(srcDir, 'scrub-pii.ts'), scrubPiiContent, 'utf8');
 
   // ── migrations/0001_mcp_tool_calls.sql ────────────────────────────────────
   const migrationContent = `-- Auto-generated by forge-skill-from-openapi --harden
@@ -1255,92 +1253,85 @@ CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_tool      ON mcp_tool_calls(tool_n
 CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_user      ON mcp_tool_calls(user_id, timestamp);
 `;
 
-  await writeFile(join(migrationsDir, '0001_mcp_tool_calls.sql'), migrationContent, 'utf8');
+  files.set(join(migrationsDir, '0001_mcp_tool_calls.sql'), migrationContent);
 }
 
 /** Main MCP server generator — called when --target=mcp-server */
-async function generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transport, apiName) {
+async function generateMcpServer(specSource, flags, outputDir, allOps, baseUrl, transport, apiName) {
+  const files = new Map();
   const mcpDir = join(resolve(process.cwd(), outputDir), 'mcp-server');
   const srcDir = join(mcpDir, 'src');
-  await mkdir(srcDir, { recursive: true });
 
   const name = flags.name ?? apiName;
-  const harden = flags.harden === true || flags.harden === '';
+  const harden = flags.harden === true;
 
-  // Copy mcp-error-response.ts helper when hardening (zero-dep, inline in src/)
-  if (harden) {
-    const helperSrc = join(dirname(fileURLToPath(import.meta.url)), '..', 'template', 'utils', 'mcp-error-response.ts');
-    if (existsSync(helperSrc)) {
-      const helperContent = await readFile(helperSrc, 'utf8');
-      await writeFile(join(srcDir, 'mcp-error-response.ts'), helperContent, 'utf8');
-      console.log(`   mcp-server/src/mcp-error-response.ts — helper copied`);
-    } else {
-      console.warn(`   WARN: mcp-error-response.ts not found at ${helperSrc} — helper not copied`);
-    }
-  }
+  const helperSrc = join(dirname(fileURLToPath(import.meta.url)), '..', 'template', 'utils', 'mcp-error-response.ts');
+  files.set(join(srcDir, 'mcp-error-response.ts'), await readFile(helperSrc, 'utf8'));
+  console.log('   mcp-server/src/mcp-error-response.ts — helper prepared');
 
   // index.ts
   const indexTs =
     transport === 'http'
       ? renderHttpIndexTs(name, allOps, baseUrl, harden)
       : renderStdioIndexTs(name, allOps, baseUrl, harden);
-  await writeFile(join(srcDir, 'index.ts'), indexTs, 'utf8');
+  files.set(join(srcDir, 'index.ts'), indexTs);
   console.log(`   mcp-server/src/index.ts — ${indexTs.split('\n').length} lines`);
 
   // package.json
   const pkgJson = renderMcpPackageJson(name, transport);
-  await writeFile(join(mcpDir, 'package.json'), pkgJson, 'utf8');
+  files.set(join(mcpDir, 'package.json'), pkgJson);
   console.log(`   mcp-server/package.json`);
 
   // tsconfig.json
   const tsconfig = renderMcpTsconfig(transport);
-  await writeFile(join(mcpDir, 'tsconfig.json'), tsconfig, 'utf8');
+  files.set(join(mcpDir, 'tsconfig.json'), tsconfig);
   console.log(`   mcp-server/tsconfig.json`);
 
   // wrangler.toml (http only)
   if (transport === 'http') {
-    const wrangler = renderWranglerToml(name, harden);
-    await writeFile(join(mcpDir, 'wrangler.toml'), wrangler, 'utf8');
+    const wrangler = renderWranglerToml(name, harden, baseUrl);
+    files.set(join(mcpDir, 'wrangler.toml'), wrangler);
     console.log(`   mcp-server/wrangler.toml`);
   }
 
   // README.md
-  const readme = renderMcpReadme(name, transport, allOps);
-  await writeFile(join(mcpDir, 'README.md'), readme, 'utf8');
+  const readme = renderMcpReadme(name, transport, allOps, harden, baseUrl);
+  files.set(join(mcpDir, 'README.md'), readme);
   console.log(`   mcp-server/README.md`);
 
   // Hardening scaffold
   if (harden) {
-    await generateHardeningScaffold(mcpDir, name, transport, allOps);
+    generateHardeningScaffold(files, mcpDir, name, transport, allOps);
   }
 
+  await saveOutputs(files, resolve(outputDir), specSource, flags.overwrite);
   console.log(`\n🎉 MCP server scaffolded: ${name} (${transport})`);
   console.log(`   Output: ${mcpDir}`);
   console.log(`   Tools: ${allOps.length}`);
 
   if (harden) {
-    console.log(`   Hardening: ENABLED`);
+    console.log(`   Hardening scaffold generated. Rate limiting, audit logging and redaction require integration.`);
     console.log(`   - src/mcp-error-response.ts (correct isError semantics — mcpOk/mcpHttpError/mcpCaughtError/mcpValidationError/mcpSizeLimitError)`);
-    console.log(`   - src/rate-limiter.ts (sliding-window DO)`);
+    console.log(`   - src/rate-limiter.ts (${transport === 'stdio' ? 'optional local call budget' : 'HTTP scaffold'})`);
     console.log(`   - src/audit-log.ts (D1 audit trail)`);
     console.log(`   - src/scrub-pii.ts (secret redaction)`);
     console.log(`   - migrations/0001_mcp_tool_calls.sql`);
     console.log(`   - .strict() on all Zod schemas`);
     console.log(`   - safeParse + mcpValidationError (Zod validation before fetch)`);
     console.log(`   - @dangerous tags on destructive tools`);
-    console.log(`   - Resource limits (64KB args / 1MB response / 30s timeout)`);
+    console.log(`   - Resource limits (65,536 argument bytes / 1,048,576 response bytes / 30s timeout)`);
   }
 
   if (transport === 'stdio') {
     console.log(`\nNext steps:`);
     console.log(`  1. cd ${mcpDir} && npm install && npm run build`);
-    console.log(`  2. Set API_KEY env var for the upstream API`);
+    console.log(twilioMessaging(baseUrl) ? '  2. Supply TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET through the parent process' : '  2. Set API_KEY env var for the upstream API');
     console.log(`  3. Add .claude.json registration snippet from README.md`);
     console.log(`  4. Test: npx @modelcontextprotocol/inspector node dist/index.js`);
   } else {
     console.log(`\nNext steps:`);
     console.log(`  1. cd ${mcpDir} && npm install`);
-    console.log(`  2. wrangler secret put API_KEY && wrangler secret put MCP_SECRET`);
+    console.log('  2. Follow the README to provision upstream credentials and MCP_SECRET');
     console.log(`  3. wrangler deploy`);
     console.log(`  4. Add .claude.json registration snippet from README.md`);
   }
@@ -1352,12 +1343,12 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv.length < 2) {
     console.error(
-      'Usage: node forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> [--name <skill>] [--triggers <t1,t2>] [--base-url <url>] [--target skill|mcp-server] [--transport stdio|http] [--harden]'
+      'Usage: node forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> [--name <skill>] [--triggers <t1,t2>] [--base-url <url>] [--target skill|mcp-server] [--transport stdio|http] [--harden] [--overwrite]'
     );
     process.exit(1);
   }
 
-  const { positional, flags } = parseArgs(argv);
+  const { positional, flags } = argumentsFor(argv);
   const [specSource, outputDir] = positional;
 
   console.log(`\n🔨 forge-skill-from-openapi`);
@@ -1374,8 +1365,8 @@ async function main() {
     process.exit(1);
   }
 
-  if (!spec?.openapi && !spec?.swagger) {
-    console.error('❌ Not a valid OpenAPI 3.x or Swagger 2.x document.');
+  if (typeof spec?.openapi !== 'string' || !/^3\.[01]\.\d+$/.test(spec.openapi)) {
+    console.error('❌ Expected an OpenAPI 3.0 or 3.1 document.');
     process.exit(1);
   }
 
@@ -1385,13 +1376,13 @@ async function main() {
 
   // Derive names
   const apiName = flags.name ?? slugify(apiTitle);
-  const skillName = flags.name ?? apiName;
+  if (!apiName || apiName.length > 64) throw new Error('Supply a valid --name of 1 to 64 characters');
+  const skillName = apiName;
   const triggerStr = flags.triggers ?? '';
   const triggers = triggerStr ? triggerStr.split(',').map((t) => t.trim()) : [];
 
   // Resolve base URL
-  const specBaseUrl = spec.servers?.[0]?.url ?? '';
-  const baseUrl = flags['base-url'] ?? specBaseUrl ?? 'https://api.example.com';
+  const baseUrl = flags['base-url'] ?? serverUrl(spec.servers?.[0]);
 
   // Collect schemas
   const allSchemas = spec.components?.schemas ?? {};
@@ -1400,35 +1391,69 @@ async function main() {
   const absOutput = resolve(process.cwd(), outputDir);
 
   // Count paths
-  const paths = spec.paths ?? {};
+  const paths = pathItems(spec);
+  spec.paths = paths;
   const pathCount = Object.keys(paths).length;
   console.log(`\n📋 Found ${pathCount} paths`);
 
   // ── MCP server target branch ──────────────────────────────────────────────
   const target = flags['target'] ?? 'skill';
   const transport = flags['transport'] ?? 'stdio';
+  const unsupported = target === 'mcp-server' ? ['trace', 'head', 'options'] : ['trace'];
+  for (const method of unsupported) {
+    const count = Object.values(paths).filter(item => Object.hasOwn(item, method)).length;
+    if (count) console.warn(`Skipped ${count} unsupported ${method.toUpperCase()} operation(s) for ${target}`);
+  }
 
   if (target === 'mcp-server') {
     console.log(`   target  : mcp-server (${transport} transport)`);
+    if (typeof baseUrl !== 'string' || !/^https:\/\/[^/]/i.test(baseUrl) ||
+        /[\\?#\s\x00-\x1f\x7f]/.test(baseUrl) || baseUrl.split('/')[2].includes('@') ||
+        !URL.canParse(baseUrl)) {
+      throw new Error('MCP generation requires an absolute HTTPS base URL without credentials, query or fragment');
+    }
+    const indexed = new URL(baseUrl).hostname === 'api.stripe.com';
     const allOps = [];
-    for (const [path, pathItem] of Object.entries(paths)) {
-      for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
-        const op = pathItem[method];
-        if (!op) continue;
-        const params = extractParams(op, pathItem);
-        allOps.push({ path, method, op, params, pathItem });
+    const allocateSchema = allocator();
+    const methods = ['get', 'post', 'put', 'patch', 'delete'];
+    const toolNames = new Set();
+    for (const item of Object.values(paths)) {
+      for (const method of methods) {
+        const id = item[method]?.operationId;
+        if (id === undefined) continue;
+        if (typeof id !== 'string' || !id.trim() || toolNames.has(id)) throw new Error('Invalid or duplicate operationId ' + id);
+        toolNames.add(id);
       }
     }
-    await generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transport, apiName);
+    for (const [path, pathItem] of Object.entries(paths)) {
+      for (const method of methods) {
+        const operation = pathItem[method];
+        if (!operation) continue;
+        const fallback = method + '-' + (slugify(path) || 'root');
+        let opId = operation.operationId;
+        if (opId === undefined) {
+          opId = fallback;
+          for (let n = 2; toolNames.has(opId); n++) opId = fallback + '-' + n;
+          toolNames.add(opId);
+        }
+        const op = { ...operation, operationId: opId };
+        const params = extractParams(op, pathItem, spec, path);
+        const schemaName = allocateSchema(titlify(opId).replace(/\s+/g, '')) + 'InputSchema';
+        const input = mcpInput(spec, op, params, method, path, indexed);
+        allOps.push({ path, method, op, params, schemaName, input });
+      }
+    }
+    await generateMcpServer(specSource, flags, outputDir, allOps, baseUrl.replace(/\/+$/, ''), transport, apiName);
     return;
   }
 
-  // ── Existing skill target (unchanged) ────────────────────────────────────
+  // ── Skill target ────────────────────────────────────
   const commandsDir = join(absOutput, 'commands');
-  await mkdir(commandsDir, { recursive: true });
+  const files = new Map();
 
   // Generate per-operation command files
   const commands = [];
+  const slugs = new Set();
   let opCount = 0;
 
   for (const [path, pathItem] of Object.entries(paths)) {
@@ -1437,37 +1462,42 @@ async function main() {
       if (!op) continue;
 
       opCount++;
-      const slug = `${method}-${slugify(path)}`;
+      const baseSlug = method + '-' + (slugify(path) || 'root');
+      let slug = baseSlug;
+      for (let suffix = 2; slugs.has(slug); suffix++) slug = baseSlug + '-' + suffix;
+      slugs.add(slug);
       const summary = op.summary ?? op.description ?? `${method.toUpperCase()} ${path}`;
-      const params = extractParams(op, pathItem);
-      const bodySchema = extractBodySchema(op);
-      const responseSchema = extractResponseSchema(op);
+      const params = extractParams(op, pathItem, spec, path);
+      const bodySchema = ['get', 'head'].includes(method) ? null : extractBodySchema(op, spec);
+      const responseSchema = extractResponseSchema(op, spec);
 
       const mdContent = buildCommandMd(method, path, op, params, bodySchema, responseSchema, baseUrl, allSchemas);
       const filename = `${slug}.md`;
-      await writeFile(join(commandsDir, filename), mdContent, 'utf8');
+      files.set(join(commandsDir, filename), mdContent);
 
       commands.push({ slug, summary, method, path });
       process.stdout.write(`.`);
     }
   }
 
-  console.log(`\n✅ Generated ${opCount} command files`);
+  console.log(`\nPrepared ${opCount} command files`);
 
   // Generate types.ts
-  const typesContent = buildTypesTs(spec, apiName);
-  await writeFile(join(absOutput, 'types.ts'), typesContent, 'utf8');
+  const { types: typesContent, methods } = buildTypesTs(spec, apiName);
+  files.set(join(absOutput, 'types.ts'), typesContent);
   console.log(`   types.ts — ${Object.keys(allSchemas).length} schema types`);
 
   // Generate client.ts
-  const clientContent = buildClientTs(spec, apiName, baseUrl);
-  await writeFile(join(absOutput, 'client.ts'), clientContent, 'utf8');
+  const clientContent = buildClientTs(methods, apiName, baseUrl, spec);
+  files.set(join(absOutput, 'client.ts'), clientContent);
   console.log(`   client.ts — ${opCount} methods`);
 
   // Generate SKILL.md
-  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir);
-  await writeFile(join(absOutput, 'SKILL.md'), skillMd, 'utf8');
+  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl);
+  files.set(join(absOutput, 'SKILL.md'), skillMd);
   console.log(`   SKILL.md — master skill file`);
+
+  await saveOutputs(files, absOutput, specSource, flags.overwrite);
 
   // Print summary
   console.log(`\n🎉 Forged skill: ${skillName}`);

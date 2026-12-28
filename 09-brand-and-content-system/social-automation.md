@@ -1,147 +1,68 @@
 ---
 name: "Social Automation"
-version: "1.1.0"
-updated: "2026-04-23"
-description: "Auto-post via Postiz (self-hosted Coolify) on deploy. X/Twitter, LinkedIn, Reddit, GitHub, Threads, TikTok, Pinterest+. Platform-specific copy in Brian's voice, OG images, Playwright verification."
+version: "1.2.0"
+updated: "2026-12-21"
+description: "Draft, schedule and verify authorized Postiz campaigns with account-specific copy, delivery reconciliation and privacy-aware reporting."
 ---
 
-# Social Automation via Postiz
+# Social automation via Postiz
 
-## Postiz Instance
+## Decide the scope
 
-- **URL** — https://postiz.megabyte.space
-- **Connected platforms** — X/Twitter, LinkedIn, Reddit, GitHub, Threads, Facebook, TikTok, Pinterest, Dribbble, Discord, Slack, Mastodon, Telegram, Beehiiv
+- Consider a draft for a product launch, major feature or verified milestone. Routine fixes and internal changes rarely warrant a post.
+- A deployment alone grants no publishing authority. Keep drafts local until the user authorizes external writes for the relevant accounts, audience, content and timing.
+- Respect existing authorization. Pause only affected destinations when scope or account identity is unclear.
 
-## When to Auto-Post
+## Discover accounts and capabilities
 
-- New product launch (first deploy of a domain)
-- Major feature additions (new sections, new integrations)
-- Milestone achievements (donation goals met, impact numbers)
-- **NOT for** — bug fixes, style tweaks, skill updates, internal changes
+- Confirm the approved Postiz instance and public API base from deployment configuration. Do not infer the public API URL from a dashboard URL.
+- For the [public API](https://docs.postiz.com/public-api/introduction), send the API key directly in the Authorization header over HTTPS. Keep credentials server-side and redact headers from logs.
+- Call [GET /integrations](https://docs.postiz.com/public-api/integrations/list) relative to the configured public API base. Match organization, provider, account and integration ID. Exclude disabled or disconnected entries.
+- Discover available [MCP tools](https://docs.postiz.com/mcp/introduction) at runtime. Confirm input schemas and granted scopes before use. Keep MCP authentication separate from REST configuration.
 
-## Post Generation
+## Prepare content and timing
 
-1. Summarize the change in 1-2 sentences (Brian's voice — sharp, punchy)
-2. Include the site URL
-3. Include the OG image URL for visual preview
-4. Add relevant hashtags (max 5)
-5. Customize per platform:
-   - **X/Twitter** — 280 chars max, punchy, 2-3 hashtags
-   - **LinkedIn** — professional tone, 1-2 paragraphs, link in body
-   - **Reddit** — subreddit-appropriate title, link post
-   - **Facebook** — casual, include image, tag @HeyMegabyte
+1. Verify each claim against release evidence and approved public sources. Use concise original copy and a working canonical link.
+2. Adapt copy per channel. For X, check [weighted length](https://docs.x.com/fundamentals/counting-characters). For LinkedIn, lead with the reader benefit. For Reddit, check community promotion rules.
+3. Use only permitted mentions, tags and assets. Review image crops, text legibility, accessible descriptions and preview metadata. Exclude private dashboards and personal data.
+4. Plan launch times in the audience's time zone. Convert approved timestamps to UTC and check daylight-saving boundaries. Stagger only the requested channels.
+5. Reserve a unique delivery key per campaign, revision, destination and slot. Check existing schedules and recent publications before submission.
 
-## Postiz API
+## Postiz request shape
 
-```bash
-# Create a post
-curl -X POST "https://postiz.megabyte.space/api/posts" \
-  -H "Authorization: Bearer POSTIZ_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "content": "Post text here",
-    "platforms": ["twitter", "linkedin"],
-    "media": ["https://domain.com/og-image.png"],
-    "schedule": "now"
-  }'
-```
+Local [create-post](https://docs.postiz.com/public-api/posts/create) fixture for Threads. Replace the example integration and date before authorized use. Even saving a remote draft writes to the service.
 
-## Quality Verification
-
-After posting, verify the post rendered correctly:
-
-1. Get the public share URL from the Postiz API response
-2. Playwright screenshot the share URL
-3. Verify image loaded, text not truncated, link works
-4. If issues found — debug, fix, repost
-
-## Iterative Improvement
-
-Track which posts get engagement: which platforms drive traffic, which formats engage, which times perform best. Log in PostHog.
-
-## Coolify Access
-
-Postiz runs on Coolify. If the API is down:
-
-1. Check Coolify status — `curl coolify.megabyte.space/api/v1/services`
-2. Restart via Coolify API if needed
-3. Log the outage
-
-## MCP Tools Available
-
-### Postiz MCP (`mcp__postiz__*`)
-
-- **`integrationSchedulePostTool`** — schedule a post to connected platforms with date / time
-- **`integrationList`** — list all connected platform integrations
-- **`integrationSchema`** — get schema for a specific integration (required fields, limits)
-- **`generateImageTool`** — generate social preview images with AI
-- **`generateVideoTool`** — generate short video clips for social
-- **`generateVideoOptions`** — get available video generation options
-- **`videoFunctionTool`** — execute video processing functions
-- **`triggerTool`** — trigger immediate post (bypass scheduling)
-- **`ask_postiz`** — ask Postiz AI for post copy suggestions
-
-### Coolify MCP (`mcp__coolify__*`) — for Postiz service health
-
-- **`diagnose_app`** — diagnose Postiz service health
-- **`get_service`** — get Postiz service details
-- **`control`** — restart Postiz if it's down
-
-### PostHog MCP (`mcp__posthog__*`) — for engagement tracking
-
-- **`authenticate`** — connect to PostHog for social analytics
-
-## Posting Workflows
-
-### Launch Day Social Sequence
-
-When a new site launches, execute this sequence:
-
-1. **T+0 min** — Post to X/Twitter (highest immediacy audience)
-2. **T+15 min** — Post to LinkedIn (professional framing)
-3. **T+30 min** — Post to Reddit (relevant subreddit, link post)
-4. **T+1 hr** — Post to Facebook, Threads (broader reach)
-5. **T+2 hr** — Post to Discord, Slack channels
-
-```typescript
-// Example: Schedule the full launch sequence
-const platforms = ['twitter', 'linkedin', 'reddit', 'facebook', 'threads'];
-const delays = [0, 15, 30, 60, 120]; // minutes
-
-for (let i = 0; i < platforms.length; i++) {
-  const scheduleTime = new Date(Date.now() + delays[i] * 60000);
-  // Use mcp__postiz__integrationSchedulePostTool with platform + scheduleTime
+```json
+{
+  "type": "draft",
+  "date": "2030-01-01T12:00:00.000Z",
+  "shortLink": false,
+  "tags": [],
+  "posts": [
+    {
+      "integration": { "id": "fixture-threads" },
+      "value": [{ "content": "Explore the release notes at https://example.org/news", "image": [] }],
+      "settings": { "__type": "threads" }
+    }
+  ]
 }
 ```
 
-### Social Preview Image Generation
+- Use `POST /posts` under the configured public API base. Validate provider-specific settings and media requirements for the installed version.
+- For approved scheduling, use `type: schedule` with a future UTC date. Use `now` only for an expressly authorized immediate release.
+- For media, use the documented upload operation and returned attachment identifiers and paths. Confirm the destination preview independently.
 
-Before posting, generate an OG-quality social image:
+## Reconcile delivery
 
-1. Call `mcp__postiz__generateImageTool` with site title + tagline
-2. If custom image exists (OG image from site), use that instead
-3. Verify image dimensions — 1200×630 for OG, 1080×1080 for Instagram / Threads
-4. Fallback — screenshot the hero section via Playwright at 1200×630
+- Record the response identifiers per destination. An accepted request establishes submission only. Preserve the distinction between queued, published, failed and unknown outcomes.
+- Use [GET /posts](https://docs.postiz.com/public-api/posts/list) with a bounded date range. Match identifiers and integration. Inspect state, notes and release URL. A community URL may be a fallback.
+- On timeouts or partial success, check provider history before any retry. Never resubmit a successful destination. Escalate unresolved ambiguity instead of creating duplicates.
+- For outages, inspect authorized service health, quotas and redacted diagnostics. Restart infrastructure only within operational authority. Reconcile outstanding schedules after recovery.
 
-## Computer Use Integration
+## Verify and measure
 
-Use `mcp__computer-use__*` tools for visual verification of posted content:
-
-1. **Post verification** — after scheduling via MCP, open the platform in browser and screenshot to confirm the post rendered with correct image, text, and link
-2. **Engagement monitoring** — screenshot Postiz dashboard at `https://postiz.megabyte.space` to check engagement metrics after 24 hours
-3. **Platform-specific debugging** — if a post looks wrong on a specific platform, screenshot the live post to diagnose formatting issues
-
-```
-Workflow: Post → Wait 60s → Screenshot platform → AI visual check → Flag issues
-```
-
-## Acceptance Criteria
-
-1. Post reaches all specified platforms — `mcp__postiz__integrationList` confirms connected, API returns 200 per platform
-2. OG image renders correctly — Playwright screenshot of share URL shows image loaded (not broken / missing)
-3. Text not truncated — post text is within platform character limits (280 X, 3000 LinkedIn, 300 Reddit title)
-4. Link is clickable and resolves — fetch the URL in the post body, confirm 200 response
-5. Hashtags present and relevant — 2-5 hashtags per post, no banned / spam tags
-6. Launch sequence timing correct — posts staggered per the launch day sequence (not all simultaneous)
-7. No duplicate posts — check Postiz post history, no identical content within 24 hours
-8. PostHog event tracked — `social_post_published` event fires with platform + URL properties
+- After the scheduled time, verify the actual post on each authorized destination. Check account, audience, timestamp, complete text, media and the final link destination.
+- Use [Playwright screenshots](https://playwright.dev/docs/screenshots) where permitted. Mask private data. Report inaccessible posts as unverified.
+- Correct an existing post within scope when possible. Treat deletion, reposting or audience expansion as separate actions subject to authorization.
+- Emit `social_post_published` once per confirmed destination when analytics policy permits. Record campaign, channel and timing without personal identifiers or credential-bearing URLs.
+- Compare referrals and engagement over consistent intervals. Record missing metrics separately from zero engagement.

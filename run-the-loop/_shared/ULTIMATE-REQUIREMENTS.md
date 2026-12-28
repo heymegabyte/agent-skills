@@ -1,13 +1,9 @@
-# ULTIMATE-REQUIREMENTS — megabyte.space steering distillation
+# Historical megabyte.space design brief
 
-> **2026-10-01 Brian supplements (OPERATING-PRINCIPLES § Canonical answers 2026-10-01 is the
-> authoritative text; newest wins on conflict):** auth = Better Auth app identity (Google +
-> GitHub + magic link from day one) with Access kept as thin edge gate (amends req 14's "one
-> identity" implementation); OS skin = Kumo components themed black/cyan (interprets req 1);
-> cadence = continuous 15-min cron + adaptive 3-6-role fires; loop spend = no ceiling,
-> anti-stagnation is the only throttle.
-
-> Source: `~/Downloads/ULTIMATE-megabyte-space-project-steering-run-the-loop-prompt (2).md` (13,994 lines / 364KB, baseline 2026-09-29). Cites (≈Ln) point back into that doc. Brian-global rules (TDD, deploy-verify, flags, a11y basics) are assumed, not restated.
+> This project-specific October 2026 record is reference material only. It supplies no deployment, spending, scheduling or service authorization.
+> Apply current repository policy and approved product requirements. Historical references to prior UI libraries, roles and providers describe that proposal.
+> For current builds use React 19, Vite and `@theme.tools/ui`. GitHub Actions stay disabled by default. Recurring jobs monitor only.
+> Line references refer to the original design brief. Recovering personal downloads or prior conversations is unnecessary.
 
 ## Mission
 
@@ -17,7 +13,7 @@
 - Frontier surface: WebGL/WebGPU spatial UI, realtime voice/video/screen-share, device capability bus, generative UI, Supabase+NocoDB+Directus-class data UX, dense premium dashboards — every frontier capability flagged, degraded, and evidence-verified.
 - Two products: megabyte.space = upstream frontier laboratory; ProjectSites = distilled downstream. Backport only proven capability after complexity compression. $50/mo bar: "I can't believe this is included" (≈L59, ≈L6949, ≈L9261).
 
-## Hard requirements
+## Historical requirements
 
 ### Platform
 
@@ -139,7 +135,7 @@
 - Self-improvement is evidence-guided only: observe → hypothesis → bounded change → verify → keep/revert → encode; no uncontrolled recursive self-modification (≈L7461).
 - Publish things worth finding — nothing that only exists to game search; no manufactured AI noise (≈L1700).
 
-## Loop directives (every fire)
+## Historical loop proposal
 
 - Claim the fire lease first (heartbeat each phase, stale reclamation, coalesce overlapping fires, release in `finally`) (≈L10326).
 - Run phases 0–11: orient cheap → Migration Capsule / re-imagine decision → fan out named roles in ONE wave → RED failing journey + baseline screenshots → smallest **complete** slice (no empty pages, dead buttons, unreachable tables) → Browser Run before/after every changed surface → convergence (normalize Kumo/types/tenancy; delete donor duplicates) → adversarial review (assume subtly wrong: mocked acceptance, tenant escape, wrong primitive, orphaned code) → one coordinated deploy → production proof (apex, /login, Access gate, changed behavior, backend matches UI, rollback possible) → reconcile matrix/backlog/cost ledger → ≥1 concrete loop improvement (≈L10430–10614).

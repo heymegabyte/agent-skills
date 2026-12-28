@@ -2,7 +2,7 @@
 last_reviewed: 2026-06-29
 superseded_by: null
 name: "auto-integrate-recs"
-priority: 2
+priority: 1
 pack: "core"
 triggers: []
 paths:
@@ -11,44 +11,46 @@ paths:
 
 # Auto-Integrate Recommendations
 
-Ship improvements inline instead of listing them as recommendations. Anything under 2h with no external blocker is built in the same turn.
+Implement every justified improvement within the authorized outcome. Preserve existing exclusions and honor requests for advice or review only.
 
 ## Mandate
 
-- `Recs:` section = FAILURE MODE for most line items. Default action is SHIP, not RECOMMEND.
-- Anything in Recs that takes <2h and doesn't require a design conversation, irreversible call, or external blocker → implement IN THE SAME TURN.
-- Bias hard toward implementation. Recs list should contain only truly-need-input items.
+- For implementation work, act on confident, beneficial findings in the same turn. Do not ask the user to choose a subset of already authorized work.
+- Capture evidence, owner, dependencies and acceptance under [change ownership](openspec-change-ownership.md). Check existing changes before adding one.
+- Prioritize by benefit, cost and risk. A short estimate grants no permission. A longer estimate alone cannot justify deferring a required outcome.
+- Keep unverified assumptions and actions needing additional authority distinct from ready implementation.
 
-## The 4-question filter (before writing any Rec line)
+## The 4-question filter
 
-1. **<30 min?** → ship inline, no Rec mention needed.
-2. **30 min–2h?** → ship inline + one-line callout in the report.
-3. **>2h but no design call needed?** → ship anyway; compounding value justifies the cost.
-4. **Requires design conversation / external blocker / irreversible decision / multi-wave scope ceiling?** → Materialize immediately as an **OpenSpec** change (`openspec/changes/<change-id>/` authored by `claude` with full hydrated context, `codex`, or `antigravity` — **NEVER `opencode`**) in the target repository AND file the linked issue in **Paperclip** (via `~/.agentskills/bin/openspec-paperclip-sync.ts`, Paperclip MCP, or `paperclipai issue create`) with the deep link to the OpenSpec definition so Paperclip automatically tends to it (`[[total-convergence-and-openspec-handoff]]`). Surface in `Recs:` / `Next:` with the Paperclip issue ID and OpenSpec link.
+1. Which user outcome does the change improve, and what evidence demonstrates the gap?
+2. Does the current grant cover the affected systems, data, costs and recipients?
+3. Who owns the change, and what other work could collide with it?
+4. What behavior will verify success and recovery? Execute when ready and verify the result.
 
-## Top-N / Top-30 Rule — Implement Every Idea the AI Thinks Is Recommendable
+## Selection from a ranked list
 
-- **Core Mandate (Brian 2026-11-04):** **Any of the ideas that the AI thinks are recommendable should be implemented.** Older guidance to "pick only the best 4–6" or "ship only the top 30%" is **RETIRED**.
-- If the AI thinks an idea is worth recommending at all, **implement it in the same turn** rather than listing it as a recommendation. If an idea is not worth implementing (or violates a negative blocklist like `Superset`, `onlykey`, `fido2`, `Biome`, `Resend`, or isolated XFCE desktop replacements), do not recommend it.
-- Fan out independent implementation units across `~/.agentskills/bin/opencode-swarm.mjs`, use feature flags (`[[feature-flags]]`) for experimental product surfaces, and use lazy CLI shims (`cnf-build-shims`) for optional workstation tools so every recommendable idea ships immediately with zero bloat.
+- Apply the user's selection, modifications and exclusions to this request. Recheck earlier commitments against the latest instruction.
+- Check for genuine missed requirements, new preferences or changed circumstances. Save a reusable lesson only at its supported scope under [[prompt-as-training-signal]].
+- Preserve existing project approvals. A one-time omission creates no general ban. Silence grants no new authority.
 
-## Post-"Top X" Selection Root-Cause & Pre-Emptive Skill Upgrade
+## Reusable delivery checks
 
-Whenever a "Top X" (e.g., Top 30) list has been printed and the user responds with which items they want implemented (or which ones to exclude/modify):
+- Distinguish account aliases using approved metadata. Never expose credentials or count shared credits twice. Estimate capacity using verified balances, rates and unit limits.
+- For Paperclip automation, use authorized workflow controls. Check owner and execution state before reopening work. Keep monitoring separate from writes.
+- Use monochrome SVG icons, separate preview captions, test menu anchors and verify response contracts against actual handlers.
+- For dashboards, verify overview, deep links, browser history, search, authenticated avatar and initials fallback.
 
-1. **Note Wanted vs. Excluded Items**: Track the exact subset of items the user approved for implementation and any items they rejected or trimmed.
-2. **Ask Why Each Wanted Feature Wasn't Already Auto-Implemented**: For every item the user wants implemented, ask yourself: *"Why wasn't this feature automatically implemented already, before the user had to ask for the Top X ideas?"*
-3. **Modify Agent Skills for Automatic Next-Time Integration**: Update the governing skill/rule in `~/.agentskills` (`heymegabyte/agent-skills`) and any upstream bootstrap/starter repository (`install.doctor`, `template.projectsites.dev`) **in the same turn** so those features get **automatically integrated on pass 1 next time—before the user ever asks for a "Top X" list**.
-4. **Blocklist Rejected Items**: Add rejected items as explicit negative guardrails in the owning rule/skill so they are never suggested or installed again.
-5. **Pass-1 FinOps Multi-Key Unbundling & Modality Capacity Rule**:
-   - Never collapse sibling secret environment variables (`REPLICATE_API_TOKEN || REPLICATE_API_KEY`, `DEEPGRAM_ADMIN_API_KEY || DEEPGRAM_API_KEY`) without first verifying whether both hold distinct credentials/accounts (e.g., organization vs. personal user); unbundle every distinct credential into its own FOCUS 1.5 billing row and profile entry on Pass 1.
-   - Whenever an API wallet carries a promotional or prepaid dollar credit balance (e.g., Deepgram `$189.39`, Exa `$1,109.89`, DigitalOcean `$11.30`), automatically compute and surface modality-specific unit capacities (Aura-2 TTS characters, Nova-3 STT minutes, Exa `auto` vs. `deep-reasoning` queries, zero-out-of-pocket video production pathways, and ephemeral GPU burst hours) on Pass 1.
-   - Always pair autonomous Paperclip control planes with PostgreSQL auto-triage/reopen triggers (`trg_paperclip_auto_populate_issue_meta`, `trg_paperclip_auto_attach_issue_labels`, `trg_paperclip_reopen_on_human_comment`) and a stale-`in_progress` heartbeat watchdog (`fn_paperclip_watchdog_heal_stalled_issues`).
-6. **Cross-links**: `[[prompt-as-training-signal]]` §8 · `[[predictive-completeness]]` · `[[always]]`.
+## Developer platform coverage
 
-## Anti-patterns
+- For developer APIs, verify discovery using current MCP authorization, A2A agent cards and OpenAPI 3.1 schemas. Keep legacy aliases only for supported clients.
+- Verify `/llms.txt`, `/llms-full.txt` and public Markdown exports. Preserve headings during chunking and test indexing permissions and token costs.
+- For the integration hub, cover the 20 planned adapters across frameworks, editors, workflow builders, productivity and edge delivery.
+- Verify configuration, connection, failure and removal per integration. Check the shared catalog against published package manifests.
+- Ship typed TypeScript and Python SDKs with public developer APIs. Use universal fetch and a typed Python package with `py.typed`.
+- Verify error codes, request identifiers, rate limits, backoff, auth and public access. Test both clients and include multilingual quickstarts.
+- Check package documentation, license authority, changelog, build and release tests. Prefer configured trusted publishing for npm and PyPI.
+- Use local or approved independent runners. Keep package publication, account changes and external messages within explicit authorization.
 
-- Padding Recs to look thorough — every Rec line is a tax on the user's attention.
-- Listing "could do X" when X takes 5 minutes — DO X.
-- Same Rec across multiple turns without implementing — if it's in Recs twice, it should already be code by turn 2.
-- Mixing implementable items with genuine-need-input items — implementable goes to Changes, true-blockers stay in Recs.
+## Handoff
+
+Follow [convergence and handoff](total-convergence-and-openspec-handoff.md) for gated outcomes. Keep independent implementation moving while the dependency is unresolved.

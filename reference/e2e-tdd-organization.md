@@ -1,6 +1,6 @@
 # E2E TDD Organization — Implementation Reference
 
-Sourced on demand by rules/e2e-testing.md.
+Follow [the E2E rule](../rules/e2e-testing.md). Use isolated fixtures, unique data per worker and synthetic production tenants. Never reset shared data.
 
 ---
 
@@ -17,7 +17,7 @@ e2e/
 │   ├── auth.ts             # signInAs(role) page-object helper
 │   ├── booking.ts          # seedBooking() helper
 │   ├── crew.ts             # seedCrew(coords) helper
-│   └── reset-db.ts         # before-each cleanup
+│   └── reset-db.ts         # isolated local fixture cleanup only
 ├── _helpers/               # cross-cutting
 │   ├── snapshot.ts         # randomSnapshot() + assertNewSection()
 │   ├── axe.ts              # axe-core wrapper, 0-violations
@@ -45,53 +45,45 @@ e2e/
 ## Playwright config scaffold
 
 ```ts
+import { defineConfig } from '@playwright/test';
+
+const widths = [320, 375, 768, 1024, 1440, 1920];
+
 export default defineConfig({
+  testDir: '.',
   fullyParallel: true,
   workers: process.env.CI ? '50%' : '75%',
   reporter: [['line'], ['json', { outputFile: 'playwright-report/results.json' }]],
   use: {
+    baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium-375', use: { ...devices['iPhone SE'] } },
-    { name: 'chromium-390', use: { ...devices['Pixel 7'] } },
-    { name: 'chromium-768', use: { ...devices['iPad Mini'] } },
-    { name: 'chromium-1024', use: { viewport: { width: 1024, height: 768 } } },
-    { name: 'chromium-1280', use: { viewport: { width: 1280, height: 800 } } },
-    { name: 'chromium-1920', use: { viewport: { width: 1920, height: 1080 } } },
-    { name: 'firefox-1280', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit-1280', use: { ...devices['Desktop Safari'] } },
+    ...widths.map(width => ({
+      name: 'chromium-' + width,
+      use: { browserName: 'chromium' as const, viewport: { width, height: 900 } },
+    })),
+    { name: 'firefox-1280', use: { browserName: 'firefox', viewport: { width: 1280, height: 800 } } },
+    { name: 'webkit-1280', use: { browserName: 'webkit', viewport: { width: 1280, height: 800 } } },
   ],
 });
 ```
 
-Run commands:
+- Start the approved local app at the configured origin. From the repository root run `pnpm exec playwright test --config=e2e/playwright.config.ts --list` and reconcile discovery against the inventory before running without `--list`.
+- Test touch, device profiles and actual mobile browsers separately. Width alone does not emulate a phone.
+- Enable parallel execution only after isolating mutable state. Keep sensitive traces out of shared artifacts. Disable recording on credential and private flows.
+- To shard, add `--shard=1/3`, `--shard=2/3` and `--shard=3/3` on separate runners. Keep outputs separate and reconcile all expected cases and statuses.
 
-- Local: `npx playwright test` — 75% cores.
-- Sharded: `npx playwright test --shard=$INDEX/$TOTAL` — distribute across N machines / N agents / N CI lanes.
-- No config change between local + distributed; shard flag IS parallelization knob.
+## Playwright Test Agents
 
----
+Check `pnpm exec playwright init-agents --help` before selecting a supported loop. Review generated files before enabling them. The planner documents intended behavior, the generator creates tests and the healer proposes repairs. Inspect changes and rerun positive and negative controls. Reject skipped assertions or weakened coverage.
 
-## Playwright Test Agents (v1.59+ MCP interop)
+## Failure triage
 
-- `npx playwright init-agents --loop=claude` once per repo.
-- Planner emits Markdown plan to `e2e/_agents/planner.md`.
-- Generator scaffolds new specs from plan.
-- Healer auto-fixes broken selectors after refactors (always run before manual rewrite).
-- `browser.bind()` for MCP interop; `page.screencast` for video receipts on flaky specs.
+1. Preserve the initial evidence and reproduce each failing case alone and under its original conditions. A passing retry does not establish the cause.
+2. Compare against the expected user journey and the authorized API response. Distinguish fixture, permissions, accessibility, product and environment failures.
+3. Repair the owner of the defect. Confirm selectors still represent the intended accessible interaction. Check the corrected case, adjacent cases and the complete affected matrix.
 
----
-
-## Failure triage — three categories (verify EVERY red spec in isolation)
-
-A spec that fails in a big parallel prod run is one of three things, and you only know which
-by re-running that exact spec ALONE and curling its backing API:
-
-- **Green in isolation → load-flake.** Only fails under peak parallel contention (chunk-fetch blips, edge pressure). Mitigate with `retries`, serial mode on heavy specs, or lower concurrency — do NOT touch the spec's assertions.
-- **Red in isolation, API/page correct → STALE TEST.** The component was refactored and the selector no longer matches (table→`<li>`; `getByRole('complementary')` can't see an `aria-hidden` rail; the slash lives in `title`, not body text). Fix the selector to the current markup.
-- **Red in isolation, API/page broken → REAL BUG.** Curl the backing endpoint: a 500/404/empty payload is a production defect (schema drift, misrouted handler) — fix the code/migration, not the test.
-
-Never declare a batch "all flaky" from spot-checking a few. Reference incident (njsk.org pass-228→230): a combined admin run showed 9 failures; pass-228 verified 3 spec-types, found them flaky, and wrongly extrapolated "no real admin bugs." Isolating the rest exposed a real prod 500 — `mcp_catalog` missing `created_at`/`updated_at` → seed INSERT `D1_ERROR` → empty MCP grid — plus two stale selectors.
+Earlier combined admin tests exposed both stale selectors and a missing D1 column. Investigate each distinct failure before classifying a batch.

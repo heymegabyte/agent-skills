@@ -1,0 +1,56 @@
+{
+  "server": "github-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-single-record",
+      "tool": "repos/get",
+      "input": {
+        "owner": "example",
+        "repo": "demo"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "id": 42,
+          "full_name": "example/demo",
+          "private": false
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "id": 42,
+        "full_name": "example/demo",
+        "private": false
+      }
+    },
+    {
+      "id": "read-collection-or-branch",
+      "tool": "repos/get-branch",
+      "input": {
+        "owner": "example",
+        "repo": "demo",
+        "branch": "fix/a+b"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo/branches/fix%2Fa%2Bb"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "name": "fix/a+b",
+          "protected": false
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "name": "fix/a+b",
+        "protected": false
+      }
+    }
+  ]
+}

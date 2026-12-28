@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "polish"
+triggers: ["orphaned code", "orphan pages", "unwired feature", "unreachable component"]
+---
+
 # Interconnectedness — No Orphan Code, Everything Reachable
 
 Every major branch of code must be **represented + reachable in the UI**; every artifact strives to

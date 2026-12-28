@@ -20,238 +20,112 @@ paths:
   - "**/*.sql"
 ---
 
-# CF Hyperdrive
+# Cloudflare Hyperdrive
 
-Accelerates external Postgres/MySQL from Workers by pooling connections at the CF edge and caching hot queries globally. Eliminates the cold-connection latency spike (typically 100-500ms) that makes Workers + external DBs feel slow.
+## Choose the database path
 
-Source: `developers.cloudflare.com/hyperdrive`. See `[[cloudflare-lock-in-is-leverage]]`.
+- Start with [D1](drizzle-orm-and-migrations.md) when SQLite fits the query model and storage plan. Hyperdrive connects Workers to a supported external PostgreSQL or MySQL database. It does not migrate tables or create replicas.
+- Choose Hyperdrive for an existing database or required engine features. Measure representative queries against a direct connection and separate connection setup, origin execution and cache hits.
+- Compare [pricing](https://developers.cloudflare.com/hyperdrive/platform/pricing/) and [limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) on the actual plan. Include origin compute, connection capacity, storage and transfer. Do not promise fixed latency savings.
 
-## When to use Hyperdrive vs D1
+## Verify the origin
 
-| Factor | Use D1 | Use Hyperdrive + external DB |
-|---|---|---|
-| New greenfield project | ✓ | — |
-| Data already in Postgres/MySQL | — | ✓ |
-| Need Postgres extensions (PostGIS, pgvector, TimescaleDB) | — | ✓ |
-| Large dataset (>10 GB) | — | ✓ (D1 limit is 10 GB) |
-| Complex joins, stored procedures | — | ✓ |
-| Global read replicas (Neon, PlanetScale, CockroachDB) | — | ✓ |
-| Zero ops, fully managed | ✓ | — |
-| Cost: pay per query | D1 is cheaper | Hyperdrive itself $0 on Workers Paid (free plan: 100K queries/day); the real cost is the origin DB |
+- For PostgreSQL, confirm the exact [provider and driver](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/), version, extensions and network requirements. Check Neon, Supabase and other hosted providers against their individual connection guides.
+- Prefer the provider's direct endpoint where supported. Supabase recommends a direct connection for Hyperdrive. Validate the actual host and network reachability before assuming a pooled endpoint is compatible.
+- For MySQL, use a supported [MySQL driver](https://developers.cloudflare.com/hyperdrive/examples/connect-to-mysql/) and its documented binding fields. The following examples target PostgreSQL only.
 
-**Brian's default**: D1 for new projects. Hyperdrive for hybrid migrations and projects requiring Neon (branching, point-in-time recovery) or Postgres-specific features.
+## Configure and bind
 
-## Quick start
-
-```bash
-# 1. Create Hyperdrive config (one per DB)
-npx wrangler hyperdrive create my-db \
-  --connection-string="postgres://user:password@db.example.com:5432/mydb"
-
-# 2. Output includes the config ID — copy it
-# Output: Created Hyperdrive config my-db with ID: abc123...
-
-# 3. With caching disabled (for write-heavy or real-time data):
-npx wrangler hyperdrive create my-db-nocache \
-  --connection-string="postgres://..." \
-  --caching-disabled
-
-# 4. Custom cache TTL (default is 60s):
-npx wrangler hyperdrive create my-db-long \
-  --connection-string="postgres://..." \
-  --max-age=300
-```
-
-## wrangler.toml binding
+1. Confirm the approved account, origin and region. In the Cloudflare dashboard create a Hyperdrive configuration for the primary with result caching disabled. Verify the target and copy its configuration ID.
+2. If a workload permits stale data, configure a separate catalog binding with agreed cache settings. Record the permitted age and any stale-while-revalidate window. A binding name does not configure caching.
+3. Merge the fragment below into the Worker configuration. Substitute the actual ID. Set the project compatibility date, verify Node compatibility and regenerate binding types with the project's Wrangler version.
 
 ```toml
-[[hyperdrive]]
-binding = "HYPERDRIVE"
-id = "abc123yourhyperdriveConfigId"
+compatibility_flags = ["nodejs_compat"]
 
-# Local dev: point at local Postgres (bypasses Hyperdrive tunnel)
-localConnectionString = "postgres://user:password@localhost:5432/mydb_dev"
-```
-
-Multiple Hyperdrive configs (read replica + primary):
-
-```toml
 [[hyperdrive]]
 binding = "DB_PRIMARY"
-id = "abc123primaryConfigId"
+id = "<primary-configuration-id>"
 
 [[hyperdrive]]
-binding = "DB_REPLICA"
-id = "def456replicaConfigId"
+binding = "DB_CATALOG"
+id = "<optional-catalog-configuration-id>"
 ```
 
-## Worker code — postgres.js (recommended)
+- Remove the entire `DB_CATALOG` block when unused. Repeat non-inherited bindings in each relevant environment. Confirm each deployed binding targets the intended endpoint.
+- For local development use `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_PRIMARY` and the corresponding catalog variable with disposable databases. Keep values outside the repository.
+- A direct local connection bypasses Hyperdrive. It cannot verify pool behavior, result caching or edge latency. Remote development can reach the configured database, so verify the target first.
 
-```ts
-import postgres from 'postgres';
+## Select by freshness
 
-export interface Env {
-  HYPERDRIVE: Hyperdrive;
+- Route writes, permissions, balances and read-after-write operations to the uncached primary. Decide from the operation's consistency requirement, even for GET.
+- Use an optional cached binding only for explicitly approved stale-tolerant reads, such as a public catalog. Review the [cache behavior](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/) and confirm freshness after changes.
+- A Neon read replica can lag the primary. With a cache in front of a replica, measure both sources of delay. When freshness is uncertain, use the primary.
+
+## PostgreSQL client lifecycle
+
+This JavaScript helper takes the `Client` constructor from `pg`. Call it inside the request after validating the authorized tenant context. The server chooses cache eligibility. Return only the fields required by the view.
+
+```js
+export function chooseBinding(env, allowStale = false) {
+  return allowStale === true && env.DB_CATALOG ? env.DB_CATALOG : env.DB_PRIMARY;
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    // Create a new client per request — Hyperdrive pools the actual TCP connection
-    // so this is cheap: no new handshake, no TLS negotiation
-    const sql = postgres(env.HYPERDRIVE.connectionString, {
-      max: 5,           // max connections from this Worker instance
-      fetch_types: false, // required for Workers compatibility
-    });
-
-    try {
-      const users = await sql`
-        SELECT id, email, created_at
-        FROM users
-        WHERE active = true
-        ORDER BY created_at DESC
-        LIMIT 50
-      `;
-      return Response.json(users);
-    } finally {
-      await sql.end(); // return connection to pool — do NOT skip
-    }
-  },
-};
-```
-
-## Worker code — pg (node-postgres)
-
-```ts
-import { Client } from 'pg';
-
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const client = new Client({ connectionString: env.HYPERDRIVE.connectionString });
+export async function listProducts(Client, env, tenantId, allowStale = false) {
+  const binding = chooseBinding(env, allowStale);
+  const client = new Client({ connectionString: binding.connectionString });
+  try {
     await client.connect();
-
-    try {
-      const { rows } = await client.query(
-        'SELECT id, name FROM products WHERE tenant_id = $1',
-        ['tenant-abc']
-      );
-      return Response.json(rows);
-    } finally {
-      await client.end();
-    }
-  },
-};
-```
-
-## Prepared statement caching
-
-Hyperdrive caches prepared statements at the pooler layer — your Worker sends a parameterized query once, and Hyperdrive reuses the cached execution plan on subsequent calls. This is automatic and opt-in per-query.
-
-```ts
-// Hyperdrive caches the query plan for this parameterized form
-// The first call parses + plans; subsequent calls skip planning overhead
-const result = await sql`
-  SELECT * FROM orders
-  WHERE tenant_id = ${tenantId}
-    AND status = ${status}
-  ORDER BY created_at DESC
-  LIMIT ${limit}
-`;
-
-// Hyperdrive does NOT cache non-parameterized queries with interpolated values
-// BAD — no plan reuse, potential SQL injection:
-const bad = await sql.unsafe(`SELECT * FROM orders WHERE tenant_id = '${tenantId}'`);
-```
-
-## Query result caching
-
-Hyperdrive caches SELECT query results globally at the CF edge. Cache key = normalized SQL + parameters.
-
-```ts
-// This result is cached for up to max-age seconds (default 60s)
-const cachedResult = await sql`SELECT * FROM products WHERE active = true`;
-
-// Cache is bypassed automatically for:
-// - Transactions (BEGIN/COMMIT)
-// - Mutations (INSERT/UPDATE/DELETE)
-// - Queries with session-level state (SET, pg_advisory_lock, etc.)
-
-// Force cache bypass for real-time data (use --caching-disabled config instead)
-// Or use a separate Hyperdrive config without caching for that binding
-```
-
-## Multi-region pattern with Neon
-
-```toml
-# wrangler.toml
-[[hyperdrive]]
-binding = "NEON_PRIMARY"
-id = "primary-config-id"
-
-[[hyperdrive]]
-binding = "NEON_REPLICA"
-id = "replica-config-id"   # Neon read replica in same region as CF PoP
-```
-
-```ts
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const method = request.method;
-
-    // Route reads to replica (lower latency, cached), writes to primary
-    const connString = method === 'GET'
-      ? env.NEON_REPLICA.connectionString
-      : env.NEON_PRIMARY.connectionString;
-
-    const sql = postgres(connString, { max: 3, fetch_types: false });
-    // ... query
-    await sql.end();
-  },
-};
-```
-
-## Drizzle ORM integration
-
-```ts
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema';
-
-export function getDb(env: Env) {
-  const client = postgres(env.HYPERDRIVE.connectionString, {
-    max: 5,
-    fetch_types: false,
-  });
-  return drizzle(client, { schema });
+    const { rows } = await client.query(
+      'SELECT id, name FROM products WHERE tenant_id = $1 ORDER BY id LIMIT 50',
+      [tenantId],
+    );
+    return rows;
+  } finally {
+    await client.end();
+  }
 }
-
-// Usage in handler:
-const db = getDb(env);
-const users = await db.select().from(schema.users).where(eq(schema.users.active, true));
 ```
 
-## Supported databases
+- Keep the client scoped to one request. Hyperdrive owns the origin pool. Use one connected client for every statement in an explicit transaction. Roll back on failure before closing the client.
+- For [Drizzle](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/), create the `drizzle-orm/node-postgres` client inside the same scope. Pass the connected client and the PostgreSQL relation metadata. Await all queries before cleanup.
 
-| Database | Connection string prefix | Notes |
-|---|---|---|
-| PostgreSQL (self-hosted) | `postgres://` | v12+ |
-| Neon | `postgres://` | Serverless driver or standard; use standard for Hyperdrive |
-| Supabase | `postgres://` | Use pooler connection string (port 6543) |
-| CockroachDB | `postgres://` | Use `sslmode=require` |
-| TimescaleDB | `postgres://` | Postgres-compatible |
-| MySQL | `mysql://` | v8.0+ |
-| PlanetScale | `mysql://` | MySQL-compatible |
+## Postgres.js alternative
 
-## Gotchas
+For a project using `postgres`, pair it with `drizzle-orm/postgres-js`. The sample limits a serial request to one connection. Tune concurrency against Worker and origin limits.
 
-- **Create client per request, not per Worker** — Hyperdrive manages the underlying pool; creating a new `postgres()` client per request is intentional and cheap (no new TCP/TLS per call)
-- **`fetch_types: false` required** — postgres.js's type fetching queries the `pg_type` catalog on connection; this breaks Workers' restricted runtime. Always set this flag
-- **Transactions bypass caching** — any query inside `BEGIN/COMMIT` is never cached; route transaction-heavy workloads to the primary only
-- **`await sql.end()` in finally** — skipping this leaks the connection back to Hyperdrive's pool in an unknown state; always end in a `finally` block
-- **Local dev uses `localConnectionString`** — `wrangler dev` bypasses Hyperdrive entirely and connects directly to your local Postgres; CI should use a separate local DB
-- **Max 25 Hyperdrive configs** per account on free tier
+```ts
+import postgres from 'postgres';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { relations } from './pg-schema';
 
-## Cross-links
+export async function recentProducts(binding: Hyperdrive) {
+  const client = postgres(binding.connectionString, { max: 1 });
+  try {
+    const db = drizzle({ client, relations });
+    return await db.query.products.findMany({
+      columns: { id: true, name: true },
+      where: { published: true },
+      orderBy: { id: 'desc' },
+      limit: 10,
+    });
+  } finally {
+    await client.end();
+  }
+}
+```
 
-- `[[cloudflare-lock-in-is-leverage]]` — when NOT to migrate off Postgres
-- `[[cf-agents-do-pattern]]` — agents use D1 (via sql`` tag) for agent-local state; Hyperdrive for shared relational data
-- `[[drizzle-orm-and-migrations]]` — Drizzle works identically with Hyperdrive as with D1
+- The example assumes a public products table with `id`, `name` and `published`. For tenant-specific data require an authorized tenant predicate as well. Keep the application response schema explicit.
+- Set `fetch_types: false` only after verifying the types required by the application. This can save a type lookup when custom or array decoding is unnecessary. Test round trips for the actual columns.
+
+## Pooling and prepared statements
+
+- [Transaction pooling](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/) allows different transactions to use different origin connections. Avoid depending on session state across transactions. Keep transactions short.
+- Bind values using the driver API. Verify named statement support for the chosen driver and query generator. Plan reuse and result caching are separate decisions. Parameterization alone cannot promise either.
+- For migrations and maintenance requiring a persistent database session, follow the provider's direct connection guidance and the [migration workflow](drizzle-orm-and-migrations.md).
+
+## Verify the result
+
+- Exercise primary-only reads, stale-tolerant reads, unavailable catalog configuration, failed connection and failed query. Confirm cleanup and check that primary reads observe committed changes.
+- On an authorized deployment record workload, release, configuration IDs, region, connection counts, error rate, p50 and p95 latency, cache hit rate and observed staleness. Compare equivalent loads against the baseline.
+- Review [metrics](https://developers.cloudflare.com/hyperdrive/observability/metrics/) and [troubleshooting](https://developers.cloudflare.com/hyperdrive/observability/troubleshooting/). If caching violates the freshness budget, switch affected reads to the verified uncached primary and retest.

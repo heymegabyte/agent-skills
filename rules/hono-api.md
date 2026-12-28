@@ -14,118 +14,86 @@ paths:
 
 # Hono API Rules
 
-Define Hono-on-Workers API patterns including RPC mode, WorkerEntrypoint bindings, Zod middleware, and structured error responses for every endpoint.
+Build typed Hono routes on Workers with runtime validation, explicit bindings and consistent responses.
 
 ## Core patterns
 
-- Inline handlers for type inference (not separate controller files)
-- RPC mode: `export type AppType = typeof app;` client uses `hc<AppType>`
-- For internal Worker-to-Worker calls use **`WorkerEntrypoint` RPC** (promise pipelining, 32 MiB payload limit, JSRPC compat date `2024-04-03`) — not service-binding `fetch()` over HTTP
-- Middleware order: global logger → route-group CORS → route-specific auth
-- `@hono/zod-validator` on ALL request bodies
-- `@hono/zod-openapi` for OpenAPI schema
-- Centralized error handler: `app.onError()` + `app.notFound()`
-- Split large apps: `app.route('/path', subApp)`
+- Chain inline handlers and export `typeof routes` from the completed chain for `hc<AppType>`. Return explicit status codes for typed responses.
+- Register middleware before the routes it protects. Use a safe request ID, scoped CORS, size limits, authentication and resource authorization.
+- Use `app.route()` for subapps and `app.onError()` plus `app.notFound()` for centralized handling.
 
 ## Conventions
 
-- Error envelope: `{error:string, code?:string, details?:unknown}`
-- Rate limit public endpoints: KV-based per-IP counters
-- Turnstile verification on all form submissions
-- Health endpoint: `GET /health` returns `{status, version, timestamp}`
-- Drizzle ORM v1 with **RQBv2** (`with` for nested relations, JIT-compiled row mapper, single SQL query always — `._query` removed for Postgres) for all database access
-- Webhooks: verify signature → deduplicate → route → handle
+- Validate params, query, headers and supported content types. Use `@hono/zod-validator` for ordinary JSON bodies and consume validated data.
+- For [signed webhooks](webhook-receiver-architecture.md), preserve the original body for provider authentication before schema validation.
+- Apply [problem details](validation-error-handling-supervisor.md) consistently, including middleware failures. Keep provider-specific responses compatible.
+
+- Verify Turnstile tokens on protected forms server-side. Check success, expected hostname and action. Reject missing, expired and reused tokens.
+
+- Use the rate-limiting binding for abuse control. For strict shared quotas use coordinated state. Never count concurrent writes with a KV read-modify-write.
+- Expose the project health route with safe release identity and readiness. Avoid leaking bindings and account details.
 
 ## Factory + chaining
 
-- `createFactory()` for reusable middleware chains with shared context
-- Method chaining: `app.use(cors()).get('/api/items', handler).post('/api/items', handler)`
-- Pin Hono **v4.13.5+** (Sep 2026, ~14KB; 4.13.0 adds HTTP QUERY method + perf, 4.13.5 fixes CVE-2026-39408 toSSG path escape). For cold-start-sensitive Workers use the **`hono/tiny` preset** (SmartRouter, ~6KB) — trades slightly slower routing for smaller bundle.
+Use `createFactory()` for reusable middleware with shared context types. Check the installed Hono version before selecting presets.
+Test the composed app through its public paths, including invalid input, denied access and error contracts.
 
 ## D1 patterns
 
-- Batch API (`db.batch([stmt1, stmt2])`) not `BEGIN/COMMIT` (D1 has no transactions)
-- **Read-only queries auto-retry** (2025-09-11 — remove custom retry wrappers around `SELECT`/`EXPLAIN`)
-- **Read replication GA via Sessions API**: `db.withSession(bookmark)` gives sequentially-consistent reads across replicas at no extra cost
-- Time Travel 30-day PIT recovery
-- **1 TB storage limit per account** (not per-DB), 10 GB per database
-- D1 → R2 backup for long-term
-- **Jurisdiction pinning** (2025-11-05): set EU/FedRAMP jurisdiction at create time for compliance
+- Bind parameters to prepared statements. Use D1 batch execution for transactional groups of dependent SQL writes.
+- Keep remote side effects outside database transactions. Verify the configured Drizzle dialect and generated SQL against the actual schema.
+
+- Use D1 Sessions and bookmarks for sequential consistency with replicas. Use a primary-first session when the first read requires fresh state.
+
+- Verify plan limits, data location and Time Travel retention. Exercise recovery on isolated data before relying on a restore procedure.
 
 ## Workers patterns
 
-- CPU limit 10ms/request (free) / 30s default (paid, configurable to 5 min); awaits don't accrue CPU (CPU ≠ wall)
-- Wall time 30s (paid)
-- Use `ctx.waitUntil()` for async post-response work
-- `ctx.passThroughOnException()` for graceful degradation
-- Bindings typed via `wrangler types` (preferred over hand-maintained `Env` interface)
-- **`wrangler.jsonc`** is the new default (not `.toml`)
-- **`secrets.required`** config property declares required secrets — validated at `wrangler dev`/`deploy`
-- **Remote bindings** via `remote: true` per binding routes operations through Miniflare to real prod resources during dev
-- **Dynamic Workers** (Developer Week 2026): stateful + auto-horizontal-scaling + long tasks ≤30 min in one primitive — for session management, real-time collab, multi-step workflows without hand-rolling DO/KV state
+- Budget CPU, memory, body size, subrequests and elapsed time separately by plan and trigger. Enforce application deadlines.
+
+- Reserve `ctx.waitUntil()` for best-effort work. Persist required work before responding. Never fail open around authentication.
+
+- Prefer `WorkerEntrypoint` RPC for typed internal methods. Use service binding fetch when the boundary intentionally exposes HTTP semantics.
+
+- Generate binding types with `wrangler types`. Verify required secrets separately. Remote bindings may affect real resources even during local testing.
 
 ## Durable Objects
 
-- SQLite-backed DOs GA (2025-04-07), 10 GB per DO, available on Free plan
-- Paid storage billing began 2026-01-07
-- New DOs default to `new_sqlite_classes` not `new_classes`
-- Direct stub: `env.MY_DO.getByName(name)` (replaces `idFromName` → `get` two-step)
-- **WebSocket message size 1 MiB → 32 MiB** (2026); DOs now placeable in **Oceania** (lower latency for AU/NZ eyeballs)
-- **DO Facets** (Agents Week 2026): one DO spawns child facets each with isolated SQLite — for per-tenant / AI-generated-app state in a sandbox
-- Inspect/edit SQLite-DO data via **Data Studio** in the dashboard
+Use a stable authorized object identity for each coordination domain. Bind the namespace and declare migrations for new SQLite-backed classes.
+Check storage and connection limits per plan. Test concurrent updates and restart recovery.
 
 ## R2 patterns
 
-- Lifecycle Standard → Infrequent Access after 30 days for backups/exports/old uploads
-- R2 event notifications → Queues at 5,000 msg/sec for thumbnailing/AV-scan/index instead of polling
+Apply lifecycle transitions and expiration by data class. Respect retention and deletion obligations.
+
+Use object notifications for asynchronous processing with idempotent consumers and a recovery path.
 
 ## Vectorize
 
-- 5M dimensions/index
-- topK up to 100 (50 with values/metadata)
-- 10 metadata indexes/index
-- 10 KiB metadata/vector
+Match embedding dimensions and distance metric to the index. Verify metadata filters, namespace isolation and query limits against the deployed version.
 
 ## Hyperdrive
 
-- MySQL + Postgres, free on Workers Free
-- Connection pooling + query caching included
-- Front any external Postgres/MySQL with Hyperdrive, not direct connection
+Use compatible database drivers and bound queries. Check cache settings and avoid stale reads for permissions, balances and immediate write confirmation.
 
 ## AI Gateway
 
-- `env.AI.run()` auto-routes through AI Gateway for logging, caching, rate-limit, fallback
-- Wire as the 4th observability pillar (Sentry + PostHog + GA4 + AI Gateway)
+Configure a gateway explicitly for supported product traffic. Verify routing and data retention. Keep internal development CLIs outside the product gateway.
 
-## Workflows v2 (2026-05)
+## Workflows
 
-- 50K concurrent instances
-- 300 creates/sec
-- 2M queued/workflow
-- Deterministic step-based execution (`step.do`, `step.sleep`, `step.waitForEvent`)
-- Default for any agentic or long-running task
+Use durable steps for long-running orchestration. Persist serializable results, assign stable step names and protect external writes against retries.
 
 ## Containers
 
-- `await env.MY_CONTAINER.fetch()` from a Worker spins a Docker container on demand
-- Escape hatch for non-JS runtimes (Playwright headful, ffmpeg, Python ML)
+For native workloads configure a container class, image, binding and instance routing. Verify startup, readiness, resource limits and shutdown.
 
-## Clerk M2M JWT (2026-02-24)
+## Clerk M2M JWT
 
-- Free, networkless verification for service-to-service identity
-- Use instead of static API keys between Workers
-- `CLERK_JWT_KEY` PEM verification for zero-RTT session checks at the edge
+For existing Clerk machine identities use the documented verifier for the configured token type. Restrict intended recipients and granted scopes.
+Do not substitute a user session validation path for machine authorization.
 
 ## OpenAPI generation
 
-- **`hono-openapi`** is the OpenAPI serving layer: `describeRoute(meta)` per-route + `openAPISpecs(app, {openapi:'3.1.0',...})` to emit the spec document.
-- **`@asteasolutions/zod-to-openapi`** derives the spec from Zod schemas: `extendZodWithOpenApi(z)` once at startup + `OpenApiGeneratorV31` to build the registry — never hand-maintain OpenAPI YAML/JSON.
-- Use `@hono/zod-validator` (or `hono-openapi`'s own resolver) for per-route input validation; Zod remains the SSOT per `[[zod-everywhere]]`.
-- `@hono/zod-openapi` is **superseded** for new OpenAPI work — use `hono-openapi` + `zod-to-openapi` instead.
-
-## CF 2026 primitives (Agents/Dev Week — reach for these before rolling your own)
-
-- **Flagship** — native CF feature-flag service (KV + DO, sub-ms eval). Evaluate before the custom D1 flag tables in `feature-flags.md` for new builds.
-- **Cloudflare Agent Memory** — managed persistent agent memory (recall/forget over time); use for AI-native agents instead of hand-rolled state.
-- **Outbound Workers for Sandboxes** — programmable zero-trust egress proxy; inject credentials + enforce policy without exposing tokens to untrusted/AI-generated code (pairs with `ai-agent-security.md`).
-- **Artifacts** — git-compatible versioned storage for agent code/data outputs.
+Derive the API description from runtime schemas. For `hono-openapi`, use its installed route metadata, validator and specification handler.
+Keep a single generator per API. Test the generated document against actual statuses, response media types and error schemas.

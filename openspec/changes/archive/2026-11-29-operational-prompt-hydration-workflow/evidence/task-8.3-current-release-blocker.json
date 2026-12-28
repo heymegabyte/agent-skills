@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "taskId": "8.3",
+  "status": "published",
+  "package": "@theme.tools/sdk",
+  "sourceVersion": "1.0.4",
+  "sourceRevision": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
+  "publicationStatus": "published",
+  "rehearsal": {
+    "workflow": "release-publish-oidc.yml",
+    "dryRun": true,
+    "runId": 46166095627,
+    "attempt": 2,
+    "jobId": 141173370632,
+    "conclusion": "failure",
+    "stepsStarted": 0
+  },
+  "reason": "The SDK archive is verified through npm-group and the controlled agent-skills consumer passed runtime verification.",
+  "nextAction": "No release-to-consumer action remains for the controlled SDK consumer.",
+  "archiveDigest": "sha256:10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a",
+  "hostedReadBack": {
+    "archiveCount": 44,
+    "receiptSha256": "97507a3d120643d7a45ea5753a822962af56dcfd9c165e2a1c4fd5ee58006e0c"
+  },
+  "consumer": {
+    "status": "adopted",
+    "resolvedVersion": "1.0.4",
+    "lockfilePath": "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+    "verificationReceiptIds": ["VERIFY:NEXUS-SDK-CONSUMER:1.0.4"],
+    "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2"
+  },
+  "observedAt": "2026-11-29T05:56:49.000Z",
+  "consumerLockSha256": "1665bd808ebe4c5502c1634ea99e6529df0b3b5cf7de344bf58179f1041dee4a"
+}

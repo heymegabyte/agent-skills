@@ -1,11 +1,12 @@
 ---
-description: Run the Agent Diversity Review gate and emit the result table
-argument-hint: [run id or scope, optional]
+description: "Review specialist assignments and independence using actual run evidence."
+argument-hint: "[run id or scope, optional]"
+disable-model-invocation: true
 ---
 
 Run the Agent Diversity Review gate per [[agent-selection]].
 
-**Purpose** — guarantee the run used the RIGHT mix of specialists, not a monoculture of generic workers.
+**Purpose** — check whether the assigned roles matched the work and required independence.
 
 **When to use** — at the end of every multi-agent run; mandatory inside [[final-review]].
 
@@ -22,8 +23,6 @@ Emit this exact table:
 | Was independent work parallelized? | | |
 | Did review/approval get its own agent? | | |
 
-**Outputs** — the filled table. For any row whose Action suggests a reusable improvement (new specialist, routing rule, brief template), apply it to the owning global file IMMEDIATELY and cross-link `[[agent-selection]]`.
+Use observed assignments, actual outputs and reviewer records. Fill every cell. Distinguish unavailable evidence from a failed check. A generic role is acceptable when qualified and explicitly permitted.
 
-**Verification** — table has no blank cells; any global edit shows in `git -C ~/.agentskills status` + committed.
-
-**Can update ~/.agentskills or ~/.claude?** YES — the diversity gate updates global config in-turn when an improvement is identified.
+Return findings to the change owner. Preserve one implementation owner and independent review where required. Route repeatable improvements through [the lesson command](update-agentskills.md) only within authorization. A review does not grant permission to change configuration.

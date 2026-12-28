@@ -1,0 +1,4458 @@
+{
+  "meta": {
+    "generated_at": "2026-12-20T09:18:49Z",
+    "source": "gh api --paginate orgs/<org>/repos (select archived==false and fork==false)",
+    "orgs": ["heymegabyte", "provision-pc", "ansible-lightspeed", "projectsites-dev"],
+    "note": "Resumable scope denominator for adopt-engineering-standards-kit. Enumerated (not sampled) active first-party repos = the mandate-(1) 'accounted for' checklist + the §5 json-render parity (2.4/2.5) work-list. isDomainNamed flags the ~deployable-site subset; localClone = present under ~/emdash/repositories. Excludes 1 archived (claimyour.site) + 7 forks.",
+    "adoptionScan": {
+      "generated_at": "2026-12-20T09:21:55Z",
+      "method": "read-only: package.json @theme[.-]tools/* deps + rg json-render markers + config-file stack detection over local clones; uncloned repos adoption=null (unknown)",
+      "scanned": 73,
+      "consumesThemeTools": 52,
+      "usesJsonRender": 56,
+      "angularPresent": 1,
+      "stackCounts": {
+        "vite": 28,
+        "workers": 38,
+        "next": 2,
+        "angular": 1
+      }
+    },
+    "versionScan": {
+      "generated_at": "2026-12-20T09:24:47Z",
+      "method": "read-only: consumed @theme[.-]tools/* version RANGES from each consuming repo's package.json(s); drift = a package pinned to >1 distinct range across consumers (vs theme-tools-first-storage: consumers track LATEST).",
+      "reposWithVersions": 52,
+      "packagesTracked": 57,
+      "packagesWithDrift": 45,
+      "driftedPackages": [
+        "@theme-tools/shared-utils",
+        "@theme-tools/testing",
+        "@theme-tools/themes",
+        "@theme-tools/ui",
+        "@theme.tools/agent-ui",
+        "@theme.tools/ai-gateway",
+        "@theme.tools/auth",
+        "@theme.tools/billing",
+        "@theme.tools/blog",
+        "@theme.tools/catalog",
+        "@theme.tools/code-studio",
+        "@theme.tools/collab",
+        "@theme.tools/crawl-research",
+        "@theme.tools/crm",
+        "@theme.tools/dataplane",
+        "@theme.tools/flags",
+        "@theme.tools/forms",
+        "@theme.tools/i18n-a11y",
+        "@theme.tools/inbox",
+        "@theme.tools/integrations",
+        "@theme.tools/kb",
+        "@theme.tools/keys",
+        "@theme.tools/links",
+        "@theme.tools/mail-adapters",
+        "@theme.tools/mail-auth",
+        "@theme.tools/mail-cf",
+        "@theme.tools/mail-core",
+        "@theme.tools/mail-deliverability",
+        "@theme.tools/mail-templates",
+        "@theme.tools/mail-transport",
+        "@theme.tools/mail-ui",
+        "@theme.tools/mcp-worker",
+        "@theme.tools/media-video",
+        "@theme.tools/notifications",
+        "@theme.tools/permissions",
+        "@theme.tools/scheduling",
+        "@theme.tools/seo-geo",
+        "@theme.tools/signing",
+        "@theme.tools/site-delivery",
+        "@theme.tools/social",
+        "@theme.tools/status",
+        "@theme.tools/telemetry",
+        "@theme.tools/uploads",
+        "@theme.tools/webhooks",
+        "@theme.tools/workflows"
+      ]
+    },
+    "versionDrift": {
+      "@theme-tools/ui": {
+        "consumers": 41,
+        "distinctRanges": 16,
+        "distribution": {
+          "1.0.86": 2,
+          "file:vendor/theme-tools-ui-1.0.74.tgz": 13,
+          "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz": 10,
+          "file:vendor/theme-tools-ui-1.0.96.tgz": 1,
+          "file:../../vendor/theme-tools-ui-1.0.76.tgz": 1,
+          "file:../../vendor/theme-tools/theme-tools-ui-1.0.77.tgz": 1,
+          "file:../../vendor/theme-tools/theme-tools-ui-1.0.74.tgz": 3,
+          "file:./vendor/theme-tools/theme-tools-ui-1.0.76.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-ui-1.0.77.tgz": 1,
+          "^1.0.86": 1,
+          "file:vendor/theme-tools/theme-tools-ui-1.0.85.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-ui-1.0.80.tgz": 2,
+          "file:vendor/theme-tools/theme-tools-ui-1.0.78.tgz": 1,
+          "file:../../vendor/theme-tools-ui-1.0.74.tgz": 1,
+          "file:vendor/theme-tools-ui-1.0.82.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme-tools/shared-utils": {
+        "consumers": 45,
+        "distinctRanges": 12,
+        "distribution": {
+          "file:vendor/theme-tools-shared-utils-1.0.18.tgz": 14,
+          "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz": 19,
+          "1.0.24": 1,
+          "file:vendor/theme-tools-shared-utils-1.0.24.tgz": 1,
+          "file:../../vendor/theme-tools-shared-utils-1.0.18.tgz": 2,
+          "file:vendor/theme-tools/theme-tools-shared-utils-1.0.20.tgz": 3,
+          "file:../../vendor/theme-tools/theme-tools-shared-utils-1.0.24.tgz": 1,
+          "file:../../vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz": 2,
+          "file:vendor/theme-tools/theme-tools-shared-utils-1.0.22.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-shared-utils-1.0.24.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-shared-utils-1.0.22.25ab06d2.tgz": 2,
+          "workspace:*": 1
+        }
+      },
+      "@theme-tools/themes": {
+        "consumers": 29,
+        "distinctRanges": 8,
+        "distribution": {
+          "file:vendor/theme-tools-themes-1.0.8.tgz": 14,
+          "file:vendor/theme-tools-themes-1.0.10.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz": 9,
+          "file:../../vendor/theme-tools-themes-1.0.8.tgz": 1,
+          "file:./vendor/theme-tools/theme-tools-themes-1.0.8.tgz": 1,
+          "^1.0.10": 1,
+          "file:vendor/theme-tools/theme-tools-themes-1.0.10.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme-tools/testing": {
+        "consumers": 13,
+        "distinctRanges": 6,
+        "distribution": {
+          "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz": 8,
+          "file:vendor/theme-tools/theme-tools-testing-1.0.4.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-testing-1.0.2.5fbd37ea.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-testing-1.0.2.b1f0d3c4.tgz": 1,
+          "file:vendor/theme-tools-testing-1.0.1-contracts.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/data-grid": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "file:../theme.tools/packages/data-grid": 1
+        }
+      },
+      "@theme.tools/mcp-worker": {
+        "consumers": 14,
+        "distinctRanges": 5,
+        "distribution": {
+          "file:../theme.tools/packages/mcp-worker": 1,
+          "file:vendor/theme-tools-mcp-worker-0.2.0.tgz": 1,
+          "file:vendor/theme.tools-mcp-worker-0.2.0.tgz": 4,
+          "file:./vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz": 7
+        }
+      },
+      "@theme.tools/outreach-compose": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "file:../theme.tools/packages/outreach-compose": 1
+        }
+      },
+      "@theme.tools/webgl-background": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "file:../theme.tools/packages/webgl-background": 1
+        }
+      },
+      "@theme.tools/blog": {
+        "consumers": 7,
+        "distinctRanges": 7,
+        "distribution": {
+          "file:vendor/theme.tools-blog-1.0.14.tgz": 1,
+          "file:../../vendor/theme-tools/theme.tools-blog-1.0.0.2770a3a9.tgz": 1,
+          "file:../../vendor/theme-tools/theme.tools-blog-1.0.14.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-blog-1.0.17.tgz": 1,
+          "file:../theme.tools/packages/blog": 1,
+          "file:vendor/theme-tools/theme.tools-blog-1.0.18.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/telemetry": {
+        "consumers": 12,
+        "distinctRanges": 10,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.5.tgz": 3,
+          "file:../../vendor/theme-tools/theme.tools-telemetry-1.1.11.tgz": 1,
+          "file:./vendor/theme-tools/theme.tools-telemetry-1.0.0.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.6.tgz": 1,
+          "file:../theme.tools/packages/telemetry": 1,
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.10.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.4.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.9.ba7ebd73.tgz": 1,
+          "workspace:*": 1,
+          "file:vendor/theme-tools/theme.tools-telemetry-1.1.7.tgz": 1
+        }
+      },
+      "@theme.tools/billing": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../../vendor/theme-tools/theme.tools-billing-1.0.1.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-billing-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/scheduling": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../../vendor/theme-tools/theme.tools-scheduling-1.0.1.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-scheduling-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/seo-geo": {
+        "consumers": 8,
+        "distinctRanges": 6,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz": 2,
+          "file:../../vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz": 2,
+          "file:./vendor/theme-tools/theme.tools-seo-geo-1.0.1.tgz": 1,
+          "file:../theme.tools/packages/seo-geo": 1,
+          "file:vendor/theme-tools/theme.tools-seo-geo-1.0.4.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/status": {
+        "consumers": 7,
+        "distinctRanges": 6,
+        "distribution": {
+          "file:../../vendor/theme-tools/theme.tools-status-1.0.3.tgz": 1,
+          "file:../../vendor/theme-tools/theme.tools-status-1.0.2.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-status-1.0.3.tgz": 2,
+          "file:vendor/theme-tools/theme.tools-status-1.0.4.tgz": 1,
+          "file:../../vendor/theme.tools-status-1.0.3.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/auth": {
+        "consumers": 8,
+        "distinctRanges": 7,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-auth-1.0.2.tgz": 1,
+          "file:./vendor/theme-tools/theme.tools-auth-1.0.0.tgz": 1,
+          "file:../theme.tools/packages/auth": 1,
+          "file:vendor/theme-tools/theme.tools-auth-1.0.5.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-auth-1.0.3.ca92ad30.tgz": 2,
+          "file:vendor/theme.tools-auth-1.0.8.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/agent-ui": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-agent-ui-1.0.0.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-agent-ui-1.0.3.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/ai-gateway": {
+        "consumers": 4,
+        "distinctRanges": 4,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-ai-gateway-1.0.0.tgz": 1,
+          "file:../theme.tools/packages/ai-gateway": 1,
+          "file:vendor/theme-tools/theme.tools-ai-gateway-1.1.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/catalog": {
+        "consumers": 4,
+        "distinctRanges": 4,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-catalog-1.0.0-gitlink.1.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-catalog-1.0.3.tgz": 1,
+          "file:vendor/theme-tools/theme-tools-catalog-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/collab": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-collab-1.0.0.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/crawl-research": {
+        "consumers": 5,
+        "distinctRanges": 4,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-crawl-research-1.0.0.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-crawl-research-1.0.4.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-crawl-research-1.0.1.f055c5cb.tgz": 2,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/webhooks": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-webhooks-1.0.0.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/workflows": {
+        "consumers": 6,
+        "distinctRanges": 5,
+        "distribution": {
+          "file:./vendor/theme-tools/theme.tools-workflows-1.0.0.tgz": 1,
+          "file:../theme.tools/packages/workflows": 1,
+          "file:vendor/theme-tools/theme.tools-workflows-1.0.4.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-workflows-1.0.2.81c451e1.tgz": 2,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/crm": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/crm": 1,
+          "file:vendor/theme-tools/theme.tools-crm-1.0.3.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/integrations": {
+        "consumers": 5,
+        "distinctRanges": 4,
+        "distribution": {
+          "file:../theme.tools/packages/integrations": 1,
+          "file:vendor/theme-tools/theme.tools-integrations-1.0.4.tgz": 1,
+          "file:vendor/theme-tools/theme.tools-integrations-1.0.2.8cf2c606.tgz": 2,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/media-video": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/media-video": 1,
+          "file:vendor/theme-tools/theme.tools-media-video-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/inbox": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/inbox": 1,
+          "file:vendor/theme-tools/theme.tools-inbox-1.0.3.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-templates": {
+        "consumers": 3,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-templates": 2,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/links": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/links": 1,
+          "file:vendor/theme-tools/theme.tools-links-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/notifications": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/notifications": 1,
+          "file:vendor/theme-tools/theme.tools-notifications-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/signing": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:../theme.tools/packages/signing": 1,
+          "file:vendor/theme-tools/theme.tools-signing-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-adapters": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-adapters": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-auth": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-auth": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-cf": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-cf": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-core": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-core": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-deliverability": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-deliverability": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-e2e": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "file:../theme.tools/packages/mail-e2e": 1
+        }
+      },
+      "@theme.tools/mail-transport": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-transport": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/mail-ui": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:../theme.tools/packages/mail-ui": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/code-studio": {
+        "consumers": 3,
+        "distinctRanges": 3,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-code-studio-1.0.1.tgz": 1,
+          "1.0.0": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/dataplane": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-dataplane-1.1.1.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/flags": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-flags-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/forms": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-forms-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/i18n-a11y": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-i18n-a11y-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/kb": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-kb-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/keys": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-keys-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/permissions": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-permissions-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/social": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-social-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/uploads": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "file:vendor/theme-tools/theme.tools-uploads-1.0.2.tgz": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/site-delivery": {
+        "consumers": 2,
+        "distinctRanges": 2,
+        "distribution": {
+          "1.0.1": 1,
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/agent-memory": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/audit": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/cdp": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/commerce": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/rules-engine": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/search-index": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/tables": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      },
+      "@theme.tools/sdk": {
+        "consumers": 1,
+        "distinctRanges": 1,
+        "distribution": {
+          "workspace:*": 1
+        }
+      }
+    },
+    "routeInventoryScan": {
+      "generated_at": "2026-12-20T09:18:49Z",
+      "method": "read-only MONOREPO-AWARE recursive scan (root + apps/* + packages/* source trees; node_modules/dist/.git/vendor/test excluded) of each consumer clone; classify by routing-kind + count routes/<Route>/hono decls/registry entries/components/layouts. No writes → collision-free with concurrent WIP.",
+      "consumersScanned": 52,
+      "accountedFor": 52,
+      "monorepos": 31,
+      "routingKinds": {
+        "thin-shell-single": 17,
+        "infra-non-site": 11,
+        "multi-component-site": 4,
+        "react-router-decl": 5,
+        "worker-rendered-site": 7,
+        "content-registry-worker": 1,
+        "tanstack-file": 4,
+        "app-spa-stateful": 3
+      },
+      "routeTotals": {
+        "routeElements": 243,
+        "honoRouteDecls": 1508,
+        "registryEntries": 163,
+        "componentFiles": 1572
+      },
+      "correction": "cycle-14 first pass walked only <root>/src+worker and UNDERCOUNTED 31 monorepo consumers (source under apps/*/src, packages/*/src) — e.g. projectsites.dev honoRouteDecls 0→217, gitl.ink themeToolsSymbols 0→142. Re-scanned monorepo-aware; this is the corrected inventory.",
+      "note": "Route parity is not one-heuristic-measurable: 52 consumers span 8 routing architectures; thin-shell-single trivially 1-route, infra-non-site out of route-parity scope, the enumerable-route kinds (react-router-decl, tanstack-file, content-registry-worker, worker-rendered-site) are where the gated 2.4/2.5 per-route parity verification applies. This read-only inventory is that refactor’s verified denominator."
+    },
+    "componentUsageScan": {
+      "generated_at": "2026-12-20T09:18:49Z",
+      "consumersImportingAtSource": 40,
+      "estatePackagesUsed": 42,
+      "estateDistinctSymbols": 1351,
+      "artifact": "theme-tools-usage-catalog.json (full estate catalog + per-consumer @theme.tools symbol sets)",
+      "note": "The component/export half of \"component, layout and route parity against inventory\". 40/52 consumers import @theme.tools/* at source; the other 12 dep on it but render coming-soon/worker-only or via workspace re-export. Counts here; full symbol lists in the artifact."
+    },
+    "infraInventoryScan": {
+      "generated_at": "2026-12-20T09:18:49Z",
+      "method": "read-only per-clone scan for the mandate-(1) dimensions not yet inventoried: instructions (CLAUDE/AGENTS/GEMINI.md + cursor/windsurf), hooks (lefthook/husky/custom .git/hooks), MCP scopes (.mcp.json + ~/.claude.json per-checkout local mcpServers), CI (.github/workflows). No writes.",
+      "reposTotal": 80,
+      "cloned": 73,
+      "notCloned": 7,
+      "instructions": {
+        "withAny": 58,
+        "breakdown": {
+          "CLAUDE.md": 53,
+          "AGENTS.md": 58,
+          "GEMINI.md": 7,
+          ".cursorrules": 2,
+          ".windsurfrules": 2
+        },
+        "note": "15/73 cloned repos have NO instructions file"
+      },
+      "hooks": {
+        "lefthook": 4,
+        "husky": 2,
+        "note": "only 4/73 use lefthook — estate pre-commit-hook coverage is a standards gap (fix = per-repo WRITE, gated)"
+      },
+      "mcpScopes": {
+        "repoDotMcpJson": 2,
+        "claudeJsonLocalScopedCheckouts": 2,
+        "note": "per-checkout local MCP scoping (goal §4) is set on only 2/97 ~/.claude.json checkouts: projectsites.dev (activepieces,langfuse) + mcp.megabyte.space-3 (chrome-devtools,playwright, this program 2.2). Rare across estate — the §4 per-checkout mandate is largely unrealized (fix = per-checkout claude mcp add, session-local)."
+      },
+      "ci": {
+        "reposWithWorkflows": 29,
+        "workflowsTotal": 107,
+        "reposReferencingPushPrTriggers": 27,
+        "reposDispatchOnly": 2,
+        "note": "count only (not a doctrine-violation verdict) — per-workflow push/pr-vs-dispatch classification needs per-file analysis; estate doctrine keeps Actions disabled-by-default + dispatch-only."
+      }
+    }
+  },
+  "summary": {
+    "total": 80,
+    "byOrg": {
+      "ansible-lightspeed": 1,
+      "heymegabyte": 75,
+      "projectsites-dev": 1,
+      "provision-pc": 3
+    },
+    "domainNamed": 62,
+    "locallyCloned": 73
+  },
+  "repos": [
+    {
+      "defaultBranch": "main",
+      "full_name": "ansible-lightspeed/testing-for-wisdom",
+      "name": "testing-for-wisdom",
+      "org": "ansible-lightspeed",
+      "private": true,
+      "pushedAt": "2023-04-03T12:57:23Z",
+      "isDomainNamed": false,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/agent-skills",
+      "name": "agent-skills",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-20T09:16:26Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules"],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [".mcp.json"],
+        "ciWorkflowCount": 8,
+        "ciWorkflowsPushPr": 4
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/alien.megabyte.space",
+      "name": "alien.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T01:14:19Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/ui"],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/ui": "1.0.86"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/ui": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/apply.help",
+      "name": "apply.help",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T02:26:40Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1698,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/backup.megabyte.space",
+      "name": "backup.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-14T06:28:33Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/ui"],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/ui": "1.0.86"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 2,
+        "byPackage": {
+          "@theme-tools/ui": 2
+        }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bestwebapps.net",
+      "name": "bestwebapps.net",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:03:11Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bricklabor.com",
+      "name": "bricklabor.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T02:26:39Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "multi-component-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 388,
+        "layoutFiles": 0,
+        "appTsxBytes": 51,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 11,
+        "distinctSymbols": 45,
+        "byPackage": {
+          "@theme-tools/testing": 1,
+          "@theme-tools/ui": 3,
+          "@theme.tools/billing": 10,
+          "@theme.tools/crm": 4,
+          "@theme.tools/forms": 1,
+          "@theme.tools/i18n-a11y": 5,
+          "@theme.tools/notifications": 11,
+          "@theme.tools/scheduling": 8,
+          "@theme.tools/seo-geo": 1,
+          "@theme.tools/shared-utils": 1,
+          "@theme.tools/themes": 0
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.company",
+      "name": "browse.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T03:51:22Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/data-grid",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/outreach-compose",
+          "@theme.tools/webgl-background"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "1.0.24",
+          "@theme.tools/data-grid": "file:../theme.tools/packages/data-grid",
+          "@theme.tools/mcp-worker": "file:../theme.tools/packages/mcp-worker",
+          "@theme.tools/outreach-compose": "file:../theme.tools/packages/outreach-compose",
+          "@theme.tools/webgl-background": "file:../theme.tools/packages/webgl-background"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "react-router-decl",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 4,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 1,
+        "layoutFiles": 0,
+        "appTsxBytes": 848,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 5,
+        "distinctSymbols": 13,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme.tools/data-grid": 5,
+          "@theme.tools/mcp-worker": 2,
+          "@theme.tools/outreach-compose": 4,
+          "@theme.tools/webgl-background": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.computer",
+      "name": "browse.computer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:46Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools-mcp-worker-0.2.0.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1541,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 4,
+        "byPackage": {
+          "@theme-tools/ui": 2,
+          "@theme.tools/mcp-worker": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.tools",
+      "name": "browse.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:52:32Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/blog"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": [
+            "file:vendor/theme-tools-shared-utils-1.0.24.tgz",
+            "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+          ],
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.10.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.96.tgz",
+          "@theme.tools/blog": "file:vendor/theme.tools-blog-1.0.14.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 178,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 33175,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 57,
+        "byPackage": {
+          "@theme-tools/shared-utils": 8,
+          "@theme-tools/ui": 42,
+          "@theme.tools/blog": 7
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bz.rocks",
+      "name": "bz.rocks",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-19T04:23:42Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "content-registry-worker",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 3,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 3,
+        "ciWorkflowsPushPr": 3
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/claw.megabyte.space",
+      "name": "claw.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T06:47:02Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "megabyte-os",
+      "full_name": "heymegabyte/cloudflare-os",
+      "name": "cloudflare-os",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T04:47:53Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": false,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/ui": "file:../../vendor/theme-tools-ui-1.0.76.tgz",
+          "@theme-tools/shared-utils": "file:../../vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:../../vendor/theme-tools-themes-1.0.8.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 41,
+        "routeFiles": 77,
+        "routeElements": 0,
+        "honoRouteDecls": 3,
+        "registryEntries": 0,
+        "componentFiles": 84,
+        "layoutFiles": 1,
+        "appTsxBytes": 176,
+        "routeTreeGen": true
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
+      },
+      "infra": {
+        "instructions": ["AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 9,
+        "ciWorkflowsPushPr": 4
+      }
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/coolify-host-config",
+      "name": "coolify-host-config",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-26T19:22:55Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/coolify.megabyte.space",
+      "name": "coolify.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T02:17:13Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.5.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.20.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/crawl.cheap",
+      "name": "crawl.cheap",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-20T02:10:16Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui",
+          "@theme.tools/billing",
+          "@theme.tools/scheduling",
+          "@theme.tools/seo-geo",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:../../vendor/theme-tools/theme.tools-telemetry-1.1.11.tgz",
+          "@theme.tools/billing": "file:../../vendor/theme-tools/theme.tools-billing-1.0.1.tgz",
+          "@theme.tools/scheduling": "file:../../vendor/theme-tools/theme.tools-scheduling-1.0.1.tgz",
+          "@theme-tools/shared-utils": "file:../../vendor/theme-tools/theme-tools-shared-utils-1.0.24.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/seo-geo": "file:vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 7,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 25,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 6,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme.tools/seo-geo": 1,
+          "@theme.tools/telemetry": 4
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.company",
+      "name": "desktop.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T13:52:37Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/seo-geo"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
+          "@theme-tools/ui": "file:../../vendor/theme-tools/theme-tools-ui-1.0.77.tgz",
+          "@theme.tools/seo-geo": "file:../../vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 2,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 10,
+        "layoutFiles": 0,
+        "appTsxBytes": 30356,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme-tools/ui": 8
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.management",
+      "name": "desktop.management",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T16:20:17Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/blog",
+          "@theme.tools/status"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": [
+            "file:../../vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+            "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+          ],
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
+          "@theme-tools/ui": "file:../../vendor/theme-tools/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/blog": "file:../../vendor/theme-tools/theme.tools-blog-1.0.0.2770a3a9.tgz",
+          "@theme.tools/status": "file:../../vendor/theme-tools/theme.tools-status-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 87,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 4,
+        "distinctSymbols": 59,
+        "byPackage": {
+          "@theme-tools/shared-utils": 3,
+          "@theme-tools/ui": 2,
+          "@theme.tools/blog": 48,
+          "@theme.tools/status": 6
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.tools",
+      "name": "desktop.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T20:15:11Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/ui", "@theme.tools/blog", "@theme.tools/status"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/status": "file:../../vendor/theme-tools/theme.tools-status-1.0.2.tgz",
+          "@theme-tools/ui": "file:../../vendor/theme-tools/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/blog": "file:../../vendor/theme-tools/theme.tools-blog-1.0.14.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 23,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 137,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme.tools/blog": 1,
+          "@theme.tools/status": 7
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/dial.engineer",
+      "name": "dial.engineer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:27Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1689,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 5,
+          "@theme.tools/mcp-worker": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/draftl.ink",
+      "name": "draftl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-15T00:12:18Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/ghost.claims",
+      "name": "ghost.claims",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-15T23:25:47Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme.tools/auth",
+          "@theme.tools/blog"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme.tools/auth": "file:vendor/theme-tools/theme.tools-auth-1.0.2.tgz",
+          "@theme.tools/blog": "file:vendor/theme-tools/theme.tools-blog-1.0.17.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.22.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 20,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 18,
+        "byPackage": {
+          "@theme-tools/shared-utils": 4,
+          "@theme.tools/auth": 2,
+          "@theme.tools/blog": 12
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/gitl.ink",
+      "name": "gitl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:25:24Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/catalog",
+          "@theme.tools/collab",
+          "@theme.tools/crawl-research",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/seo-geo",
+          "@theme.tools/telemetry",
+          "@theme.tools/webhooks",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:./vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:./vendor/theme-tools/theme-tools-ui-1.0.76.tgz",
+          "@theme.tools/agent-ui": "file:./vendor/theme-tools/theme.tools-agent-ui-1.0.0.tgz",
+          "@theme.tools/ai-gateway": "file:./vendor/theme-tools/theme.tools-ai-gateway-1.0.0.tgz",
+          "@theme.tools/auth": "file:./vendor/theme-tools/theme.tools-auth-1.0.0.tgz",
+          "@theme.tools/catalog": "file:./vendor/theme-tools/theme.tools-catalog-1.0.0-gitlink.1.tgz",
+          "@theme.tools/collab": "file:./vendor/theme-tools/theme.tools-collab-1.0.0.tgz",
+          "@theme.tools/crawl-research": "file:./vendor/theme-tools/theme.tools-crawl-research-1.0.0.tgz",
+          "@theme.tools/mcp-worker": "file:./vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme.tools/seo-geo": "file:./vendor/theme-tools/theme.tools-seo-geo-1.0.1.tgz",
+          "@theme.tools/telemetry": "file:./vendor/theme-tools/theme.tools-telemetry-1.0.0.tgz",
+          "@theme.tools/webhooks": "file:./vendor/theme-tools/theme.tools-webhooks-1.0.0.tgz",
+          "@theme.tools/workflows": "file:./vendor/theme-tools/theme.tools-workflows-1.0.0.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 6,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 1,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 12,
+        "distinctSymbols": 474,
+        "byPackage": {
+          "@theme-tools/shared-utils": 20,
+          "@theme-tools/ui": 17,
+          "@theme.tools/agent-ui": 7,
+          "@theme.tools/ai-gateway": 22,
+          "@theme.tools/auth": 12,
+          "@theme.tools/catalog": 289,
+          "@theme.tools/collab": 5,
+          "@theme.tools/crawl-research": 29,
+          "@theme.tools/mcp-worker": 1,
+          "@theme.tools/seo-geo": 59,
+          "@theme.tools/webhooks": 3,
+          "@theme.tools/workflows": 10
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/give.place",
+      "name": "give.place",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:39:57Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1674,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 9,
+        "byPackage": {
+          "@theme-tools/ui": 6,
+          "@theme.tools/billing": 1,
+          "@theme.tools/mcp-worker": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/go.megabyte.space",
+      "name": "go.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-29T02:07:47Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/grafana.megabyte.space",
+      "name": "grafana.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-14T06:50:46Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.6.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.20.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/health.megabyte.space",
+      "name": "health.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:32:58Z",
+      "isDomainNamed": true,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/home.megabyte.space",
+      "name": "home.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-15T01:19:01Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 7
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/homebrew-tap",
+      "name": "homebrew-tap",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2024-01-16T00:51:00Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/inbox.vision",
+      "name": "inbox.vision",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T00:12:48Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/blog",
+          "@theme.tools/crm",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/links",
+          "@theme.tools/mail-templates",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/status",
+          "@theme.tools/telemetry",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme.tools/status": "file:vendor/theme-tools/theme.tools-status-1.0.3.tgz",
+          "@theme.tools/ai-gateway": "file:../theme.tools/packages/ai-gateway",
+          "@theme.tools/auth": "file:../theme.tools/packages/auth",
+          "@theme.tools/blog": "file:../theme.tools/packages/blog",
+          "@theme.tools/crm": "file:../theme.tools/packages/crm",
+          "@theme.tools/integrations": "file:../theme.tools/packages/integrations",
+          "@theme.tools/media-video": "file:../theme.tools/packages/media-video",
+          "@theme.tools/inbox": "file:../theme.tools/packages/inbox",
+          "@theme.tools/mail-templates": "file:../theme.tools/packages/mail-templates",
+          "@theme.tools/links": "file:../theme.tools/packages/links",
+          "@theme.tools/notifications": "file:../theme.tools/packages/notifications",
+          "@theme.tools/seo-geo": "file:../theme.tools/packages/seo-geo",
+          "@theme.tools/signing": "file:../theme.tools/packages/signing",
+          "@theme.tools/telemetry": "file:../theme.tools/packages/telemetry",
+          "@theme.tools/workflows": "file:../theme.tools/packages/workflows"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 179,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 15,
+        "distinctSymbols": 744,
+        "byPackage": {
+          "@theme.tools/ai-gateway": 3,
+          "@theme.tools/auth": 17,
+          "@theme.tools/blog": 1,
+          "@theme.tools/crm": 5,
+          "@theme.tools/inbox": 195,
+          "@theme.tools/integrations": 484,
+          "@theme.tools/links": 1,
+          "@theme.tools/mail-templates": 1,
+          "@theme.tools/media-video": 4,
+          "@theme.tools/notifications": 11,
+          "@theme.tools/seo-geo": 3,
+          "@theme.tools/signing": 2,
+          "@theme.tools/status": 5,
+          "@theme.tools/telemetry": 4,
+          "@theme.tools/workflows": 8
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/inboxl.ink",
+      "name": "inboxl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-26T20:23:38Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/indie-music-toolkit",
+      "name": "indie-music-toolkit",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-05-30T20:48:14Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/install.doctor",
+      "name": "install.doctor",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-14T22:57:52Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme.tools/mcp-worker"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/mcp-worker": "file:vendor/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 6,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 71,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme-tools/ui": 5,
+          "@theme.tools/mcp-worker": 3
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 23,
+        "ciWorkflowsPushPr": 10
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/issuel.ink",
+      "name": "issuel.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:47:38Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme-tools/ui"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 8,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/legion.megabyte.space",
+      "name": "legion.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T13:48:09Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.5.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/linkbl.ink",
+      "name": "linkbl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T15:53:33Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [".mcp.json"],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/lonemountainglobal.com",
+      "name": "lonemountainglobal.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-07-15T15:53:23Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme-tools/ui"],
+        "jsonRender": true,
+        "stack": ["vite"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 5,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 5,
+        "layoutFiles": 1,
+        "appTsxBytes": 590,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 4,
+        "byPackage": {
+          "@theme-tools/ui": 4
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mail-desktop-tools",
+      "name": "mail-desktop-tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T00:55:54Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mail.megabyte.space",
+      "name": "mail.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-02T08:29:53Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme.tools/mail-adapters",
+          "@theme.tools/mail-auth",
+          "@theme.tools/mail-cf",
+          "@theme.tools/mail-core",
+          "@theme.tools/mail-deliverability",
+          "@theme.tools/mail-e2e",
+          "@theme.tools/mail-templates",
+          "@theme.tools/mail-transport",
+          "@theme.tools/mail-ui"
+        ],
+        "jsonRender": false,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme.tools/mail-adapters": "file:../theme.tools/packages/mail-adapters",
+          "@theme.tools/mail-auth": "file:../theme.tools/packages/mail-auth",
+          "@theme.tools/mail-cf": "file:../theme.tools/packages/mail-cf",
+          "@theme.tools/mail-core": "file:../theme.tools/packages/mail-core",
+          "@theme.tools/mail-deliverability": "file:../theme.tools/packages/mail-deliverability",
+          "@theme.tools/mail-e2e": "file:../theme.tools/packages/mail-e2e",
+          "@theme.tools/mail-templates": "file:../theme.tools/packages/mail-templates",
+          "@theme.tools/mail-transport": "file:../theme.tools/packages/mail-transport",
+          "@theme.tools/mail-ui": "file:../theme.tools/packages/mail-ui"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 5,
+        "distinctSymbols": 22,
+        "byPackage": {
+          "@theme.tools/mail-adapters": 3,
+          "@theme.tools/mail-cf": 8,
+          "@theme.tools/mail-core": 2,
+          "@theme.tools/mail-e2e": 2,
+          "@theme.tools/mail-transport": 7
+        }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mcp.megabyte.space",
+      "name": "mcp.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T03:05:28Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/meet.megabyte.space",
+      "name": "meet.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T05:06:17Z",
+      "isDomainNamed": true,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/michael.megabyte.space",
+      "name": "michael.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-24T05:14:20Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mission.megabyte.space",
+      "name": "mission.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T20:22:21Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 24,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/musicblobs.com",
+      "name": "musicblobs.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:34:10Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/nimble.news",
+      "name": "nimble.news",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-23T04:43:34Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/njsk.org",
+      "name": "njsk.org",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-19T06:17:36Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.77.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "react-router-decl",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 155,
+        "honoRouteDecls": 0,
+        "registryEntries": 163,
+        "componentFiles": 135,
+        "layoutFiles": 1,
+        "appTsxBytes": 23761,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 10,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme-tools/ui": 9
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/nuclear.megabyte.space",
+      "name": "nuclear.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T05:50:59Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/themes", "@theme-tools/ui"],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/themes": "^1.0.10",
+          "@theme-tools/ui": "^1.0.86"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "multi-component-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 4,
+        "registryEntries": 0,
+        "componentFiles": 6,
+        "layoutFiles": 0,
+        "appTsxBytes": 5902,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 9,
+        "byPackage": {
+          "@theme-tools/ui": 9
+        }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/omen.megabyte.space",
+      "name": "omen.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T09:09:42Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.5.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/oneprompt.site",
+      "name": "oneprompt.site",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:27:02Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/billing",
+          "@theme.tools/blog",
+          "@theme.tools/catalog",
+          "@theme.tools/code-studio",
+          "@theme.tools/crawl-research",
+          "@theme.tools/crm",
+          "@theme.tools/dataplane",
+          "@theme.tools/flags",
+          "@theme.tools/forms",
+          "@theme.tools/i18n-a11y",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/kb",
+          "@theme.tools/keys",
+          "@theme.tools/links",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/permissions",
+          "@theme.tools/scheduling",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/social",
+          "@theme.tools/status",
+          "@theme.tools/telemetry",
+          "@theme.tools/uploads",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.24.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.10.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.85.tgz",
+          "@theme.tools/agent-ui": "file:vendor/theme-tools/theme.tools-agent-ui-1.0.3.tgz",
+          "@theme.tools/ai-gateway": "file:vendor/theme-tools/theme.tools-ai-gateway-1.1.2.tgz",
+          "@theme.tools/auth": "file:vendor/theme-tools/theme.tools-auth-1.0.5.tgz",
+          "@theme.tools/billing": "file:vendor/theme-tools/theme.tools-billing-1.0.2.tgz",
+          "@theme.tools/blog": "file:vendor/theme-tools/theme.tools-blog-1.0.18.tgz",
+          "@theme.tools/catalog": "file:vendor/theme-tools/theme.tools-catalog-1.0.3.tgz",
+          "@theme.tools/code-studio": "file:vendor/theme-tools/theme.tools-code-studio-1.0.1.tgz",
+          "@theme.tools/crawl-research": "file:vendor/theme-tools/theme.tools-crawl-research-1.0.4.tgz",
+          "@theme.tools/crm": "file:vendor/theme-tools/theme.tools-crm-1.0.3.tgz",
+          "@theme.tools/dataplane": "file:vendor/theme-tools/theme.tools-dataplane-1.1.1.tgz",
+          "@theme.tools/flags": "file:vendor/theme-tools/theme.tools-flags-1.0.2.tgz",
+          "@theme.tools/forms": "file:vendor/theme-tools/theme.tools-forms-1.0.2.tgz",
+          "@theme.tools/i18n-a11y": "file:vendor/theme-tools/theme.tools-i18n-a11y-1.0.2.tgz",
+          "@theme.tools/inbox": "file:vendor/theme-tools/theme.tools-inbox-1.0.3.tgz",
+          "@theme.tools/integrations": "file:vendor/theme-tools/theme.tools-integrations-1.0.4.tgz",
+          "@theme.tools/kb": "file:vendor/theme-tools/theme.tools-kb-1.0.2.tgz",
+          "@theme.tools/keys": "file:vendor/theme-tools/theme.tools-keys-1.0.2.tgz",
+          "@theme.tools/links": "file:vendor/theme-tools/theme.tools-links-1.0.2.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme.tools/media-video": "file:vendor/theme-tools/theme.tools-media-video-1.0.2.tgz",
+          "@theme.tools/notifications": "file:vendor/theme-tools/theme.tools-notifications-1.0.2.tgz",
+          "@theme.tools/permissions": "file:vendor/theme-tools/theme.tools-permissions-1.0.2.tgz",
+          "@theme.tools/scheduling": "file:vendor/theme-tools/theme.tools-scheduling-1.0.2.tgz",
+          "@theme.tools/seo-geo": "file:vendor/theme-tools/theme.tools-seo-geo-1.0.4.tgz",
+          "@theme.tools/signing": "file:vendor/theme-tools/theme.tools-signing-1.0.2.tgz",
+          "@theme.tools/social": "file:vendor/theme-tools/theme.tools-social-1.0.2.tgz",
+          "@theme.tools/status": "file:vendor/theme-tools/theme.tools-status-1.0.4.tgz",
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.10.tgz",
+          "@theme.tools/uploads": "file:vendor/theme-tools/theme.tools-uploads-1.0.2.tgz",
+          "@theme.tools/workflows": "file:vendor/theme-tools/theme.tools-workflows-1.0.4.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.4.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "multi-component-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 15,
+        "distinctSymbols": 136,
+        "byPackage": {
+          "@theme-tools/shared-utils": 21,
+          "@theme-tools/testing": 2,
+          "@theme-tools/themes": 5,
+          "@theme-tools/ui": 62,
+          "@theme.tools/ai-gateway": 2,
+          "@theme.tools/auth": 5,
+          "@theme.tools/code-studio": 1,
+          "@theme.tools/crawl-research": 1,
+          "@theme.tools/integrations": 4,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/permissions": 2,
+          "@theme.tools/seo-geo": 7,
+          "@theme.tools/telemetry": 10,
+          "@theme.tools/uploads": 5,
+          "@theme.tools/workflows": 6
+        }
+      },
+      "infra": {
+        "instructions": ["AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/pdf.kitchen",
+      "name": "pdf.kitchen",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:03:10Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/catalog",
+          "@theme.tools/crawl-research",
+          "@theme.tools/integrations",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/status",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.80.tgz",
+          "@theme.tools/catalog": "file:vendor/theme-tools/theme-tools-catalog-1.0.2.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme.tools/status": "file:vendor/theme-tools/theme.tools-status-1.0.3.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.22.25ab06d2.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.2.5fbd37ea.tgz",
+          "@theme.tools/auth": "file:vendor/theme-tools/theme.tools-auth-1.0.3.ca92ad30.tgz",
+          "@theme.tools/crawl-research": "file:vendor/theme-tools/theme.tools-crawl-research-1.0.1.f055c5cb.tgz",
+          "@theme.tools/integrations": "file:vendor/theme-tools/theme.tools-integrations-1.0.2.8cf2c606.tgz",
+          "@theme.tools/workflows": "file:vendor/theme-tools/theme.tools-workflows-1.0.2.81c451e1.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 42,
+        "honoRouteDecls": 137,
+        "registryEntries": 0,
+        "componentFiles": 87,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 50,
+        "byPackage": {
+          "@theme-tools/ui": 39,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/status": 8
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": true,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/post.vision",
+      "name": "post.vision",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:45Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/auth": "file:vendor/theme.tools-auth-1.0.8.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 41890,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 15,
+        "byPackage": {
+          "@theme-tools/ui": 11,
+          "@theme.tools/auth": 2,
+          "@theme.tools/mcp-worker": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/projectsites.dev",
+      "name": "projectsites.dev",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T23:39:00Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/code-studio",
+          "@theme.tools/seo-geo",
+          "@theme.tools/site-delivery"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme.tools/code-studio": "1.0.0",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.78.tgz",
+          "@theme-tools/shared-utils": [
+            "file:../../vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+            "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+          ],
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
+          "@theme.tools/site-delivery": "1.0.1",
+          "@theme.tools/seo-geo": "file:../../vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 4,
+        "routeFiles": 7,
+        "routeElements": 0,
+        "honoRouteDecls": 217,
+        "registryEntries": 0,
+        "componentFiles": 230,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 8,
+        "distinctSymbols": 90,
+        "byPackage": {
+          "@theme-tools/shared-utils": 12,
+          "@theme-tools/themes": 2,
+          "@theme-tools/ui": 14,
+          "@theme.tools/blog": 8,
+          "@theme.tools/code-studio": 1,
+          "@theme.tools/seo-geo": 12,
+          "@theme.tools/site-delivery": 28,
+          "@theme.tools/telemetry": 13
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
+        "lefthook": true,
+        "husky": true,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 25,
+        "ciWorkflowsPushPr": 22
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/proxmox.megabyte.space",
+      "name": "proxmox.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T08:30:34Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.4.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/publish.engineer",
+      "name": "publish.engineer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T06:48:16Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1693,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/pulse.megabyte.space",
+      "name": "pulse.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-15T23:36:23Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/qubes.cloud",
+      "name": "qubes.cloud",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:27:58Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 15709,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 18,
+        "byPackage": {
+          "@theme-tools/ui": 15,
+          "@theme.tools/mcp-worker": 3
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/questionl.ink",
+      "name": "questionl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:01:19Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/status"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:../../vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/ui": "file:../../vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme.tools/status": "file:../../vendor/theme.tools-status-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 5,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 28,
+        "registryEntries": 0,
+        "componentFiles": 7,
+        "layoutFiles": 0,
+        "appTsxBytes": 7043,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 16,
+        "byPackage": {
+          "@theme-tools/ui": 8,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/status": 5
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/radiant.website",
+      "name": "radiant.website",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:23:08Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 2133,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 11,
+        "byPackage": {
+          "@theme-tools/ui": 8,
+          "@theme.tools/mcp-worker": 3
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/registry.megabyte.space",
+      "name": "registry.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:04:42Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/second-order-thinking.megabyte.space",
+      "name": "second-order-thinking.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:03:32Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/seeder.megabyte.space",
+      "name": "seeder.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T17:46:49Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["workers", "next"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/skillsl.ink",
+      "name": "skillsl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T09:03:00Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 4,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 3,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/soupl.ink",
+      "name": "soupl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:53:40Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/status.charity",
+      "name": "status.charity",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T17:34:15Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1571,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme-tools/ui": 8
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/status.megabyte.space",
+      "name": "status.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:25:05Z",
+      "isDomainNamed": true,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/swarml-fleet-qualification-fixture",
+      "name": "swarml-fleet-qualification-fixture",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-29T14:36:06Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/swarml.ink",
+      "name": "swarml.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:15:33Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/crawl-research",
+          "@theme.tools/integrations",
+          "@theme.tools/telemetry",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.22.25ab06d2.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.2.b1f0d3c4.tgz",
+          "@theme.tools/auth": "file:vendor/theme-tools/theme.tools-auth-1.0.3.ca92ad30.tgz",
+          "@theme.tools/crawl-research": "file:vendor/theme-tools/theme.tools-crawl-research-1.0.1.f055c5cb.tgz",
+          "@theme.tools/integrations": "file:vendor/theme-tools/theme.tools-integrations-1.0.2.8cf2c606.tgz",
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.9.ba7ebd73.tgz",
+          "@theme.tools/workflows": "file:vendor/theme-tools/theme.tools-workflows-1.0.2.81c451e1.tgz",
+          "@theme-tools/ui": "file:../../vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "multi-component-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 8,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/ui": 1
+        }
+      },
+      "infra": {
+        "instructions": ["AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/template.company",
+      "name": "template.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:20:15Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 1157,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 4,
+          "@theme.tools/mcp-worker": 3
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/template.projectsites.dev",
+      "name": "template.projectsites.dev",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-02T23:48:37Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["vite"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.82.tgz",
+          "@theme-tools/testing": "file:vendor/theme-tools-testing-1.0.1-contracts.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 19,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 192,
+        "layoutFiles": 1,
+        "appTsxBytes": 3965,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 12,
+        "byPackage": {
+          "@theme-tools/ui": 12
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules"],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 2
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/thebestsites.com",
+      "name": "thebestsites.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T14:24:29Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/seo-geo"
+        ],
+        "jsonRender": true,
+        "stack": ["vite"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.80.tgz",
+          "@theme.tools/seo-geo": "file:vendor/theme-tools/theme.tools-seo-geo-1.0.3.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 8,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 6,
+        "layoutFiles": 1,
+        "appTsxBytes": 0,
+        "routeTreeGen": true
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 14,
+        "byPackage": {
+          "@theme-tools/ui": 7,
+          "@theme.tools/forms": 5,
+          "@theme.tools/integrations": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/theme.tools",
+      "name": "theme.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T09:16:51Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-memory",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/audit",
+          "@theme.tools/auth",
+          "@theme.tools/billing",
+          "@theme.tools/blog",
+          "@theme.tools/catalog",
+          "@theme.tools/cdp",
+          "@theme.tools/code-studio",
+          "@theme.tools/collab",
+          "@theme.tools/commerce",
+          "@theme.tools/crawl-research",
+          "@theme.tools/crm",
+          "@theme.tools/dataplane",
+          "@theme.tools/flags",
+          "@theme.tools/forms",
+          "@theme.tools/i18n-a11y",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/kb",
+          "@theme.tools/keys",
+          "@theme.tools/links",
+          "@theme.tools/mail-adapters",
+          "@theme.tools/mail-auth",
+          "@theme.tools/mail-cf",
+          "@theme.tools/mail-core",
+          "@theme.tools/mail-deliverability",
+          "@theme.tools/mail-templates",
+          "@theme.tools/mail-transport",
+          "@theme.tools/mail-ui",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/permissions",
+          "@theme.tools/rules-engine",
+          "@theme.tools/scheduling",
+          "@theme.tools/sdk",
+          "@theme.tools/search-index",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/site-delivery",
+          "@theme.tools/social",
+          "@theme.tools/status",
+          "@theme.tools/tables",
+          "@theme.tools/telemetry",
+          "@theme.tools/uploads",
+          "@theme.tools/webhooks",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "workspace:*",
+          "@theme.tools/scheduling": "workspace:*",
+          "@theme.tools/auth": "workspace:*",
+          "@theme.tools/workflows": "workspace:*",
+          "@theme.tools/integrations": "workspace:*",
+          "@theme.tools/mail-auth": "workspace:*",
+          "@theme.tools/mail-cf": "workspace:*",
+          "@theme.tools/mail-core": "workspace:*",
+          "@theme.tools/mail-deliverability": "workspace:*",
+          "@theme.tools/mail-templates": "workspace:*",
+          "@theme.tools/mail-transport": "workspace:*",
+          "@theme.tools/mail-ui": "workspace:*",
+          "@theme.tools/mail-adapters": "workspace:*",
+          "@theme.tools/billing": "workspace:*",
+          "@theme.tools/i18n-a11y": "workspace:*",
+          "@theme-tools/testing": "workspace:*",
+          "@theme-tools/themes": "workspace:*",
+          "@theme-tools/ui": "workspace:*",
+          "@theme.tools/agent-memory": "workspace:*",
+          "@theme.tools/agent-ui": "workspace:*",
+          "@theme.tools/ai-gateway": "workspace:*",
+          "@theme.tools/audit": "workspace:*",
+          "@theme.tools/blog": "workspace:*",
+          "@theme.tools/catalog": "workspace:*",
+          "@theme.tools/cdp": "workspace:*",
+          "@theme.tools/code-studio": "workspace:*",
+          "@theme.tools/collab": "workspace:*",
+          "@theme.tools/commerce": "workspace:*",
+          "@theme.tools/crawl-research": "workspace:*",
+          "@theme.tools/crm": "workspace:*",
+          "@theme.tools/dataplane": "workspace:*",
+          "@theme.tools/flags": "workspace:*",
+          "@theme.tools/forms": "workspace:*",
+          "@theme.tools/inbox": "workspace:*",
+          "@theme.tools/kb": "workspace:*",
+          "@theme.tools/keys": "workspace:*",
+          "@theme.tools/links": "workspace:*",
+          "@theme.tools/media-video": "workspace:*",
+          "@theme.tools/notifications": "workspace:*",
+          "@theme.tools/permissions": "workspace:*",
+          "@theme.tools/rules-engine": "workspace:*",
+          "@theme.tools/search-index": "workspace:*",
+          "@theme.tools/seo-geo": "workspace:*",
+          "@theme.tools/signing": "workspace:*",
+          "@theme.tools/site-delivery": "workspace:*",
+          "@theme.tools/social": "workspace:*",
+          "@theme.tools/status": "workspace:*",
+          "@theme.tools/tables": "workspace:*",
+          "@theme.tools/telemetry": "workspace:*",
+          "@theme.tools/uploads": "workspace:*",
+          "@theme.tools/webhooks": "workspace:*",
+          "@theme.tools/sdk": "workspace:*"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 62,
+        "routeFiles": 0,
+        "routeElements": 18,
+        "honoRouteDecls": 393,
+        "registryEntries": 0,
+        "componentFiles": 413,
+        "layoutFiles": 0,
+        "appTsxBytes": 59970,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 5,
+        "ciWorkflowsPushPr": 4
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/tomy.house",
+      "name": "tomy.house",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T17:17:18Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": ["workers"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/uptime.megabyte.space",
+      "name": "uptime.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-02T18:35:42Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": ["workers", "next"],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/videoblobs.com",
+      "name": "videoblobs.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:17:11Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": ["angular"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/voice.build",
+      "name": "voice.build",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:26:05Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": ["vite", "workers"],
+        "themeToolsVersions": {
+          "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
+          "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
+          "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+          "@theme.tools/mcp-worker": "file:vendor/theme.tools-mcp-worker-0.2.0.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 17602,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 17,
+        "byPackage": {
+          "@theme-tools/ui": 15,
+          "@theme.tools/mcp-worker": 2
+        }
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/zen.megabyte.space",
+      "name": "zen.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T01:54:49Z",
+      "isDomainNamed": true,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
+        "jsonRender": true,
+        "stack": [],
+        "themeToolsVersions": {
+          "@theme.tools/telemetry": "file:vendor/theme-tools/theme.tools-telemetry-1.1.7.tgz",
+          "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.20.tgz"
+        }
+      },
+      "routeInventory": {
+        "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
+        "routeFiles": 0,
+        "routeElements": 0,
+        "honoRouteDecls": 0,
+        "registryEntries": 0,
+        "componentFiles": 0,
+        "layoutFiles": 0,
+        "appTsxBytes": 0,
+        "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
+      },
+      "infra": {
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
+      }
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "projectsites-dev/2ad27787-63c9-414d-b1e4-2ca5a43d657a",
+      "name": "2ad27787-63c9-414d-b1e4-2ca5a43d657a",
+      "org": "projectsites-dev",
+      "private": true,
+      "pushedAt": "2026-10-25T10:30:58Z",
+      "isDomainNamed": false,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "dev",
+      "full_name": "provision-pc/ansible-snapd",
+      "name": "ansible-snapd",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2021-09-22T05:37:41Z",
+      "isDomainNamed": false,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "provision-pc/homebrew-tap",
+      "name": "homebrew-tap",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2023-03-23T13:04:21Z",
+      "isDomainNamed": false,
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [],
+        "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
+      }
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "provision-pc/scoops",
+      "name": "scoops",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2023-03-23T13:04:16Z",
+      "isDomainNamed": false,
+      "localClone": false,
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
+    }
+  ]
+}

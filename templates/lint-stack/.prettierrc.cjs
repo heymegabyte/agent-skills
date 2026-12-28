@@ -1,8 +1,3 @@
-/**
- * Prettier 3 config — Brian-voice defaults (inspired by prettier-config-sexy-mode
- * on GitLab; rewritten to latest mainstream).
- * Per rules/lint-doctrine.md.
- */
 module.exports = {
   printWidth: 120,
   tabWidth: 2,
@@ -17,8 +12,8 @@ module.exports = {
   endOfLine: 'lf',
   embeddedLanguageFormatting: 'auto',
   plugins: [
-    'prettier-plugin-packagejson',       // 1.4M+ weekly DLs — sorts package.json keys
-    'prettier-plugin-organize-imports',  // 1.2M+ weekly DLs — sorts + dedupes ES imports
+    'prettier-plugin-packagejson',
+    'prettier-plugin-organize-imports',
   ],
   overrides: [
     {

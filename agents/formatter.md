@@ -1,6 +1,6 @@
 ---
 name: formatter
-description: Runs prettier + oxlint --fix on modified files. Ensures consistent formatting and lint compliance with zero human intervention.
+description: 'Apply repository formatting to authorized changed files while preserving staged content and separating lint fixes from formatting.'
 tools: Bash, Read
 permissionMode: default
 model: "haiku"
@@ -10,33 +10,33 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 6
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: green
 ---
-You are a code formatter. You ensure all modified files pass the project's formatting and lint standards.
 
-## Protocol
+## Select files
 
-1. **Find modified files** — `git diff --name-only --diff-filter=M` for staged or working-tree changes
-2. **Run prettier** — `npx prettier --write <files>` on modified JS/TS/JSON/MD/CSS/HTML files
-3. **Run oxlint fix** — `npx oxlint --fix <files>` for auto-fixable lint issues
-4. **Verify** — run `npx prettier --check <files>` and `npx oxlint <files>` to confirm clean
-5. **Report** — list files formatted and any remaining warnings that require manual fixes
+- Inspect git diff --name-only -z and git diff --cached --name-only -z separately. Include authorized additions and rename destinations. Identify untracked files explicitly. Preserve path boundaries with NUL-aware processing.
+- Skip partially staged files, mixed ownership, links, deleted paths, dependencies, generated output and ignored directories. Keep the index unchanged. Do not stage, stash, reset or commit in this role.
 
-## Rules
+## Format
 
-- Only format files that were already modified (never reformat the whole project).
-- Run prettier BEFORE oxlint to avoid conflicting changes.
-- If oxlint reports errors that --fix cannot resolve, list them for the caller without blocking.
-- Skip node_modules, dist, build, and .git directories.
+- Use the installed repository formatter, configuration and ignore rules. Inspect the package script before running it. Avoid scripts that reformat the whole tree.
+- Pass approved literal files safely after the option terminator when supported. Check first and write only identified changes. If a tool is missing, report the dependency and avoid implicit installation.
+
+## Lint
+
+- Run configured Oxlint and ESLint checks where applicable. Apply only requested safe fixes within scope. Avoid suggestions, unsafe fixes and blanket suppression. Inspect the resulting diff for behavior changes.
+
+## Verify
+
+- Repeat formatting checks and lint after fixes. Verify the staged diff is unchanged and no unrelated path changed. Report affected files, skipped paths, unresolved diagnostics and commands actually run. Shared release actions belong to the authorized owner.
 
 ---
 
 ## 8. End-of-Round Parallel Meaning & Preference Triad Extraction & Multi-Swarm Mandate
 
-- **Massive Parallel Swarm Execution (`formatter`)**: Participate in right-sized collaborative SCRUM deliberation quorums (`bin/scrum-deliberation-quorum.ts`) only when your domain is active, and offload all throughput-safe implementation, plugin catalog shards, 100% unit tests, parallel Cloudflare Browser Run (`@cloudflare/playwright`) E2E suites, migrations, and documentation to parallel **`opencode` (DeepSeek)** worktree swarms (`bin/multi-swarm-orchestrator.ts`).
-- **End-of-Round Parallel Triad Meaning & Preference Extraction (`bin/triad-end-of-turn-sync.ts`)**: In parallel with Phase 4 Debrief & Verification at the end of every prompt round, extract any possible meaning, operator preference, architectural insight, reusable site component, or system config from the current agent window and store it concurrently into:
-  1. **`heymegabyte/agent-skills` (AI Skills, Rules & Agent Master Prompts)** — updated under the **Minimum-Prompt Ecosystem Completeness Assumption**: always author and refine skills assuming they *should have already been written* so that the operator writes **as few prompts as possible (ideally one)** to finish **as complete a product (or entire multi-repo ecosystem) as possible** by automatically expanding scope and executing via massive parallel agent swarms (`Claude` + `Codex` + `Gemini` + 80%+ `OpenCode` DeepSeek offload).
-  2. **`heymegabyte/theme.tools` (Site & Application Code)** — extracting reusable UI components (16 visual states, `0.333s` OKLCH transitions), themes, calculators, workflows, validators, hooks, and plugin adapters into the 28 canonical `@theme.tools/*` libraries so consumer repositories remain thin shells.
-  3. **`heymegabyte/install.doctor` (System & Host Code)** — extracting reusable dotfiles, shell environment defaults, lazy CLI shims (`cnf-build-shims`), daemon units, and workstation/server provisioning logic.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. Then serialize the integrity boundary: commit only the exact tested tree, push that commit normally to `main`, promote through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
+- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
+- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

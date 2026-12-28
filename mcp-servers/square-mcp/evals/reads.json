@@ -1,0 +1,69 @@
+{
+  "server": "square-mcp",
+  "tests": [
+    {
+      "id": "read-single-record",
+      "tool": "RetrieveLocation",
+      "input": {
+        "location_id": "L123"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://connect.squareup.com/v2/locations/L123"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "location": {
+            "id": "L123",
+            "name": "Example",
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "location": {
+          "id": "L123",
+          "name": "Example",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "id": "read-collection-or-branch",
+      "tool": "ListCustomers",
+      "input": {
+        "cursor": "C+/=",
+        "limit": 2,
+        "sort_order": "ASC"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://connect.squareup.com/v2/customers?cursor=C%2B%2F%3D&limit=2&sort_order=ASC"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "customers": [
+            {
+              "id": "C123",
+              "given_name": "Example"
+            }
+          ],
+          "cursor": "next"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "customers": [
+          {
+            "id": "C123",
+            "given_name": "Example"
+          }
+        ],
+        "cursor": "next"
+      }
+    }
+  ]
+}

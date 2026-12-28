@@ -23,7 +23,7 @@
  *     orgDomain: "my-org.okta.com",
  *     clientId: env.OKTA_CLIENT_ID,
  *     clientSecret: env.OKTA_CLIENT_SECRET,
- *     scope: "okta.users.read",
+ *     scope: "api.read",
  *   });
  *   const res = await fetch("https://my-org.okta.com/api/v1/users", {
  *     headers: { Authorization: `Bearer ${token}` },
@@ -31,7 +31,8 @@
  */
 
 import {
-  createOAuth2ClientCredentialsCache,
+  createProviderRegistry,
+  type OAuth2ClientCredentialsOptions,
   OAuth2AuthError,
 } from "./oauth2-client-credentials-cache.ts";
 
@@ -52,7 +53,7 @@ export type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
  *     const token = await getOktaToken(opts);
  *   } catch (err) {
  *     if (err instanceof OktaAuthError) {
- *       console.error("Okta M2M failure", err.status, err.body);
+ *       console.error("Okta M2M failure", err.status);
  *     }
  *   }
  */
@@ -88,7 +89,7 @@ export interface OktaTokenOptions {
   /**
    * Space-separated OAuth2 scope string.
    *
-   * @example "okta.users.read"
+   * @example "api.read"
    * @example "okta.groups.manage okta.users.manage"
    */
   scope: string;
@@ -106,26 +107,19 @@ export interface OktaTokenOptions {
 // Module-level singleton cache keyed per orgDomain+authServerId+clientId+scope
 // ---------------------------------------------------------------------------
 
-import type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
+const registry = createProviderRegistry();
 
-const _oktaCaches = new Map<string, OAuth2TokenCache>();
-
-function _getOktaCache(opts: OktaTokenOptions): OAuth2TokenCache {
+function credentials(opts: OktaTokenOptions): OAuth2ClientCredentialsOptions {
   const domain = opts.orgDomain.replace(/\/+$/, "");
   const authServerId = opts.authServerId ?? DEFAULT_AUTH_SERVER_ID;
-  const key = `${domain}\x00${authServerId}\x00${opts.clientId}\x00${opts.scope}`;
-  let c = _oktaCaches.get(key);
-  if (!c) {
-    c = createOAuth2ClientCredentialsCache({
-      tokenEndpoint: `https://${domain}/oauth2/${authServerId}/v1/token`,
-      clientId: opts.clientId,
-      clientSecret: opts.clientSecret,
-      scope: opts.scope,
-      refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
-    });
-    _oktaCaches.set(key, c);
-  }
-  return c;
+  return {
+    tokenEndpoint: `https://${domain}/oauth2/${authServerId}/v1/token`,
+    clientId: opts.clientId,
+    clientSecret: opts.clientSecret,
+    scope: opts.scope,
+    clientAuth: "client_secret_basic",
+    refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +140,7 @@ function _getOktaCache(opts: OktaTokenOptions): OAuth2TokenCache {
  *     orgDomain: "my-org.okta.com",
  *     clientId: env.OKTA_CLIENT_ID,
  *     clientSecret: env.OKTA_CLIENT_SECRET,
- *     scope: "okta.users.read",
+ *     scope: "api.read",
  *   });
  *   const res = await fetch("https://my-org.okta.com/api/v1/users", {
  *     headers: { Authorization: `Bearer ${token}` },
@@ -163,7 +157,7 @@ function _getOktaCache(opts: OktaTokenOptions): OAuth2TokenCache {
  *   });
  */
 export async function getOktaToken(opts: OktaTokenOptions): Promise<string> {
-  return _getOktaCache(opts).getToken();
+  return registry.getToken(credentials(opts));
 }
 
 // ---------------------------------------------------------------------------
@@ -186,13 +180,7 @@ export async function getOktaToken(opts: OktaTokenOptions): Promise<string> {
  *   }
  */
 export function invalidateOktaToken(opts?: OktaTokenOptions): void {
-  if (!opts) {
-    for (const cache of _oktaCaches.values()) {
-      cache.invalidate();
-    }
-    return;
-  }
-  _getOktaCache(opts).invalidate();
+  registry.invalidate(opts ? credentials(opts) : undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -220,11 +208,11 @@ if (import.meta.vitest) {
     orgDomain: "my-org.okta.com",
     clientId: "okta-client-id",
     clientSecret: "okta-client-secret",
-    scope: "okta.users.read",
+    scope: "api.read",
   };
 
   beforeEach(() => {
-    _oktaCaches.clear();
+    registry.invalidate();
     vi.restoreAllMocks();
   });
 
@@ -273,7 +261,7 @@ if (import.meta.vitest) {
       await getOktaToken(OPTS);
       const body = mockFetch.mock.calls[0][1].body as string;
       expect(body).toContain("grant_type=client_credentials");
-      expect(body).toContain("scope=okta.users.read");
+      expect(body).toContain("scope=api.read");
     });
   });
 
@@ -313,7 +301,7 @@ if (import.meta.vitest) {
     });
 
     it("invalidates all caches when called with no args", async () => {
-      const mockFetch = vi.fn().mockResolvedValue(mockSuccessResponse("tok"));
+      const mockFetch = vi.fn().mockImplementation(async () => mockSuccessResponse("tok"));
       vi.stubGlobal("fetch", mockFetch);
 
       await getOktaToken(OPTS);
@@ -333,14 +321,14 @@ if (import.meta.vitest) {
       await expect(getOktaToken(OPTS)).rejects.toThrow(OAuth2AuthError);
     });
 
-    it("exposes the HTTP status and body on the error", async () => {
+    it("exposes the HTTP status without the response body on the error", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockErrorResponse(403, "access_denied")));
       try {
         await getOktaToken(OPTS);
       } catch (err) {
         expect(err).toBeInstanceOf(OAuth2AuthError);
         expect((err as OAuth2AuthError).status).toBe(403);
-        expect((err as OAuth2AuthError).body).toBe("access_denied");
+        expect((err as OAuth2AuthError).body).toBe("");
       }
     });
 

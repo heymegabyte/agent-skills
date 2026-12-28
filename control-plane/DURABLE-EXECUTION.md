@@ -19,15 +19,9 @@ running + stale heartbeat -> stalled -> running as the next attempt
 
 Terminal work is never relaunched. A duplicate event returns the existing running execution or reuses the completed receipt.
 
-## Paperclip execution stage decisions
-
-Read the issue's current stage, assigned participant, and acceptance evidence. If the evidence meets the criteria and you are the current stage participant, record approval using the current run's authorized identity. On Paperclip 2026.1005.0 use `paperclipai issue update <issue-id> --status done --comment "<verified evidence>"`. The issue update must carry both the status and the comment. Read back the execution state and native decision ID. If another stage is pending, the issue can remain in review while Paperclip assigns its next participant.
-
-An issue comment or a successful heartbeat alone leaves the stage pending. If criteria or authorization are missing, record the concrete blocker and preserve the gate.
-
 ## Integration-writer lease
 
-Before repository integration, call `claimRepositoryIntegrationWriterLease` or its path-backed atomic variant. Exactly one active lease exists per repository.
+Before repository integration, call `claimRepositoryIntegrationWriterLease` or its path-backed atomic variant. At most one active lease exists per repository in a shared run state. Use the same authoritative state path for competing writers. Independent copies cannot coordinate leases.
 
 ```text
 unclaimed -> active generation 1
@@ -41,7 +35,7 @@ Claims, heartbeats and releases use the state digest as optimistic concurrency c
 
 ## Checkpoint, interruption and exact resume
 
-Every governed mutation appends a digest-bound checkpoint with task, maintenance, lease, dispatch and evidence snapshots. Persist through `saveRunState`; it writes a private temporary file and atomically renames it. A fresh coordinator loads through `loadRunState`, which rejects tampering.
+Every governed mutation appends a digest-bound checkpoint with task, maintenance, lease, dispatch and evidence snapshots. Persist through `saveRunState`; it writes a private temporary file and atomically renames it. A fresh coordinator loads through `loadRunState`, which checks internal consistency. Keep the expected digest and latest checkpoint ID in an independent trusted receipt.
 
 Call `resumeRunFromCheckpoint` with the exact state digest and latest checkpoint ID. Resume dispositions are deliberately distinct:
 
@@ -53,6 +47,8 @@ Call `resumeRunFromCheckpoint` with the exact state digest and latest checkpoint
 - unexpired writer leases are restored, while expired leases are only reported recoverable.
 
 Resume does not invent evidence, a worker, a brief or release completion.
+
+File-backed coordinators can use `recordContextCheckpointAtPath`, `rebindContextCheckpointAtPath`, and `resumeRunFromCheckpointAtPath` for context-bearing runs. These share the writer lock and atomic state write. Use the current digest to record and the latest checkpoint ID to rebind. Resume requires both from the same receipt. Supply the destination checkout and evidence resolver from trusted host configuration. A failed scope or evidence check leaves the durable state unchanged. A successful resume persists its dispatch decision before the caller acts on it.
 
 ## Worker handoff
 
@@ -70,7 +66,7 @@ The edit checkout may be dirty and is never rebased, reset, stashed or blanket-s
 4. Verification records the exact integration commit as the tested commit.
 5. `planTestedTreePush` re-observes remote main and produces a normal push plan without force flags.
 6. `executeTestedTreePush` pushes only when worktree HEAD equals the tested commit and remote main has not advanced.
-7. `observeRemoteAndCi` closes delivery only when the remote SHA equals the tested commit and applicable CI is successful.
+7. `observeRemoteAndCi` closes delivery only when the remote SHA equals the tested commit and the supplied CI status is `success` for that same commit. Missing CI remains blocked in this helper. Keep local checks separate and never manufacture a CI result.
 
 If remote main advances, discard no work: create a new clean reconciliation worktree, replay the same task commits, and rerun invalidated checks. A cherry-pick conflict records only the unresolved paths and aborts the replay cleanly.
 
@@ -88,6 +84,39 @@ If remote main advances, discard no work: create a new clean reconciliation work
 | Remote main advanced | Tested commit and observed remote SHA | Reconcile again; never force-push |
 | CI pending/failing | Remote SHA and CI observation | Wait or repair before delivery claims |
 
+### Recover a rejected worker snapshot
+
+Read the failed attempt in `SwarmIntegrationError.executions`. A throttle
+receipt gives the provider's cooldown and may have no worker checkout.
+A snapshot rejection identifies a Git commit. The local host adapter pins
+the failed worker HEAD under `refs/recovery/workers/<commit>`. For custom
+hosts, preserve the exact commit before removing the detached worker. Record
+the frozen base from the attempt and the owner from the contract. Keep the
+worktree if it contains unpublished working-tree edits.
+
+```sh
+(
+  set -eu
+  ref="refs/recovery/${run_id:?}/${node_id:?}/${attempt:?}"
+  git check-ref-format "$ref"
+  for oid in "${snapshot:?}" "${frozen_base:?}"; do
+    resolved=$(git rev-parse --verify --end-of-options "$oid^{commit}")
+    test "$resolved" = "$oid"
+  done
+  git update-ref "$ref" "$snapshot" ""
+  git diff --name-only --no-renames "$frozen_base" "$snapshot" --
+  git diff --check "$frozen_base" "$snapshot" --
+)
+```
+
+Use full commit IDs from the receipt and trusted identifiers. The empty old value makes the reference create-only. Stop on any failure and inspect an existing reference before reusing it. A whitespace failure leaves the new recovery reference intact.
+
+Compare the listed paths against the original ownership boundary. Give the
+owner the rejection and the preserved commit. For a corrected attempt, run
+the frozen acceptance checks against its new clean Git snapshot and integrate
+through the ordinary verified path. If another node already integrated,
+retain its integration receipt and any saved reuse proposal.
+
 ## Executable simulations
 
 The simulations use temporary state files, worktrees and local bare Git remotes. They do not contact or push to production repositories.
@@ -103,3 +132,19 @@ node --experimental-strip-types --test \
 ```
 
 Expected result: every simulation passes. A skipped, blocked or unavailable external observation is not a pass and must retain its exact next action.
+
+### Task-scoped fleet graph registration
+
+For a context-bearing task, the trusted launcher can provide `EMDASH_CONTEXT_GRAPH_BINDING` as JSON with `node`, `binary`, `statePath`, `taskId`, `checkpointId`, `repoId`, and `checkout`. Use absolute paths for the two executables, run-state file and checkout. The launcher compares the checkout to the worker workspace and consumes the binding before spawning the client. The Codex subscription route replaces the standard Codebase Memory registration. Claude adds the guarded server to strict MCP configuration. The strict OpenCode route adds it to the pinned operator profile overlay and preserves the operator’s permissions. The selected skills checkout must contain `bin/context-graph-mcp.ts`. Supply this binding from the host task coordinator and keep it out of worker prompts.
+
+Generate the binding from the current durable state before launching the worker. The command verifies the checkpoint scope, policy and expiry against the selected checkout.
+
+```bash
+EMDASH_CONTEXT_GRAPH_BINDING=$(node --experimental-strip-types bin/context-graph-query.ts \
+  --binding "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$REPO_ID" "$WORKTREE") || exit 1
+export EMDASH_CONTEXT_GRAPH_BINDING
+```
+
+A coordinator can also set `EMDASH_CONTEXT_GRAPH_REQUEST` with `binary`, `statePath`, `taskId`, and `repoId`. The launcher derives the binding against the selected worker checkout before starting the child. It rejects a stale request and removes the request from the child environment. Supply one request or precomputed binding per turn through the trusted coordinator. A gateway service pin establishes runtime availability. A per-task dispatch still needs its own trusted binding.
+
+When staging a revision-pinned OpenClaw gateway bundle, include `config/context-graph-runtime.json` and each path listed in its `files` array from the same commit as the launcher. The existing runtime bundle doctor verifies the graph files whenever the selected revision contains the manifest. Older revision bundles remain verifiable under their own inventory.

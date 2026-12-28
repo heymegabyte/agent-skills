@@ -3,40 +3,42 @@
 Hardened Twilio Messaging MCP server — forged from the Twilio Messaging v1 OpenAPI spec
 (`twilio_messaging_v1.json`) with `--harden`. All 58 tools retained (no pruning applied).
 
-**This version supersedes `mcp-servers/twilio-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `twilio-mcp/` directory.
+Use one Twilio server at a time. Both variants enforce response limits and deadlines. This variant also checks the serialized input budget and uses strict input schemas.
 
-## Why hardened?
+## Local call budget
 
-The unhardened `twilio-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Twilio calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
 
-This server adds all 7 hardening surfaces:
+## Handler checks and optional integrations
+
+Audit logging requires a database binding, migration and explicit handler wrapper.
 
 | Surface | Implementation |
 |---|---|
-| Resource limits | 64KB args + 1MB response hard caps per handler |
-| Request timeout | 30s `AbortController` on every fetch |
+| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
+| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
+| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
+| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
 | Strict Zod schemas | `.strict()` on all 58 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` — D1-backed call log (wire up AUDIT_DB binding) |
-| PII scrubber | `src/scrub-pii.ts` — redacts tokens/keys/phone numbers before audit logging |
+| Local rate limit | Optional rolling minute across all tools in this process |
+| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
+| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
 | DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
 
 ## Tools (58 — no pruning applied)
 
 ### Alpha Senders
+
 - `ListAlphaSender` — List alpha senders for a messaging service
 - `CreateAlphaSender` — Add an alpha sender to a messaging service
 - `FetchAlphaSender` — Fetch a specific alpha sender
 - `DeleteAlphaSender` — Remove an alpha sender from a messaging service
 
 ### Brand Registrations (A2P 10DLC)
+
 - `FetchBrandRegistrations` — Fetch a brand registration
 - `UpdateBrandRegistrations` — Update a brand registration
 - `ListBrandRegistrations` — List brand registrations
@@ -44,26 +46,31 @@ This server adds all 7 hardening surfaces:
 - `CreateBrandRegistrationOtp` — Generate OTP for brand registration
 
 ### Brand Vetting
+
 - `ListBrandVetting` — List brand vetting records
 - `CreateBrandVetting` — Create brand vetting
 - `FetchBrandVetting` — Fetch a brand vetting record
 
 ### Channel Senders
+
 - `ListChannelSender` — List channel senders for a messaging service
 - `CreateChannelSender` — Add a channel sender
 - `FetchChannelSender` — Fetch a channel sender
 - `DeleteChannelSender` — Remove a channel sender
 
 ### Deactivations
+
 - `FetchDeactivation` — Fetch deactivation data by date
 
 ### Destination Alpha Senders
+
 - `ListDestinationAlphaSender` — List destination alpha senders
 - `CreateDestinationAlphaSender` — Add a destination alpha sender
 - `FetchDestinationAlphaSender` — Fetch a destination alpha sender
 - `DeleteDestinationAlphaSender` — Remove a destination alpha sender
 
 ### Domain Certificates & Config (Link Shortening)
+
 - `FetchDomainCertV4` — Fetch domain certificate (v4)
 - `UpdateDomainCertV4` — Update domain certificate (v4)
 - `DeleteDomainCertV4` — Delete domain certificate (v4)
@@ -73,23 +80,28 @@ This server adds all 7 hardening surfaces:
 - `FetchDomainDnsValidation` — Fetch DNS validation record for a domain
 
 ### External Campaigns (A2P 10DLC)
+
 - `CreateExternalCampaign` — Create an externally registered campaign
 
 ### Link Shortening
+
 - `CreateLinkshorteningMessagingService` — Associate link shortening domain with a service
 - `DeleteLinkshorteningMessagingService` — Disassociate link shortening domain
 - `FetchLinkshorteningMessagingServiceDomainAssociation` — Fetch link shortening association
 
 ### Phone Numbers
+
 - `ListPhoneNumber` — List phone numbers in a messaging service
 - `CreatePhoneNumber` — Add a phone number to a messaging service
 - `FetchPhoneNumber` — Fetch a specific phone number
 - `DeletePhoneNumber` — Remove a phone number from a messaging service
 
 ### Request Managed Cert
+
 - `UpdateRequestManagedCert` — Update a request-managed TLS certificate
 
 ### Messaging Services
+
 - `ListService` — List all messaging services
 - `CreateService` — Create a messaging service
 - `FetchService` — Fetch a messaging service
@@ -97,12 +109,14 @@ This server adds all 7 hardening surfaces:
 - `DeleteService` — Delete a messaging service
 
 ### Short Codes
+
 - `ListShortCode` — List short codes in a messaging service
 - `CreateShortCode` — Add a short code to a messaging service
 - `FetchShortCode` — Fetch a short code
 - `DeleteShortCode` — Remove a short code
 
 ### Toll-Free Verification
+
 - `FetchTollfreeVerification` — Fetch a toll-free verification
 - `UpdateTollfreeVerification` — Update a toll-free verification
 - `DeleteTollfreeVerification` — Delete a toll-free verification
@@ -110,6 +124,7 @@ This server adds all 7 hardening surfaces:
 - `CreateTollfreeVerification` — Submit a toll-free verification
 
 ### US App-to-Person (A2P 10DLC Campaigns)
+
 - `ListUsAppToPerson` — List US A2P campaigns for a messaging service
 - `CreateUsAppToPerson` — Create a US A2P campaign
 - `FetchUsAppToPerson` — Fetch a US A2P campaign
@@ -118,69 +133,43 @@ This server adds all 7 hardening surfaces:
 - `FetchUsAppToPersonUsecase` — Fetch available use cases for US A2P
 
 ### Usecases
+
 - `FetchUsecase` — Fetch available messaging service use cases
 
 ## Setup
 
 ```bash
 cd mcp-servers/twilio-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Configure a stdio launch with `node` and the absolute path to the built entry. Use the parent process or a secret manager to supply credentials.
 
 ```json
 {
   "mcpServers": {
     "twilio-hardened-mcp": {
       "command": "node",
-      "args": ["dist/index.js"],
-      "env": {
-        "API_KEY": "<your-twilio-auth-token>"
-      }
+      "args": ["/absolute/path/to/mcp-servers/twilio-hardened-mcp/mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-Replace `<your-twilio-auth-token>` with your Twilio Auth Token. The server passes it as
-`Authorization: Bearer $API_KEY` on every request.
+## Authentication
 
-## Auth note
+- Prefer [restricted keys](https://www.twilio.com/docs/iam/api-keys/restricted-api-keys) with the permissions your tools need.
+- Pass `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together for [HTTP Basic](https://www.twilio.com/docs/usage/requests-to-twilio).
+- For [OAuth](https://www.twilio.com/docs/iam/oauth-apps/overview), omit both key variables and pass a current `TWILIO_ACCESS_TOKEN`.
+- Legacy `API_KEY` accepts a bearer access token only. Never set it to an API key SID, API key secret or account Auth Token.
+- A complete pair takes priority. An invalid or partial pair stops dispatch even if an OAuth token is available.
+- Rotate the pair together and restart the stdio child. Keep the old key until you verify the replacement, then revoke it.
 
-Twilio uses HTTP Basic Auth (`AccountSid:AuthToken`) in its official client, but this
-server passes `API_KEY` as a Bearer token — suitable for Twilio API Keys (created at
-console.twilio.com/user/api-keys). For production, use your secrets manager rather than
-a plain env var.
+## Maintenance
 
-Base URL: `https://messaging.twilio.com/v1`
+- Run `npm run check:mcp-catalog` from the repository root to check both variants offline. Synthetic responses do not establish live account permissions.
+- Compare a fresh build against the [Messaging specification](https://github.com/twilio/twilio-oai/blob/main/spec/json/twilio_messaging_v1.json) before replacing the snapshot.
+- Retain the legacy package for compatibility. Replace its client registration when switching to the hardened package and check discovery before a read-only smoke test.
 
-## Re-generate
-
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  https://raw.githubusercontent.com/twilio/twilio-oai/main/spec/json/twilio_messaging_v1.json \
-  mcp-servers/twilio-hardened-mcp \
-  --name twilio-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
-```
-
-## Migrating from twilio-mcp/
-
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `twilio-mcp` → `twilio-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/twilio-mcp/` once satisfied: `mv mcp-servers/twilio-mcp mcp-servers/twilio-mcp-archived`
-
-The unhardened `mcp-servers/twilio-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
-
-## Generated
-
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: Twilio - Messaging v1.0.0 (33 paths → 58 operations, no pruning).
+The original 2026-06-18 snapshot includes 33 paths and 58 operations. The checked-in sources include subsequent local fixes.

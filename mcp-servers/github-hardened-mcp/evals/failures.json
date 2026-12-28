@@ -1,0 +1,57 @@
+{
+  "server": "github-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "repos/get",
+      "input": {
+        "owner": "example",
+        "repo": "demo"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "message": "private-marker read-missing Not Found",
+          "status": "404"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 404
+      },
+      "expected_message_contains": "HTTP 404"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "repos/get-branch",
+      "input": {
+        "owner": "example",
+        "repo": "demo",
+        "branch": "fix/a+b"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo/branches/fix%2Fa%2Bb"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "message": "private-marker read-throttled API rate limit exceeded"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 429
+      },
+      "expected_message_contains": "HTTP 429"
+    }
+  ]
+}

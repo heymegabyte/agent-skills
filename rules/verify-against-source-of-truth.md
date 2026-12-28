@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "testing"
+triggers: ["verify against the source of truth", "verify-against-source-of-truth", "reconcile display with store", "lying-empty"]
+---
+
 # Verify Against Source of Truth (Data Reconciliation)
 
 Render-integrity verification is BLIND to wrong-data. A surface that loads cleanly — 200, 0 console errors, 0 failed requests, axe-clean, a screenshot that looks fine — can still display the WRONG data (an empty state while real records exist, or a stale/different count). Every prior check only proved *"the UI renders what its endpoint returns"* — never *"the endpoint returns what the AUTHORITATIVE STORE actually contains."* Close that gap: reconcile display-vs-store, not just render-vs-endpoint.
@@ -15,7 +21,7 @@ Cross-links: `[[verification-loop]]` `[[response-key-mismatch-lying-empty]]` `[[
 
 For every surface that DISPLAYS stored data, verification MUST cross-check two independent things:
 
-1. **Ground truth** — query the AUTHORITATIVE STORE directly (D1 table / Tinybird / R2 / Stripe) for the real account: does it have records for this concept? (`SELECT COUNT(*) … WHERE org_id = <real user>`).
+1. **Ground truth** — query the AUTHORITATIVE STORE directly (D1 table / R2 / Stripe) for the real account: does it have records for this concept? (`SELECT COUNT(*) … WHERE org_id = <real user>`).
 2. **Display** — call the surface's endpoint AS THE REAL USER (real session, real browser if the API is bot-challenged) and extract what it shows.
 3. **Flag divergence** — `groundTruth > 0 && display == 0` → **LYING-EMPTY**. `groundTruth != display` (counts differ) → **WRONG-SOURCE / STALE**. `groundTruth == 0 && display == 0` → honest-empty (fine).
 
@@ -37,3 +43,11 @@ For trackable surfaces (pageviews, submissions, events, orders): perform the act
 - Marking a section "verified, populated" on a green render + a screenshot, without a ground-truth count behind it.
 - Trusting a `200` as "the data is right" — a wrong-source endpoint returns 200.
 - Verifying with a test-org account that has no data (everything honestly-empty → nothing to reconcile) when the real user's account is where the data + the bug live.
+
+## A git-push "✅" can be stale — re-verify durable landing from a FRESH independent read (2026-12-26)
+
+A push/merge confirmation reflects state at that instant; in a PR-active or multi-session repo, **concurrent work can overwrite your commit seconds later** (a parallel session's PR merge / force-update rewrites `main`). An in-process `git merge-base --is-ancestor HEAD origin/main` "✅ pushed" that passed moments ago is NOT proof the change is durably on `origin/main` now.
+
+- **Re-verify from a fresh `git clone --depth 1` (or `git ls-tree -r FETCH_HEAD`)** — not the working clone whose remote-tracking ref may be stale. Confirm your files/commit are actually in the current tip's tree before claiming done.
+- **Before building in a shared repo, check for an active owner.** Grep the issue tracker / branch list / recent PRs for in-flight work on the same concern — a parallel session may already own it (and ship a better solution). Building blind risks a redundant, overwritten commit + a collision.
+- Reference incident: a `coolify.megabyte.space` LiteLLM-config commit reported "✅ pushed `345b3de8`"; a fresh clone minutes later showed `345b3de8` was a *parallel finops session's* merged PR (`meg-1727-paperclip-auto-fallback-drift-gate`) that had rewritten `main` — the config was gone and the exact concern was already shipped (better) by that session. Correct move: stand down, don't re-push, route any delta to the owner. Cross-links: [[agent-resilience-discipline]] · [[openspec-change-ownership]] · [[parallel-subagent-economy]].

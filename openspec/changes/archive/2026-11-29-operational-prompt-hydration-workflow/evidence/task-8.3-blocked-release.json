@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "taskId": "8.3",
+  "state": "BLOCKED",
+  "observedAt": "2026-11-26T02:17:33Z",
+  "package": {
+    "name": "@theme.tools/sdk",
+    "sourceVersion": "1.0.0",
+    "expectedNextVersion": "1.0.1",
+    "sourceCommit": "43e1cd10c3cc5bf0b76f06ddcdcd179e511a3295",
+    "sourceRepository": "https://github.com/heymegabyte/theme.tools",
+    "changesetPath": ".changeset/quiet-bridges-report.md",
+    "changesetApplied": false
+  },
+  "registryObservation": {
+    "authoritativeRegistry": "https://nexus.megabyte.space/repository/npm-group/",
+    "aliasRegistry": "https://registry.megabyte.space/repository/npm-group/",
+    "command": "npm view @theme.tools/sdk version dist.integrity dist.tarball --json --registry=<registry>",
+    "status": "expected-version-absent",
+    "observedVersion": "1.0.0",
+    "expectedVersionPresent": false,
+    "integrity": "sha512-pUqMOMZIqPSK2RG5U0Jmoyeli5b4AZUFbl1e1kOFER2fVkpSb3GsvkkGE+ThwHePovEw9ee4/ZSCQ3VXhfkGKA==",
+    "tarball": "https://nexus.megabyte.space/repository/npm-group/@theme.tools/sdk/-/sdk-1.0.0.tgz"
+  },
+  "releaseWorkflow": {
+    "path": ".github/workflows/release-publish-oidc.yml",
+    "approvedTriggers": ["push tag v*.*.*", "workflow_dispatch"],
+    "matchingRuns": [],
+    "manualRerunSafe": false
+  },
+  "qualificationRuns": [
+    {
+      "name": "Registry spec",
+      "runId": 45740312346,
+      "jobId": 139643399036,
+      "url": "https://github.com/heymegabyte/theme.tools/actions/runs/45740312346",
+      "sourceCommit": "063a210a41e5301f7f3d582cc1f6faf343b5b502",
+      "status": "failure",
+      "stepsStarted": false,
+      "annotation": "The current-main registry job failed with zero executed steps; the API returned no job log, matching the previously captured account billing/spending pre-step failure mode."
+    },
+    {
+      "name": "Naming hygiene",
+      "runId": 45740312328,
+      "jobId": 139643398894,
+      "url": "https://github.com/heymegabyte/theme.tools/actions/runs/45740312328",
+      "sourceCommit": "063a210a41e5301f7f3d582cc1f6faf343b5b502",
+      "status": "failure",
+      "stepsStarted": false,
+      "annotation": "The current-main naming job failed with zero executed steps; the API returned no job log, matching the previously captured account billing/spending pre-step failure mode."
+    },
+    {
+      "name": "Package distribution contract",
+      "runId": 45740312388,
+      "jobId": 139647107207,
+      "url": "https://github.com/heymegabyte/theme.tools/actions/runs/45740312388",
+      "sourceCommit": "063a210a41e5301f7f3d582cc1f6faf343b5b502",
+      "status": "failure",
+      "stepsStarted": false,
+      "annotation": "Attempt 2 failed with zero executed steps. GitHub's check-run annotation states: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "github-actions-billing",
+      "owner": "GitHub organization billing administrator",
+      "reason": "Current-main qualification attempt 2 failed before any step executed; GitHub's current check-run annotation explicitly identifies recent account payment failure or the Actions spending limit."
+    },
+    {
+      "id": "changeset-version-not-applied",
+      "owner": "theme.tools release maintainer",
+      "reason": "The SDK patch Changeset remains present on main while packages/sdk/package.json is still 1.0.0; dispatching publication now would not publish the expected 1.0.1 artifact."
+    },
+    {
+      "id": "published-version-absent",
+      "owner": "theme.tools release maintainer",
+      "reason": "The authoritative registry returns 1.0.0, no approved release workflow run published 1.0.1, and this host is not authenticated to npm."
+    }
+  ],
+  "resumableAction": {
+    "owner": "theme.tools release maintainer with GitHub billing and registry release authority",
+    "preconditions": [
+      "Restore GitHub Actions billing or raise the organization spending limit without changing repository code.",
+      "Apply the committed SDK and UI Changesets through the approved versioning path and commit the resulting 1.0.1 SDK version on current main.",
+      "Rerun the failed qualification workflows and require all jobs to start and pass."
+    ],
+    "steps": [
+      "Fetch current main and confirm it contains feature source commit 43e1cd10c3cc5bf0b76f06ddcdcd179e511a3295 plus the approved versioning commit.",
+      "Invoke .github/workflows/release-publish-oidc.yml through its approved trigger; do not bypass it with a direct registry publish.",
+      "Observe a successful workflow run and fetch @theme.tools/sdk@1.0.1 from https://nexus.megabyte.space/repository/npm-group/.",
+      "Inspect the fetched package version, integrity, exports, and release-chain contract before unblocking consumer task 8.4."
+    ],
+    "stopCondition": "Remain BLOCKED if Actions cannot start, qualification does not pass, the versioning commit is absent, the release workflow fails, or the authoritative registry does not return immutable @theme.tools/sdk@1.0.1 contents matching the approved source."
+  },
+  "claimLimits": [
+    "No release tag was created.",
+    "No workflow dispatch or manual registry publish was attempted.",
+    "No billing or spending setting was changed.",
+    "Package publication and consumer adoption are not claimed."
+  ]
+}

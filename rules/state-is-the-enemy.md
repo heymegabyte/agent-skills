@@ -1,11 +1,14 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "state-is-the-enemy"
 priority: 2
 pack: "core"
 triggers:
-  - "let "
+  - "worker state"
+  - "cross-request leak"
+  - "module-level let"
+  - "module-scope let"
   - "module scope"
   - "in-memory"
   - "cache"
@@ -22,83 +25,58 @@ paths:
   - "apps/*/src/worker/**"
 ---
 
-# State Is the Enemy — Push to DOs or Eliminate
+# Worker state isolation
 
-A Worker isolate boots, serves a request, and may be evicted at any time. Module-level `let`/`const` that accumulates mutable state across requests is a bug that only manifests under concurrent load — and CF Workers run concurrent requests in the same isolate during warm periods.
+A [Worker isolate](https://developers.cloudflare.com/workers/reference/how-workers-works/) can handle overlapping requests and may be evicted at any time. Decide who owns each value, how long it must survive and what happens when a read is stale.
 
-- If state must persist across requests → Durable Object, D1, KV, or R2.
-- If state does not need to persist → compute on demand, cache at CDN — not in Worker memory.
+## Three failure modes
 
-## The three failure modes
+### Identity crosses requests
 
-### 1. Module-scope mutable variables
+A module variable can change while the first request awaits I/O. Keep principals, request bodies, streams and trace IDs local to the invocation. Derive tenant scope from verified membership before constructing storage keys.
 
-- `let requestCount` or `let lastUser` at module scope creates race conditions and cross-request data leaks under concurrency.
-- Fix: eliminate mutable module-scope variables. Compute counts from D1/KV. Pass user as a local variable per request.
+### A cached decision outlives its authority
 
-### 2. In-memory cache with no isolation guarantee
+[KV is eventually consistent](https://developers.cloudflare.com/kv/concepts/how-kv-works/). Updates and cached misses can remain stale for 60 seconds or longer. A publisher’s `expirationTtl` controls key lifetime. A reader’s `cacheTtl` controls caching. Neither guarantees a revocation deadline.
 
-- A `Map` used as a feature-flag cache gives inconsistent values under concurrent writes, empty caches after isolate restart, and stale values after D1 toggles (could be hours).
-- Fix: KV with a 60-second TTL — consistent, shared across isolates, auto-expires.
+- Use a tenant-scoped key for optional presentation flags. Disable the optional behavior on a miss, malformed response or outage.
+- Check permissions, emergency stops and session revocation against the authoritative service. Deny protected work if the decision is unavailable.
+- Keep private responses out of shared caches. [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) entries are local to a data center.
 
-### 3. Singleton that should be a Durable Object
+### A counter splits across isolates
 
-- A `Map<string, { count; resetAt }>` rate limiter is per-isolate: a user hitting 5 isolates gets 5× the allowed rate.
-- Fix: Durable Object with transactional `storage.put/get` — single authoritative counter per user, globally.
+Each isolate can admit a full window independently. The [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) suits approximate abuse control per location. A strict quota needs one authority for every path that consumes it.
 
-See `reference/state-is-the-enemy.md` for annotated bug+fix code for all three patterns.
+- Route a verified tenant and subject tuple to one Durable Object per quota. Include the operation when limits differ.
+- Check and increment in one conditional SQL write. An unrelated network await between read and write can interleave other work.
+- Return 429 for exhausted quota. On storage failure, withhold admission and surface an availability error. Define retry and deduplication semantics before charging for an operation.
 
-## Canonical state routing
+## Choose the owner
 
-| State type | Correct home |
-|---|---|
-| Per-user rate limit | Durable Object (not Worker Map, not Redis) |
-| WebSocket session | Durable Object (not Worker global) |
-| Distributed lock | Durable Object (not Worker boolean) |
-| Feature flag value | KV (60s TTL) (not Worker Map) |
-| Per-request context | local variable (not module-scope `let`) |
-| User session / JWT | Cookie + D1 (not Worker Map) |
-| AI conversation history | D1 + DO (not Worker array) |
-| Tenant config | KV (60s TTL) (not Worker object) |
-| File/blob | R2 (not Worker Buffer) |
+| State | Owner and recovery |
+| --- | --- |
+| Request context | Local variables or Hono request context. Release streams after use. |
+| Session | Verify the cookie or token and consult authoritative revocation state when required. |
+| Feature flags and tenant settings | Use KV for stale-tolerant display values. Read access policy from the authority. |
+| Conversation history | Persist tenant-scoped records in D1. Coordinate concurrent edits per conversation if needed. |
+| Strict counter or lease | Use one SQLite-backed Durable Object per key. Fence stale lease holders at the resource. |
+| Shared WebSocket room | Use a Durable Object with hibernation. Restore connection metadata from attachments and durable records. |
+| Files | Store objects in R2. Review public cache lifetime separately when replacing or removing a file. |
 
-## Stateless design checklist (every Worker PR)
+With [D1 read replication](https://developers.cloudflare.com/d1/best-practices/read-replication/), use Sessions for sequential consistency and carry the bookmark across related requests. A new unconstrained session can start behind the primary.
 
-- [ ] No `let` or `var` at module scope accumulating state across requests
-- [ ] No `Map` / `Set` / `Array` at module scope used as a cache
-- [ ] Every cache goes through KV or CF Cache API, not Worker memory
-- [ ] Rate limiters implemented as DOs
-- [ ] WebSocket sessions implemented as DOs
-- [ ] Every piece of "per-tenant" state routes through a DO stub or D1
-- [ ] Module-scope `const` are immutable config only (URLs, regexes, Zod schemas)
+## Recovery and review
 
-## Immutable module-scope constants are fine
+- Share immutable configuration such as string constants. A `const` binding permits object mutation and freezing a Set still permits additions.
+- Persist decisions before relying on them after restarts. [Hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) preserves sockets while discarding object memory.
+- Use durable alarms for scheduled entity work. Make handlers idempotent because delivery can repeat.
+- Test overlapping identities, stale reads, missing data, storage failures, restarts and both sides of the quota deadline.
+- Observe denied admissions and unavailable decisions separately. Keep raw credentials and personal data out of traces.
 
-The rule applies to **mutable** state only. Immutable `const` at module scope — frozen sets, Zod schemas, string constants — are safe and encouraged. See `reference/state-is-the-enemy.md` for the canonical example.
+Run `node --test tests/worker-state-routing.test.mjs` against the examples in `reference/state-is-the-enemy.md`. Check actual binding configuration, migrations, RPC and reconnect behavior in an isolated Worker environment before release.
 
-## Durable Objects capabilities
+## Related rules
 
-- Per-entity serialized execution (no race conditions)
-- Transactional SQLite storage (`this.state.storage`)
-- Global singleton per ID (not per-isolate)
-- WebSocket hibernation for long-lived connections
-- Alarms for scheduled per-entity work
-
-Use DOs without apology. `[[cloudflare-lock-in-is-leverage]]` explicitly endorses deep DO usage.
-
-## Anti-patterns
-
-- `const cache = new Map()` at module top level used as an LRU
-- `let currentUser` at module scope "for performance"
-- Rate limiter as a Worker-scope counter (broken under multi-isolate deployment)
-- "We'll add DOs later when it becomes a problem" — the problem is invisible until prod breaks
-- WebSocket session state in Worker memory (evicted = session lost)
-- `setInterval` / `setTimeout` at module scope (does not work in CF Workers)
-
-## Cross-links
-
-- `[[cloudflare-lock-in-is-leverage]]` — DOs are the canonical CF stateful primitive
-- `[[zod-everywhere]]` — stateless Workers validate all state at every boundary entry
-- `[[production-observability-default-on]]` — stateless Workers produce clean traces; stateful ones produce confusing overlapping traces
-- `[[fail-fast-build-fail-soft-prod]]` — stateful bugs fail softly in prod (wrong counts, stale caches); detect via observability
-- `[[hono-api]]` — Hono middleware context (`c.set` / `c.get`) is request-scoped and safe; module scope is not
+- `[[hono-api]]` and `[[zod-everywhere]]` cover request context and input validation.
+- `[[cloudflare-lock-in-is-leverage]]` covers service selection.
+- `[[production-observability-default-on]]` and `[[fail-fast-build-fail-soft-prod]]` cover monitoring and failure handling.

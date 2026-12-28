@@ -1,0 +1,32 @@
+{
+  "server": "openai-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "scoring": "__meta_list_tools",
+      "expected_tool_count_min": 12,
+      "expected_tool_names_include": [
+        "retrieveModel",
+        "listFiles"
+      ]
+    },
+    {
+      "id": "reject-large-arguments",
+      "tool": "retrieveModel",
+      "scoring": "argument-limit"
+    },
+    {
+      "id": "reject-large-response",
+      "tool": "retrieveModel",
+      "input": {
+        "model": "example-v1"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/models/example-v1"
+      },
+      "scoring": "response-limit"
+    }
+  ]
+}

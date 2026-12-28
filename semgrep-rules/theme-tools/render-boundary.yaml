@@ -1,0 +1,30 @@
+rules:
+  - id: theme-render-unchecked-input
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Decode JSON as unknown and check it against your current component
+      and action catalog before calling the renderSpec adapter.
+    metadata:
+      category: correctness
+      references:
+        - https://json-render.dev/docs
+        - https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
+    pattern: renderSpec(JSON.parse(...), ...)
+  - id: theme-json-render-unvalidated-cast
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      A TypeScript assertion or annotation cannot validate JSON at runtime.
+      Decode as unknown, check the tree against the component catalog, and
+      require a valid result before rendering.
+    metadata:
+      category: security
+      references:
+        - https://json-render.dev/docs
+        - https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions
+    pattern-either:
+      - pattern: JSON.parse(...) as JsonRenderNode
+      - pattern: "const $NODE: JsonRenderNode = JSON.parse(...)"
+      - pattern: "let $NODE: JsonRenderNode = JSON.parse(...)"
+      - pattern: "var $NODE: JsonRenderNode = JSON.parse(...)"

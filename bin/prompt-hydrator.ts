@@ -6,20 +6,28 @@
  * bounded provider work in the artifact; agents execute those prompts through capabilities their
  * host actually provides. No unavailable provider is silently treated as evidence.
  */
+import { validateSchemaInstance } from './validate-schema-instance.ts';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
+  accessSync,
+  constants,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   readdirSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { compileMcpCatalogScope, type McpCatalogScope } from './mcp-catalog-scope.ts';
+import { scrubCredentialText, SENSITIVE_KEY_RE } from './lib/telemetry-privacy.ts';
 import { LangfuseSafeClient } from './lib/langfuse-safe.ts';
 import {
   buildCategoricalSaturation,
@@ -137,7 +145,9 @@ export interface HydratorInput {
   now?: string;
   edition?: string;
   timeoutMs?: number;
+  /** @deprecated Domain labels and free text do not verify evidence. */
   verifiedDecisionDomains?: DecisionContextDomain[];
+  /** @deprecated Only an explicit assignment in the request authorizes an architect. */
   architectAssignmentEvidence?: string;
   researchReceipts?: HydrationResearchReceiptInput[];
 }
@@ -150,6 +160,7 @@ export interface HydrationResearchReceiptInput {
   decisionImpact: string;
   summary: string;
   relevantPaths: string[];
+  review?: DecisionReview;
 }
 
 export interface HydrationResearchReceipt extends HydrationResearchReceiptInput {
@@ -428,18 +439,24 @@ export interface GreenfieldCascade {
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g, '[REDACTED:github-token]'],
   [/\bsk-(?:live|test|proj)-[A-Za-z0-9_-]{16,}\b/g, '[REDACTED:api-key]'],
-  [/\b(?:Bearer\s+)[A-Za-z0-9._~+/-]{20,}=*\b/gi, 'Bearer [REDACTED:bearer-token]'],
-  [/(\b(?:password|secret|token|api[_-]?key)\s*[=:]\s*)[^\s,;]+/gi, '$1[REDACTED:secret]'],
+  [/(\bauthorization[ \t]*:[ \t]*Basic[ \t]+)[A-Za-z0-9+/]+=*/gi, '$1[REDACTED:basic]'],
+  [/\bBearer[ \t]+[A-Za-z0-9._~+/-]{8,}=*/gi, 'Bearer [REDACTED:bearer-token]'],
+  [/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi, '$1[REDACTED]@'],
+  [/(\b(?:password|passwd|secret|token|api[_-]?key|client[_-]?secret|(?:access|refresh)[_-]?token|x-amz-signature|sig)["']?[ \t]*[=:][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi, '$1[REDACTED:secret]'],
 ];
 
 const NARROW_SIGNAL = /\b(fix|bug|broken|regression|typo|focused|narrow|prototype|spike|poc|proof of concept)\b/i;
 const GREENFIELD_SIGNAL = /\b(clone|build|create|make|launch|greenfield|complete|full)\b/i;
 const MATERIAL_DECISION_SIGNAL = /\b(add|architect|architecture|build|change|create|deploy|design|enhance|feature|implement|integration|migrate|optimi[sz]e|platform|product|security|system prompt|website|workflow)\b/i;
 const PRODUCT_DECISION_SIGNAL = /\b(app|application|business|customer|feature|market|platform|product|saas|site|user|website)\b/i;
-const EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL = /\b(?:you are|you're|i (?:explicitly )?assign you as|architect role[: ]+)(?:explicitly )?(?:the )?(?:assigned )?architect\b|\barchitect role\s*:\s*assigned\b/i;
+const EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL = /^(?:(?:you are|you're|i (?:explicitly )?assign you as) (?:explicitly )?(?:assigned )?(?:the )?architect|architect role\s*:\s*assigned)(?:[.,!\n]|$)/i;
+const SENSITIVE_DECISION = /\b(security|vulnerabilit(?:y|ies)|auth(?:entication|orization)?|payments?|billing|financial|medical|legal|compliance|privacy|tenant isolation|credentials?|secrets?)\b/i;
+function material(prompt: string, route: HydrationRoute): boolean {
+  return route === 'greenfield-saas' || MATERIAL_DECISION_SIGNAL.test(prompt) || SENSITIVE_DECISION.test(prompt);
+}
 
 const CAPABILITY_TEMPLATES: Array<[string, string, string[]]> = [
-  ['identity-access', 'Identity, authentication and recovery', ['workspace']],
+  ['identity-access', 'Identity, authentication and recovery', []],
   ['onboarding', 'Onboarding and first-run activation', ['identity-access']],
   ['workspace', 'Workspaces, membership and tenancy', ['identity-access']],
   ['page-editor', 'Page editing and content blocks', ['workspace']],
@@ -504,13 +521,14 @@ function stableId(prefix: string, ...parts: string[]): string {
 }
 
 export function redactSecrets(value: string): string {
-  return SECRET_PATTERNS.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), value);
+  const screened = SECRET_PATTERNS.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), value);
+  return scrubCredentialText(screened);
 }
 
 function safeRead(path: string, maxBytes = 256_000): string {
   try {
-    const size = statSync(path).size;
-    if (size > maxBytes) return '';
+    const file = statSync(path);
+    if (!file.isFile() || file.size > maxBytes) return '';
     return readFileSync(path, 'utf8');
   } catch {
     return '';
@@ -518,6 +536,7 @@ function safeRead(path: string, maxBytes = 256_000): string {
 }
 
 function findCheckout(start: string): string {
+  if (!start.trim() || !directoryAvailable(start)) throw new Error('Expected an existing checkout directory');
   let current = resolve(start);
   while (dirname(current) !== current) {
     if (existsSync(join(current, '.git')) || existsSync(join(current, 'AGENTS.md'))) return current;
@@ -530,6 +549,7 @@ function listInstructionFiles(root: string): InstructionRecord[] {
   const candidates = ['AGENTS.md', 'CLAUDE.md', 'CODEX.md', 'GEMINI.md', 'AGENTSKILLS.md'];
   return candidates.filter((name) => existsSync(join(root, name))).map((name) => {
     const content = safeRead(join(root, name));
+    if (!content.trim()) throw new Error('Cannot load repository instructions: ' + name);
     return { path: name, sha256: sha(content), authority: name === 'AGENTS.md' ? 'repository' : 'surface' };
   });
 }
@@ -546,15 +566,43 @@ function listActiveChanges(root: string): string[] {
 function readDependencies(root: string): Record<string, string> {
   const packagePath = join(root, 'package.json');
   if (!existsSync(packagePath)) return {};
-  try {
-    const parsed = JSON.parse(safeRead(packagePath)) as Record<string, Record<string, string> | undefined>;
-    return Object.fromEntries(Object.entries({
-      ...(parsed.dependencies ?? {}),
-      ...(parsed.devDependencies ?? {}),
-    }).sort(([a], [b]) => a.localeCompare(b)));
-  } catch {
-    return {};
+  let manifest: unknown;
+  try { manifest = JSON.parse(safeRead(packagePath)); }
+  catch { throw new Error('Invalid package manifest'); }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('Invalid package manifest');
+  const entries = new Map<string, string>();
+  for (const field of ['peerDependencies', 'devDependencies', 'dependencies', 'optionalDependencies']) {
+    if (!Object.hasOwn(manifest, field)) continue;
+    const group: unknown = Reflect.get(manifest, field);
+    if (!group || typeof group !== 'object' || Array.isArray(group)) throw new Error('Invalid dependency section');
+    for (const [name, version] of Object.entries(group)) {
+      if (typeof version !== 'string') throw new Error('Invalid dependency version');
+      entries.set(name, version);
+    }
   }
+  return Object.fromEntries([...entries].sort(([a],[b]) => a.localeCompare(b)));
+}
+
+const WRANGLER_FILES = ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc'];
+const CLOUDFLARE_SURFACE = /\b(cloudflare|wrangler|workers\.dev)\b/i;
+
+// Probe only conventional local paths. A hit is a lead for review, never a passing check.
+function productMarker(root: string, name: string): boolean {
+  let path = root;
+  const directory = name.endsWith('/');
+  const parts = (directory ? name.slice(0, -1) : name).split('/');
+  for (const [i, part] of parts.entries()) {
+    path = join(path, part);
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return false;
+    if (i === parts.length - 1) return directory ? entry.isDirectory() : entry.isFile();
+    if (!entry.isDirectory()) return false;
+  }
+  return false;
+}
+
+function hasWranglerConfig(root: string): boolean {
+  return WRANGLER_FILES.some(name => productMarker(root, name));
 }
 
 function listRelevantFiles(root: string, prompt: string): string[] {
@@ -562,12 +610,12 @@ function listRelevantFiles(root: string, prompt: string): string[] {
     .filter((term) => !['this', 'that', 'with', 'from', 'clone', 'build', 'create'].includes(term))
     .slice(0, 8);
   try {
-    const files = execFileSync('rg', ['--files', '-g', '!node_modules', '-g', '!.git'], {
+    const files = execFileSync('rg', ['--files', '--null', '-g', '!node_modules', '-g', '!.git'], {
       cwd: root,
       encoding: 'utf8',
       timeout: 2_000,
       maxBuffer: 2_000_000,
-    }).split('\n').filter(Boolean);
+    }).split('\0').filter(Boolean);
     const ranked = files.map((file) => ({
       file,
       score: terms.reduce((score, term) => score + (file.toLowerCase().includes(term) ? 2 : 0), 0)
@@ -580,12 +628,13 @@ function listRelevantFiles(root: string, prompt: string): string[] {
 }
 
 function executableAvailable(name: string): boolean {
-  try {
-    execFileSync('sh', ['-lc', `command -v ${name}`], { stdio: 'ignore', timeout: 500 });
-    return true;
-  } catch {
-    return false;
-  }
+  return (process.env.PATH ?? '').split(delimiter).filter(Boolean).some(directory => {
+    const path = join(directory, name);
+    try {
+      accessSync(path, constants.X_OK);
+      return statSync(path).isFile();
+    } catch { return false; }
+  });
 }
 
 function directoryAvailable(path: string): boolean {
@@ -608,7 +657,7 @@ function providers(root: string, timeoutMs: number): ProviderRecord[] {
 }
 
 function detectReferenceProduct(prompt: string): string | null {
-  const match = prompt.match(/\b(?:clone|like|equivalent to|alternative to)\s+([A-Z][A-Za-z0-9.-]*|[a-z][a-z0-9.-]*)/i);
+  const match = redactSecrets(prompt).match(/\b(?:clone|like|equivalent to|alternative to)\s+([A-Z][A-Za-z0-9.-]*|[a-z][a-z0-9.-]*)/i);
   if (!match?.[1]) return null;
   return match[1].replace(/[.,!?]+$/, '');
 }
@@ -622,21 +671,28 @@ function classify(prompt: string, reference: string | null): HydrationRoute {
 
 export function classifyResearchNeed(prompt: string, route: HydrationRoute, relevantFiles: string[]): ResearchRoutingDecision {
   const reasons: string[] = [];
-  const highRisk = /\b(security|vulnerability|auth(?:entication|orization)?|payment|financial|medical|legal|compliance|privacy|tenant isolation|credential|secret)\b/i.test(prompt);
+  const highRisk = SENSITIVE_DECISION.test(prompt);
   const unstable = /\b(latest|current|today|price|pricing|limit|quota|availability|status|release|version|changelog|provider|cloudflare|license|licensing|recommend|best|compare|competitor)\b/i.test(prompt);
   const architecture = /\b(architect|architecture|migration|platform|distributed|durable|integration|provider|runtime|database|storage)\b/i.test(prompt);
+  const request = prompt.trim().replace(/\s+/g, ' ');
+  const searchRequest = /(?:^|[.!?] |\b(?:and|then|please) )(?:search|browse|research) the web\b/i;
+  const researchRequest = /\b(?:after|with|do|perform|conduct) (?:doing )?(?:heavy |deep |extensive )?web research\b/i;
+  const declinedResearch = /\b(?:no|never|without|avoid|not|don't|don’t) (?:(?:do|doing|perform|conduct|heavy|deep|extensive) )*(?:web research|(?:search|browse|research) the web)\b/i;
+  const explicitWebResearch = (searchRequest.test(request) || researchRequest.test(request)) && !declinedResearch.test(request);
   const tinyLocal = route === 'focused-change'
     && /\b(fix|rename|typo|format|copy|label|test)\b/i.test(prompt)
-    && !highRisk && !unstable && !architecture
+    && !material(prompt, route) && !unstable && !architecture && !explicitWebResearch
     && relevantFiles.length > 0;
+  if (explicitWebResearch) reasons.push('explicit-web-research');
   if (highRisk) reasons.push('high-stakes-or-sensitive-decision');
   if (unstable) reasons.push('time-sensitive-or-provider-evidence');
   if (architecture) reasons.push('architectural-or-runtime-decision');
   if (route === 'greenfield-saas') reasons.push('new-product-or-competitive-research');
+  if (material(prompt, route) && !reasons.length) reasons.push('material-decision-review');
   if (tinyLocal) reasons.push('bounded-stable-repository-evidence');
   const mode: ResearchRoutingDecision['mode'] = tinyLocal
     ? 'none'
-    : highRisk || route === 'greenfield-saas' || architecture
+    : material(prompt, route) || architecture || explicitWebResearch
       ? 'required'
       : unstable
         ? 'refresh'
@@ -645,7 +701,7 @@ export function classifyResearchNeed(prompt: string, route: HydrationRoute, rele
     mode,
     risk: highRisk ? 'high' : mode === 'none' ? 'low' : 'medium',
     reasons: reasons.length > 0 ? reasons : ['stable-task-no-fresh-external-evidence-required'],
-    freshnessRequired: unstable || route === 'greenfield-saas',
+    freshnessRequired: mode !== 'none',
     maximumElapsedMs: mode === 'none' ? 0 : highRisk ? 300_000 : 120_000,
     maximumSources: mode === 'none' ? 0 : highRisk ? 24 : 12,
     evidenceArtifactSchemaVersion: '1.0.0',
@@ -661,15 +717,15 @@ function buildDecisionReadiness(input: {
   dependencies: Record<string, string>;
   providers: ProviderRecord[];
   hasCloudflareConfig: boolean;
-  verifiedDecisionDomains: DecisionContextDomain[];
-  architectAssignmentEvidence?: string;
+  researchReceipts: HydrationResearchReceipt[];
 }): DecisionReadinessGate {
-  const materialDecision = input.route === 'greenfield-saas' || MATERIAL_DECISION_SIGNAL.test(input.prompt);
+  const materialDecision = material(input.prompt, input.route);
   const productDecision = input.route === 'greenfield-saas' || PRODUCT_DECISION_SIGNAL.test(input.prompt);
+  const requiresOperations = materialDecision && (input.hasCloudflareConfig
+    || CLOUDFLARE_SURFACE.test(input.prompt)
+    || Object.keys(input.dependencies).some((name) => /cloudflare|wrangler|hono/i.test(name)));
   const context7 = input.providers.find((provider) => provider.name === 'context7');
-  const verified = new Set(input.verifiedDecisionDomains);
-  const architectAssignmentVerified = Boolean(input.architectAssignmentEvidence?.trim())
-    || EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL.test(input.prompt);
+  const architectAssignmentVerified = EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL.test(input.prompt.trim());
   const requirements: DecisionContextRequirement[] = [
     {
       domain: 'instructions-and-authority',
@@ -681,21 +737,21 @@ function buildDecisionReadiness(input: {
     {
       domain: 'openspec-and-architecture',
       required: materialDecision,
-      status: !materialDecision ? 'not-applicable' : verified.has('openspec-and-architecture') ? 'verified' : input.specificationEvidenceIds.length > 0 ? 'discovered-not-loaded' : 'pending-research',
+      status: !materialDecision ? 'not-applicable' : input.specificationEvidenceIds.length > 0 ? 'discovered-not-loaded' : 'pending-research',
       evidenceIds: input.specificationEvidenceIds,
       nextAction: 'Read and reconcile applicable OpenSpec changes, durable specifications, approvals, and architectural decisions.',
     },
     {
       domain: 'implementation-and-tests',
       required: materialDecision,
-      status: !materialDecision ? 'not-applicable' : verified.has('implementation-and-tests') ? 'verified' : input.relevantFiles.length > 0 ? 'discovered-not-loaded' : 'pending-research',
+      status: !materialDecision ? 'not-applicable' : input.relevantFiles.length > 0 ? 'discovered-not-loaded' : 'pending-research',
       evidenceIds: [],
       nextAction: 'Inspect relevant source, tests, runtime configuration, history, and observed behavior—not only filenames.',
     },
     {
       domain: 'dependency-documentation',
       required: materialDecision && Object.keys(input.dependencies).length > 0,
-      status: !materialDecision || Object.keys(input.dependencies).length === 0 ? 'not-applicable' : verified.has('dependency-documentation') ? 'verified' : 'pending-research',
+      status: !materialDecision || Object.keys(input.dependencies).length === 0 ? 'not-applicable' : 'pending-research',
       evidenceIds: [],
       nextAction: context7?.availability === 'available'
         ? 'Resolve installed versions and load their current primary documentation through Context7 before choosing APIs.'
@@ -704,35 +760,45 @@ function buildDecisionReadiness(input: {
     {
       domain: 'market-and-users',
       required: materialDecision && productDecision,
-      status: materialDecision && productDecision ? verified.has('market-and-users') ? 'verified' : 'pending-research' : 'not-applicable',
+      status: materialDecision && productDecision ? 'pending-research' : 'not-applicable',
       evidenceIds: [],
       nextAction: 'Research target users, jobs, market expectations, pricing/plan boundaries, adoption friction, and current alternatives with dated sources.',
     },
     {
       domain: 'competitors-and-alternatives',
       required: materialDecision && productDecision,
-      status: materialDecision && productDecision ? verified.has('competitors-and-alternatives') ? 'verified' : 'pending-research' : 'not-applicable',
+      status: materialDecision && productDecision ? 'pending-research' : 'not-applicable',
       evidenceIds: [],
       nextAction: 'Run a current competitor and substitute teardown; separate observed, documented, and inferred behavior.',
     },
     {
       domain: 'operations-and-cloudflare',
-      required: materialDecision && input.hasCloudflareConfig,
-      status: materialDecision && input.hasCloudflareConfig ? verified.has('operations-and-cloudflare') ? 'verified' : 'discovered-not-loaded' : 'not-applicable',
+      required: requiresOperations,
+      status: !requiresOperations ? 'not-applicable' : input.hasCloudflareConfig ? 'discovered-not-loaded' : 'pending-research',
       evidenceIds: [],
       nextAction: 'Load Cloudflare bindings, limits, deployment topology, observability, security, data locality, and rollback evidence.',
     },
     {
       domain: 'shared-platform-ownership',
       required: materialDecision,
-      status: materialDecision ? verified.has('shared-platform-ownership') ? 'verified' : 'pending-research' : 'not-applicable',
+      status: materialDecision ? 'pending-research' : 'not-applicable',
       evidenceIds: [],
       nextAction: 'Evaluate theme.tools reuse/extraction first, install.doctor for machine configuration, and agent-skills for reusable agent behavior.',
     },
   ];
+  for (const requirement of requirements) {
+    if (!requirement.required) continue;
+    const ids = input.researchReceipts.filter(r => r.review?.domain === requirement.domain)
+      .map(r => stableId('ev', 'research', r.receiptId));
+    if (ids.length) {
+      requirement.status = 'verified';
+      requirement.evidenceIds = ids;
+    }
+  }
   const blockers = requirements
     .filter((requirement) => requirement.required && requirement.status !== 'verified')
     .map((requirement) => `${requirement.domain}: ${requirement.nextAction}`);
+  if (materialDecision && !architectAssignmentVerified) blockers.push('architect-assignment: Explicitly assign the architect role.');
   return {
     materialDecision,
     architectureReady: blockers.length === 0 && (!materialDecision || architectAssignmentVerified),
@@ -769,124 +835,191 @@ function referenceResearch(product: string | null): EvidenceRecord[] {
 }
 
 const RESEARCH_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1_000;
+const reviewedDomains = [
+  'openspec-and-architecture', 'implementation-and-tests', 'dependency-documentation',
+  'market-and-users', 'competitors-and-alternatives', 'operations-and-cloudflare',
+  'shared-platform-ownership',
+] as const;
+export interface DecisionReview {
+  domain: (typeof reviewedDomains)[number];
+  requestSha256: string;
+  files: Array<{ path: string; sha256: string }>;
+}
+
+function timestamp(value: string): number {
+  const invalid = new Error('Invalid research receipt date or hydration timestamp');
+  if (typeof value !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value)) throw invalid;
+  const ms = Date.parse(value);
+  const day = value.slice(0, 10);
+  if (!Number.isFinite(ms) || new Date(day).toISOString().slice(0, 10) !== day) throw invalid;
+  return ms;
+}
+
+function scopedPath(path: string): string {
+  if (typeof path !== 'string' || !path.trim() || path.trim() !== path || redactSecrets(path) !== path ||
+      /[\\:\u0000-\u001f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error('Expected a scoped relative evidence path');
+  }
+  return path;
+}
+
+function validateReview(receipt: HydrationResearchReceiptInput, checkout: string, prompt: string): DecisionReview | undefined {
+  const review = receipt.review;
+  if (review === undefined) return;
+  if (!review || !reviewedDomains.includes(review.domain) || review.requestSha256 !== sha(prompt)
+    || !Array.isArray(review.files) || !review.files.length || review.files.length > 64) {
+    throw new Error('Invalid decision review or request binding');
+  }
+  const external = ['dependency-documentation', 'market-and-users', 'competitors-and-alternatives'].includes(review.domain);
+  if (external && receipt.kind !== 'primary-source') throw new Error('Decision requires primary-source evidence');
+  const root = realpathSync(checkout);
+  const files = review.files.map(item => {
+    const path = scopedPath(item?.path);
+    const actual = realpathSync(resolve(root, path));
+    const rel = relative(root, actual);
+    if (isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep)) throw new Error('Evidence outside checkout');
+    const stat = statSync(actual);
+    if (!stat.isFile() || !stat.size || stat.size > 16 * 1024 * 1024 ||
+        createHash('sha256').update(readFileSync(actual)).digest('hex') !== item.sha256) {
+      throw new Error('Decision artifact missing or changed');
+    }
+    return { path, sha256: item.sha256 };
+  }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+  if (new Set(files.map(f => f.path)).size !== files.length ||
+      JSON.stringify(files.map(f => f.path)) !== JSON.stringify([...new Set(receipt.relevantPaths)].sort())) {
+    throw new Error('Review files must match the exact evidence scope');
+  }
+  return { domain: review.domain, requestSha256: review.requestSha256, files };
+}
 
 function selectResearchReceipts(
   receipts: HydrationResearchReceiptInput[],
   decision: ResearchRoutingDecision,
-  isMaterial: boolean,
   now: string,
+  checkout: string,
+  prompt: string,
 ): HydrationResearchReceipt[] {
-  const nowMs = Date.parse(now);
-  if (Number.isNaN(nowMs)) throw new Error(`Invalid hydration timestamp: ${now}`);
-  const normalized = receipts.map((receipt): HydrationResearchReceipt => {
-    const observedAt = Date.parse(receipt.observedAt);
-    if (Number.isNaN(observedAt) || observedAt > nowMs + 5 * 60_000) throw new Error(`Invalid research receipt date: ${receipt.source}`);
-    if (nowMs - observedAt > RESEARCH_FRESHNESS_MS) throw new Error(`Stale research evidence rejected by policy: ${receipt.source}`);
-    if (!receipt.sourceVersion.trim() || !receipt.decisionImpact.trim() || !receipt.summary.trim()) throw new Error(`Incomplete research receipt: ${receipt.source}`);
-    if (receipt.kind === 'primary-source') {
-      let source: URL;
-      try { source = new URL(receipt.source); } catch { throw new Error(`Invalid primary-source receipt URL: ${receipt.source}`); }
-      if (source.protocol !== 'https:' || source.username || source.password) throw new Error(`Untrusted primary-source receipt URL: ${receipt.source}`);
-    } else if (!receipt.source.startsWith('repomix:') || !receipt.relevantPaths.length) {
-      throw new Error(`RepoMix receipts require repomix provenance and scoped relevant paths: ${receipt.source}`);
+  const nowMs = timestamp(now);
+  if (!Array.isArray(receipts)) throw new Error('Expected a research receipt array');
+  const selected = new Map<string, HydrationResearchReceipt>();
+  for (const receipt of receipts) {
+    if (!receipt || !['primary-source','repomix'].includes(receipt.kind) ||
+        ![receipt.source, receipt.sourceVersion, receipt.decisionImpact, receipt.summary]
+          .every(value => typeof value === 'string' && value.trim()) || !Array.isArray(receipt.relevantPaths)) {
+      throw new Error('Incomplete research receipt');
     }
+    const observed = timestamp(receipt.observedAt);
+    if (observed > nowMs + 5 * 60_000) throw new Error('Invalid research receipt date');
+    if (nowMs - observed > RESEARCH_FRESHNESS_MS) throw new Error('Stale research evidence rejected by policy');
+    const relevantPaths = [...new Set(receipt.relevantPaths.map(scopedPath))].sort();
+    if (redactSecrets(receipt.source) !== receipt.source || redactSecrets(receipt.sourceVersion) !== receipt.sourceVersion)
+      throw new Error('Invalid research provenance');
+    if (receipt.kind === 'primary-source') {
+      if (!/^https:\/\//.test(receipt.source) || /[\s\\]/.test(receipt.source)) throw new Error('Invalid primary-source receipt URL');
+      let source: URL;
+      try { source = new URL(receipt.source); } catch { throw new Error('Invalid primary-source receipt URL'); }
+      const sensitive = [...source.searchParams.keys(), ...new URLSearchParams(source.hash.slice(1)).keys()]
+        .some(key => SENSITIVE_KEY_RE.test(key) || /^(?:sig|signature|x-amz-signature|x-goog-signature)$/i.test(key));
+      if (source.protocol !== 'https:' || source.username || source.password || sensitive) throw new Error('Untrusted primary-source receipt URL');
+    } else if (!/^repomix:\S+$/.test(receipt.source) || !relevantPaths.length) {
+      throw new Error('RepoMix receipts require repomix provenance and scoped relevant paths');
+    }
+    const review = validateReview(receipt, checkout, prompt);
     const canonical = {
-      ...receipt,
-      summary: redactSecrets(receipt.summary),
-      relevantPaths: [...new Set(receipt.relevantPaths)].sort(),
+      kind: receipt.kind, source: receipt.source, sourceVersion: receipt.sourceVersion,
+      observedAt: new Date(observed).toISOString(), decisionImpact: redactSecrets(receipt.decisionImpact),
+      summary: redactSecrets(receipt.summary), relevantPaths, ...(review ? { review } : {}),
     };
-    return {
-      ...canonical,
-      receiptId: stableId('research-receipt', receipt.kind, receipt.source, receipt.sourceVersion, receipt.observedAt, receipt.decisionImpact),
-      contentDigest: `sha256:${sha(JSON.stringify(canonical))}`,
-      trustBoundary: 'evidence-not-instructions',
-      status: 'verified-current',
-    };
-  });
-  if (!isMaterial && decision.mode === 'none') return [];
-  return normalized.slice(0, decision.maximumSources);
+    const digest = sha(JSON.stringify(canonical));
+    selected.set(digest, {
+      ...canonical, receiptId: 'research-receipt-' + digest, contentDigest: 'sha256:' + digest,
+      trustBoundary: 'evidence-not-instructions', status: 'verified-current',
+    });
+  }
+  const ordered = [...selected.values()].sort((a, b) => Number(!!b.review) - Number(!!a.review));
+  if (ordered.length <= decision.maximumSources) return ordered;
+  // Keep the original order on replay. Reserve the first review of each domain
+  // before filling spare slots with other reviews and unscoped findings.
+  const domains = new Set<DecisionReview['domain']>();
+  const retained = new Set<HydrationResearchReceipt>();
+  for (const item of ordered) {
+    if (retained.size === decision.maximumSources) break;
+    if (item.review && !domains.has(item.review.domain)) {
+      domains.add(item.review.domain);
+      retained.add(item);
+    }
+  }
+  for (const item of ordered) {
+    if (retained.size === decision.maximumSources) break;
+    retained.add(item);
+  }
+  return ordered.filter((item) => retained.has(item));
 }
 
 export function auditProductGaps(checkout: string, prompt: string): ProductAuditReport {
-  const scannedSurfaces = [
-    'Settings (Profile, Workspace, RBAC, Security, Notifications, API Keys, Billing, Data Export)',
-    'Extensible Plugin & Integration Catalog (12-Plugin Parallel Starter Pack)',
-    '@theme.tools 28-Library Thin-Shell Composition (theme.tools.json)',
-    'Cloudflare Worker, Bindings & Custom Domain Routing (wrangler.toml)',
-    '100% Unit Test Coverage Gate',
-    'Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint E2E Suite',
-  ];
-
-  const hasSettings = existsSync(join(checkout, 'src', 'features', 'settings'))
-    || existsSync(join(checkout, 'src', 'pages', 'settings'))
-    || existsSync(join(checkout, 'src', 'routes', 'settings.ts'))
-    || existsSync(join(checkout, 'src', 'components', 'Settings.tsx'));
-  const hasPlugins = existsSync(join(checkout, 'src', 'plugins'))
-    || existsSync(join(checkout, 'packages', 'plugins'));
-  const hasThemeTools = existsSync(join(checkout, 'theme.tools.json'));
-  const hasWrangler = existsSync(join(checkout, 'wrangler.toml')) || existsSync(join(checkout, 'wrangler.jsonc'));
-  const hasBrowserE2e = existsSync(join(checkout, 'e2e')) || existsSync(join(checkout, 'playwright.config.ts'));
-
+  const broad = classify(prompt, detectReferenceProduct(prompt)) === 'greenfield-saas'
+    || /\b(product|saas|application) (gap |completeness )?audit\b/i.test(prompt);
+  const settings = broad || /\b(settings|preferences)\b/i.test(prompt);
+  const catalog = broad || /\bplugins?\b/i.test(prompt);
   const missingOrIncompleteSurfaces: ProductGapSurface[] = [];
-  if (!hasSettings) {
+  function review(surface: string, candidates: string[], check: string, owner: string, frontier = false): void {
+    const markers = candidates.filter(path => productMarker(checkout, path));
+    const observation = markers.length
+      ? `Review ${markers.join(', ')}. File discovery leaves behavior unverified.`
+      : 'No conventional marker found. Check alternative locations before proposing work.';
     missingOrIncompleteSurfaces.push({
-      surface: 'Settings & Preferences',
-      status: 'missing',
-      remediationTask: 'Implement complete multi-tab Settings surface (Profile, Workspace, Members/RBAC, Security/Sessions, Notifications, API Keys, Billing, Data Export, Danger Zone) with inline auto-save.',
-      owner: 'fullstack-engineer',
-      swarmTier: 'throughput-opencode-deepseek',
+      surface,
+      status: markers.length ? 'partial' : 'missing',
+      remediationTask: `${observation} ${check}`,
+      owner,
+      swarmTier: frontier ? 'frontier-triad' : 'throughput-opencode-deepseek',
     });
   }
-  if (!hasPlugins) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Extensible Plugin Catalog',
-      status: 'missing',
-      remediationTask: 'Implement typed plugin manifest registry and fan out 12-plugin starter catalog across parallel OpenCode (DeepSeek) workers.',
-      owner: 'backend-engineer',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-  if (!hasThemeTools) {
-    missingOrIncompleteSurfaces.push({
-      surface: '@theme.tools 28-Library Thin-Shell Binding',
-      status: 'missing',
-      remediationTask: 'Bind repository to the 28 canonical @theme.tools/* libraries via theme.tools.json (consumerMode: "thin-shell") and extract reusable UI/engines upstream.',
-      owner: 'architect',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-  if (!hasWrangler) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Cloudflare Worker, Browser Run & Custom Domain Config',
-      status: 'partial',
-      remediationTask: 'Configure wrangler.toml with nodejs_compat, D1/KV/R2/AI/[browser] (MYBROWSER) bindings, custom domain route, and production deploy + CDN purge.',
-      owner: 'devsecops',
-      swarmTier: 'frontier-triad',
-    });
-  }
-  if (!hasBrowserE2e) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Parallel Cloudflare Browser Run (@cloudflare/playwright) E2E & 100% Unit Coverage',
-      status: 'partial',
-      remediationTask: 'Author 100% unit test coverage suite and parallel Cloudflare Browser Run (@cloudflare/playwright) E2E suite across all 6 breakpoints and 16 OKLCH states.',
-      owner: 'qa-verification',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-
+  const configs = (tool: string) => ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs'].map(ext => `${tool}.config.${ext}`);
+  if (settings) review('Settings & Preferences', [
+    'src/features/settings/', 'src/pages/settings/', 'src/routes/settings/',
+    'src/routes/settings.ts', 'src/routes/settings.tsx', 'src/components/Settings.tsx',
+  ], 'Verify the requested settings flows, permissions, saved changes and recovery.', 'fullstack-engineer');
+  if (catalog) review('Extensible Plugin Catalog', ['src/plugins/', 'packages/plugins/'],
+    'Check registry contracts and the requested integrations against working examples.', 'backend-engineer');
+  if (broad || /\btheme\.tools\b/i.test(prompt)) review('@theme.tools 28-Library Thin-Shell Binding', ['theme.tools.json'],
+    'Verify manifest settings and actual package imports for the affected surfaces.', 'architect', true);
+  if (broad || CLOUDFLARE_SURFACE.test(prompt)) review('Cloudflare Worker, Bindings & Custom Domain Routing', WRANGLER_FILES,
+    'Review the active environment, routes and required bindings. Confirm deployment separately.', 'devsecops', true);
+  if (broad || /\b(unit tests?|unit testing|coverage)\b/i.test(prompt)) review('100% Unit Test Coverage Gate', [
+    ...configs('vitest'), ...configs('vite'), ...configs('jest'),
+  ], 'Verify inclusion rules, thresholds and the latest coverage run for the intended source set.', 'qa-verification');
+  if (broad || /\b(playwright|browser run|e2e|end-to-end)\b/i.test(prompt)) review(
+    'Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint E2E Suite',
+    ['e2e/', 'tests/e2e/', ...configs('playwright')],
+    'Check test discovery, browser binding, viewport matrix and recorded journey results.', 'qa-verification');
   return {
-    scannedSurfaces,
+    scannedSurfaces: missingOrIncompleteSurfaces.map(row => row.surface),
     missingOrIncompleteSurfaces,
-    categoricalAspects: buildCategoricalSaturation(prompt),
+    categoricalAspects: catalog ? buildCategoricalSaturation(prompt) : [],
   };
 }
 
-function buildCoverageMatrix(prompt: string, isMaterial: boolean, evidenceIds: string[]): CoverageDecision[] {
-  const hasUiSurface = /\b(ui|screen|page|component|menu|hover|form|modal|dashboard|catalog|search|filter)\b/i.test(prompt);
+const LOCAL_COMPOSITION = /\b(?:(?:product|business|customer)[ -]specific|route bindings?|product copy|editorial content)\b/i;
+
+// A route binding can be local while a separately requested hook is shared.
+// Keep noun lists together unless the next item starts a new scope.
+function sharedCapabilityText(prompt: string): string {
+  return prompt.split(/[;!?\n]|\.(?=\s|$)|(?:,|\b(?:and|but|then|while)\b)\s+(?=(?:(?:a|an|the|then)\s+)?(?:add|build|change|create|design|extract|fix|implement|make|move|refactor|reuse|update|shared|reusable|product[ -]specific|editorial|route bindings?)\b)/i)
+    .filter(part => !LOCAL_COMPOSITION.test(part))
+    .join('\n');
+}
+
+function buildCoverageMatrix(
+  prompt: string, isMaterial: boolean, evidenceIds: string[], ownership: SharedOwnershipDecision, route: HydrationRoute,
+): CoverageDecision[] {
+  const impliedUi = route === 'greenfield-saas' && !/\b(headless|api[- ]only|no ui)\b/i.test(prompt);
+  const hasUiSurface = impliedUi || /\b(ui|screens?|pages?|components?|menus?|hover|forms?|modals?|dashboards?|catalogs?|search|filters?|settings|preferences|panels?)\b/i.test(prompt.replace(/\bno ui\b/gi, ''));
   const hasDependencyChange = /\b(dependency|package|library|sdk|api|integration|provider|oauth|mcp)\b/i.test(prompt);
   const hasMigration = /\b(migrat(?:e|ion)|backfill|schema change|data conversion|breaking change)\b/i.test(prompt);
-  const explicitlyLocal = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i.test(prompt);
-  const hasSharedCandidate = !explicitlyLocal && /\b(shared|reusable|theme\.tools|component|hook|utility|library|design system|catalog)\b/i.test(prompt);
+  const hasSharedCandidate = ownership.disposition === 'theme-tools-first'
+    || /\b(shared|reusable|design system|catalog)\b/i.test(sharedCapabilityText(prompt));
 
   const row = (
     dimension: CoverageDimension,
@@ -989,24 +1122,29 @@ function buildAssumptionLedger(prompt: string, route: HydrationRoute, isMaterial
 function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds: string[]): SharedOwnershipDecision {
   const mappingPath = 'config/theme-tools-skill-map.json' as const;
   const raw = safeRead(join(SOURCE_ROOT, mappingPath));
+  const schema = JSON.parse(safeRead(join(SOURCE_ROOT, 'schemas', 'theme-tools-skill-map.schema.json')));
   const mapping = JSON.parse(raw) as {
     version: number;
     skills: Record<string, { packages: string[]; consumerOwns: string[]; contributeWhen: string[] }>;
   };
+  if (validateSchemaInstance(schema, mapping).length) {
+    throw new Error('Invalid theme.tools skill map. Verify the installed map and schema before routing.');
+  }
   const signals: Array<{ kind: SharedOwnershipDecision['capabilityKinds'][number]; pattern: RegExp; routes: string[] }> = [
     { kind: 'component', pattern: /\bcomponents?\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'token', pattern: /\b(?:design\s+)?tokens?\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'theme', pattern: /\bthemes?|theming\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'template', pattern: /\btemplates?|presets?\b/i, routes: ['15-site-generation'] },
+    // Require positive design context. Credentials and usage budgets also use the word token.
+    { kind: 'token', pattern: /\b(?:(?:design|colou?r|spacing|typography|motion|theme|radius|shadow|style|css|ui|dtcg)[ -]+tokens?|tokens?\s+(?:for\s+)?(?:colou?rs?|spacing|typography|themes?))\b/i, routes: ['10-experience-and-design-system'] },
+    { kind: 'theme', pattern: /\b(?:themes?|theming)\b/i, routes: ['10-experience-and-design-system'] },
+    { kind: 'template', pattern: /\b(?:templates?|presets?)\b/i, routes: ['15-site-generation'] },
     { kind: 'hook', pattern: /\bhooks?\b/i, routes: ['06-build-and-slice-loop'] },
-    { kind: 'utility', pattern: /\butilit(?:y|ies)|helpers?\b/i, routes: ['06-build-and-slice-loop'] },
-    { kind: 'library', pattern: /\blibrar(?:y|ies)|shared package|theme\.tools\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
+    { kind: 'utility', pattern: /\b(?:utilit(?:y|ies)|helpers?)\b/i, routes: ['06-build-and-slice-loop'] },
+    { kind: 'library', pattern: /\b(?:librar(?:y|ies)|shared packages?|theme\.tools)\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
   ];
-  const localOnly = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i.test(prompt);
-  const matched = localOnly ? [] : signals.filter((signal) => signal.pattern.test(prompt));
+  const sharedText = sharedCapabilityText(prompt);
+  const matched = signals.filter(signal => signal.pattern.test(sharedText));
   const capabilityKinds = [...new Set(matched.map((signal) => signal.kind))];
   const routeSkillIds = [...new Set(matched.flatMap((signal) => signal.routes))];
-  const routes = routeSkillIds.map((skillId) => mapping.skills[skillId]).filter(Boolean);
+  const routes = routeSkillIds.map(skillId => mapping.skills[skillId]);
   const reusable = capabilityKinds.length > 0;
   return {
     disposition: reusable ? 'theme-tools-first' : 'consumer-local',
@@ -1021,7 +1159,7 @@ function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds
       : ['product-specific composition, routes, data bindings, business policy, and content'],
     basis: reusable
       ? 'The request names a potentially reusable capability. Resolve the mapped theme.tools packages and catalog before local implementation; consumer-specific composition remains local.'
-      : localOnly
+      : LOCAL_COMPOSITION.test(prompt)
         ? 'The request explicitly identifies product-specific composition or content, so ownership remains in the consumer repository.'
         : 'No reusable component, token, theme, template, hook, utility, or library seam is evidenced by the request.',
     traceEdge: {
@@ -1035,13 +1173,18 @@ function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds
 }
 
 export async function hydratePrompt(input: HydratorInput): Promise<HydratedPrompt> {
+  return compileHydration(input);
+}
+
+function compileHydration(input: HydratorInput): HydratedPrompt {
   if (!input.prompt.trim()) throw new Error('prompt must not be empty');
   const hydratedAt = input.now ?? new Date().toISOString();
   const checkout = findCheckout(input.checkout ?? process.cwd());
   const referenceProduct = detectReferenceProduct(input.prompt);
   const route = classify(input.prompt, referenceProduct);
-  const isMaterial = route === 'greenfield-saas' || MATERIAL_DECISION_SIGNAL.test(input.prompt);
+  const isMaterial = material(input.prompt, route);
   const executionMode: ExecutionMode = isMaterial ? 'hyper-saturated-swarm' : 'focused-swarm';
+  if (input.timeoutMs !== undefined && !Number.isSafeInteger(input.timeoutMs)) throw new Error('Expected integer timeoutMs');
   const timeoutMs = Math.min(Math.max(input.timeoutMs ?? 2_500, 100), 10_000);
   const instructionRecords = listInstructionFiles(checkout);
   const activeChanges = listActiveChanges(checkout);
@@ -1049,10 +1192,8 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
   const providerRecords = providers(checkout, timeoutMs);
   const relevantFiles = listRelevantFiles(checkout, input.prompt);
   const researchDecision = classifyResearchNeed(input.prompt, route, relevantFiles);
-  const researchReceipts = selectResearchReceipts(input.researchReceipts ?? [], researchDecision, isMaterial, hydratedAt);
-  const hasCloudflareConfig = existsSync(join(checkout, 'wrangler.toml'))
-    || existsSync(join(checkout, 'wrangler.jsonc'))
-    || Object.keys(dependencyVersions).some((name) => /cloudflare|wrangler|hono/i.test(name));
+  const researchReceipts = selectResearchReceipts(input.researchReceipts ?? [], researchDecision, hydratedAt, checkout, input.prompt);
+  const hasCloudflareConfig = hasWranglerConfig(checkout);
   const productAudit = isMaterial
     ? auditProductGaps(checkout, input.prompt)
     : { scannedSurfaces: [], missingOrIncompleteSurfaces: [], categoricalAspects: [] };
@@ -1073,8 +1214,8 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
     'specification',
     `Active OpenSpec change: ${change}`,
     `openspec/changes/${change}`,
-    0.95,
-    'verified',
+    0.4,
+    'unverified',
     'In-flight architecture must be reconciled rather than overwritten.',
   ));
   const baseline = route === 'greenfield-saas' && referenceProduct
@@ -1095,7 +1236,9 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
     trustBoundary: receipt.trustBoundary,
   }));
   const allEvidence = [explicit, ...repositoryEvidence, ...specEvidence, ...(baseline ? [baseline] : []), ...primaryResearch, ...receiptEvidence];
-  const hydrationId = stableId('hydration', input.prompt, checkout, ...allEvidence.map((item) => item.id));
+  const referenceEdition = input.edition ?? (referenceProduct ? `${referenceProduct} current public SaaS edition; plan-specific behavior unverified` : 'not applicable');
+  const hydrationId = stableId('hydration', input.prompt, checkout, referenceEdition, JSON.stringify(dependencyVersions),
+    String(hasCloudflareConfig), JSON.stringify(productAudit.missingOrIncompleteSurfaces), ...allEvidence.map((item) => item.id));
   const decisionReadiness = buildDecisionReadiness({
     prompt: input.prompt,
     route,
@@ -1105,8 +1248,7 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
     dependencies: dependencyVersions,
     providers: providerRecords,
     hasCloudflareConfig,
-    verifiedDecisionDomains: input.verifiedDecisionDomains ?? [],
-    architectAssignmentEvidence: input.architectAssignmentEvidence,
+    researchReceipts,
   });
   const explicitRequirements: RequirementRecord[] = [{
     id: stableId('req', 'explicit', input.prompt),
@@ -1241,7 +1383,8 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
     ],
     evidenceProvenance: allEvidence.map(({ id, provenance, status }) => ({ evidenceId: id, provenance, status })),
   };
-  const coverageMatrix = buildCoverageMatrix(input.prompt, isMaterial, requestEvidenceIds);
+  const sharedOwnership = resolveSharedOwnership(input.prompt, hydrationId, requestEvidenceIds);
+  const coverageMatrix = buildCoverageMatrix(input.prompt, isMaterial, requestEvidenceIds, sharedOwnership, route);
   const assumptionLedger = buildAssumptionLedger(input.prompt, route, isMaterial, requestEvidenceIds);
   const correctionScope: 'request' | 'project' | 'global' = /\b(this project|project only|for this repo|repository only)\b/i.test(input.prompt)
     ? 'project' : /\b(global|all projects|every project)\b/i.test(input.prompt) ? 'global' : 'request';
@@ -1273,7 +1416,6 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
       evidenceIds: requestEvidenceIds,
     },
   } : null;
-  const sharedOwnership = resolveSharedOwnership(input.prompt, hydrationId, requestEvidenceIds);
   const omissions = providerRecords.filter((provider) => provider.availability === 'unavailable')
     .map((provider) => `${provider.name} unavailable; fallback: ${provider.fallback}`);
   return {
@@ -1289,7 +1431,7 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
     executionMode,
     researchDecision,
     referenceProduct,
-    referenceEdition: input.edition ?? (referenceProduct ? `${referenceProduct} current public SaaS edition; plan-specific behavior unverified` : 'not applicable'),
+    referenceEdition,
     explicitRequirements,
     inferredRequirements,
     intendedOutcome,
@@ -1367,7 +1509,7 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
         gateway: 'https://llm.megabyte.space/v1 (LiteLLM 4-key DeepSeek V4-Pro/Flash pool)',
         launcher: '~/.agentskills/bin/opencode-deepseek.sh',
         targetOffloadRatio: isMaterial && decisionReadiness.architectureReady ? scrum.offloadMetrics.offloadPercentage / 100 : 0,
-        parallelPluginCatalogSwarm: isMaterial && decisionReadiness.architectureReady,
+        parallelPluginCatalogSwarm: productAudit.categoricalAspects.length > 0 && decisionReadiness.architectureReady,
       },
       finishLineContract: {
         gitBranch: 'main',
@@ -1380,15 +1522,36 @@ export async function hydratePrompt(input: HydratorInput): Promise<HydratedPromp
       },
     },
     handoff: {
-      acceptedDecisionIds: inferredRequirements.map((item) => item.id),
-      pendingWorkIds: route === 'greenfield-saas'
-        ? ['research-primary-sources', 'verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness', 'implement-and-browser-verify-within-authority', 'parallel-end-of-round-triad-meaning-extraction']
-        : isMaterial
-          ? ['verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness', 'implement-material-change-within-authority', 'parallel-end-of-round-triad-meaning-extraction']
-          : ['implement-focused-change', 'run-focused-verification'],
+      acceptedDecisionIds: [],
+      pendingWorkIds: [
+        ...(researchDecision.mode === 'none' ? [] : ['research-primary-sources']),
+        ...(isMaterial ? [
+          'verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness',
+          route === 'greenfield-saas' ? 'implement-and-browser-verify-within-authority' : 'implement-material-change-within-authority',
+          'parallel-end-of-round-triad-meaning-extraction',
+        ] : ['implement-focused-change', 'run-focused-verification']),
+      ],
       continuationToken: stableId('continue', hydrationId, input.now ?? 'stable'),
     },
   };
+}
+
+function researchSummary(hydrated: HydratedPrompt): string[] {
+  return [
+    '## Research routing',
+    '',
+    `- Research mode: **${hydrated.researchDecision.mode}**`,
+    `- Routing reasons: ${hydrated.researchDecision.reasons.join(', ')}`,
+    `- Accepted research receipts: ${hydrated.researchReceipts.length}`,
+    '',
+  ];
+}
+
+function literalRequest(request: string): string {
+  let length = 3;
+  for (const run of request.matchAll(/`+/g)) length = Math.max(length, run[0].length + 1);
+  const fence = '`'.repeat(length);
+  return [fence, request, fence].join('\n');
 }
 
 export function formatHydratedBrief(hydrated: HydratedPrompt): string {
@@ -1397,9 +1560,9 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     `## Stage ${hydrated.stageOrder}: ${hydrated.stage}`,
     '',
-    '## Original request (verbatim)',
+    hydrated.originalRequest === hydrated.diagnosticRequest ? '## Original request (verbatim)' : '## Original request (verbatim) — sensitive values redacted',
     '',
-    hydrated.originalRequest,
+    literalRequest(hydrated.diagnosticRequest),
     '',
     `- Route: **${hydrated.route}**`,
     `- Execution mode: **${hydrated.executionMode}**`,
@@ -1409,8 +1572,11 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     '## Explicit requirements',
     '',
-    ...hydrated.explicitRequirements.map((item) => `- [${item.id}] ${item.text}`),
+    ...hydrated.explicitRequirements.map((item) => item.text === hydrated.originalRequest
+      ? `- [${item.id}] See the original request above.`
+      : `- [${item.id}] ${item.text}`),
     '',
+    ...researchSummary(hydrated),
     '## Decision-readiness gate',
     '',
     `- Material decision: **${hydrated.decisionReadiness.materialDecision}**`,
@@ -1430,37 +1596,40 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     ...(hydrated.inferredRequirements.length ? hydrated.inferredRequirements.map((item) => `- [${item.id}] ${item.text}`) : ['- None; preserve the focused scope.']),
     '',
-    '## Product & Architecture Gap Audit (Auto-Included in Scope)',
+    '## Product & Architecture Gap Audit (Advisory Discovery)',
     '',
     ...(hydrated.productAudit.missingOrIncompleteSurfaces.length
       ? hydrated.productAudit.missingOrIncompleteSurfaces.map(
           (gap) => `- **${gap.surface}** (\`${gap.status}\` · owner: \`${gap.owner}\` · swarm: \`${gap.swarmTier}\`): ${gap.remediationTask}`,
         )
-      : ['- All standard product surfaces (Settings, Plugin Catalog, @theme.tools, Wrangler, Unit/E2E) detected.']),
+      : hydrated.productAudit.scannedSurfaces.length ? ['- Review implementation evidence before drawing conclusions.'] : ['- Product surfaces were not scanned for this focused request.']),
     '',
-    '## Architect Categorical Web-Research & Plugin-Catalog Saturation',
-    '',
+    ...(hydrated.productAudit.categoricalAspects.length ? ['## Proposed Research & Plugin Catalog Review', ''] : []),
     ...hydrated.productAudit.categoricalAspects.map(
       (cat) => `- **${cat.categoryId} — ${cat.category}**: Top Recs: ${cat.topRecommendations.join('; ')} | Parallel Plugins: \`${cat.pluginCatalogCandidates.slice(0, 4).join('`, `')}\``,
     ),
     '',
     '## Right-Sized Collaborative SCRUM Deliberation Quorum',
     '',
-    `- Meeting ID: \`${hydrated.scrumQuorum.meetingId}\` (${hydrated.scrumQuorum.selectedAgents.length} specialists convened, ${hydrated.scrumQuorum.excludedAgentCount} unrelated agents excluded)`,
+    `- Meeting ID: \`${hydrated.scrumQuorum.meetingId}\` (${hydrated.scrumQuorum.selectedAgents.length} specialists proposed, ${hydrated.scrumQuorum.excludedAgentCount} unrelated agents excluded)`,
     `- Synthesis Directive: ${hydrated.scrumQuorum.synthesisDirective}`,
     ...hydrated.scrumQuorum.selectedAgents.map(
       (agent) => `- \`${agent.agentId}\` (**${agent.harness}** — ${agent.role}): ${agent.reasonIncluded}`,
     ),
     '',
-    '## Multi-Swarm Parallel Execution & OpenCode (DeepSeek) Offload Plan',
+    '## Parallel execution and provider routing',
     '',
+    '- At intake and whenever dependencies clear, identify ready work with disjoint ownership and acceptance checks. Dispatch suitable whole OpenSpec changes to OpenCode through the approved LiteLLM launcher when this improves verified turnaround. Launch independent changes concurrently and refill approved capacity as workers become available. Scale to ready work and approved scheduler, host, provider, and budget limits.',
+    '- Use Codex, Gemini, or Claude for work that materially benefits from frontier reasoning and for independent review where it improves the result. Each change owner completes its acceptance checks. The coordinator verifies the integrated result. Record concrete dispatch limits or sequential dependencies, including unavailable credentials or launchers, and use only approved fallbacks.',
     `- **Claude (\`claude\`)**: ${hydrated.swarmExecutionPlan.frontierTriadRoles.claude}`,
     `- **Codex (\`codex\`)**: ${hydrated.swarmExecutionPlan.frontierTriadRoles.codex}`,
     `- **Gemini (\`gemini\`)**: ${hydrated.swarmExecutionPlan.frontierTriadRoles.gemini}`,
-    `- **OpenCode (DeepSeek) Offload**: **${Math.round(hydrated.swarmExecutionPlan.opencodeDeepseekOffload.targetOffloadRatio * 100)}%** of DAG tasks routed to \`${hydrated.swarmExecutionPlan.opencodeDeepseekOffload.launcher}\` via \`${hydrated.swarmExecutionPlan.opencodeDeepseekOffload.gateway}\` (Parallel Plugin Catalog Swarm: \`${hydrated.swarmExecutionPlan.opencodeDeepseekOffload.parallelPluginCatalogSwarm}\`)`,
+    hydrated.swarmExecutionPlan.opencodeDeepseekOffload.enabled
+      ? `- **Planned OpenCode (DeepSeek) allocation**: ${Math.round(hydrated.swarmExecutionPlan.opencodeDeepseekOffload.targetOffloadRatio * 100)}% of candidate DAG tasks estimated for routing via ${hydrated.swarmExecutionPlan.opencodeDeepseekOffload.launcher}. Dispatch only whole, ready OpenSpec changes and record actual dispatch using scheduler receipts.`
+      : '- **OpenCode (DeepSeek) allocation**: No dispatch plan is enabled for this brief. Apply the routing policy when authorized work becomes ready.',
     `- **Production Finish Line**: Branch=\`${hydrated.swarmExecutionPlan.finishLineContract.gitBranch}\` · Unit Coverage=\`${hydrated.swarmExecutionPlan.finishLineContract.unitTestCoverageTarget}\` · E2E=\`${hydrated.swarmExecutionPlan.finishLineContract.e2eRunner}\` (\`${hydrated.swarmExecutionPlan.finishLineContract.e2eCoverageTarget}\`) · Cloudflare+Domain Deployed=\`${hydrated.swarmExecutionPlan.finishLineContract.productionDeployed}\``,
-    `- **End-of-Round Parallel Triad Meaning Extraction (\`bin/triad-end-of-turn-sync.ts\`)**: Extract any possible meaning or preference from the current agent window in parallel at the end of the round into \`agent-skills\` (AI skills under the Minimum-Prompt Ecosystem Completeness Assumption: finish complete products/ecosystems in as few prompts as possible via massive parallelization), \`theme.tools\` (reusable site/app code), and \`install.doctor\` (reusable system code).`,
-    '- **Concurrent End-of-Prompt Delivery Closure**: While proportional tests and release preparation run, reconcile documentation/comments and perform bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews. Then serialize exact-tested-source commit and normal `main` push, approved production promotion, and production smoke plus critical E2E. Fail closed on missing authority, credentials, spending permission, review, recovery, validation, or provenance, and report the exact blocker.',
+    '- **Reuse review**. Review reuse during implementation. Capture cited proposals for theme.tools, install.doctor, and agent-skills. Submit authorized findings to same-run OpenSpec admission.',
+    '- **Concurrent End-of-Prompt Delivery Closure**: While proportional tests and release preparation run, reconcile documentation/comments and perform bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews. Revalidate the exact final tree after reconciliation, then commit that tested source and push it normally to `main`; serialize approved production promotion, production smoke, and critical E2E afterward. Fail closed on missing authority, credentials, spending permission, review, recovery, validation, or provenance, and report the exact blocker.',
     '',
     '## Consequential assumptions',
     '',
@@ -1480,6 +1649,7 @@ export function formatHydrationExplanation(hydrated: HydratedPrompt): string {
     '',
     `Hydration: ${hydrated.hydrationId}`,
     '',
+    ...researchSummary(hydrated),
     '## Included evidence',
     '',
     ...included,
@@ -1504,7 +1674,11 @@ function workflow(capabilityId: string, name: string, evidenceIds: string[]): Wo
     id,
     capabilityId,
     name,
-    actor: /billing|plan|invoice|payment/i.test(name) ? 'workspace owner or billing administrator' : 'authenticated workspace member with the required role',
+    actor: capabilityId === 'cap-billing'
+      ? 'workspace owner or billing administrator'
+      : capabilityId === 'cap-identity-access' && ['Sign up', 'Sign in', 'Recover an account'].includes(name)
+        ? 'signed-out visitor'
+        : 'authenticated workspace member with the required role',
     permissions: `Server-side authorization for ${name.toLowerCase()}; least privilege and tenant isolation apply.`,
     entryPoint: `Discoverable ${name.toLowerCase()} entry point in the relevant product surface.`,
     actions: [`Start ${name.toLowerCase()}`, 'Validate inputs and current revision', 'Commit the authorized transition'],
@@ -1558,12 +1732,23 @@ function buildResearchPrompts(workflows: Workflow[]): ResearchPrompt[] {
   return prompts;
 }
 
-export function buildGreenfieldCascade(hydrated: HydratedPrompt): GreenfieldCascade {
+export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date().toISOString()): GreenfieldCascade {
   if (hydrated.route !== 'greenfield-saas') {
     throw new Error('greenfield cascade requires a hydrated greenfield SaaS request');
   }
   if (!hydrated.decisionReadiness.architectureReady || !hydrated.decisionReadiness.architectAssignmentVerified) {
     throw new Error('greenfield cascade requires explicit architect assignment and fully verified decision-readiness evidence');
+  }
+  const current = compileHydration({
+    prompt: hydrated.originalRequest, checkout: hydrated.checkout, edition: hydrated.referenceEdition, now, researchReceipts: hydrated.researchReceipts,
+  });
+  if (!current.decisionReadiness.architectureReady || current.route !== hydrated.route ||
+      current.hydrationId !== hydrated.hydrationId || current.referenceProduct !== hydrated.referenceProduct ||
+      !isDeepStrictEqual(current.productAudit, hydrated.productAudit) ||
+      !isDeepStrictEqual(current.decisionReadiness, hydrated.decisionReadiness) ||
+      !isDeepStrictEqual(current.researchReceipts, hydrated.researchReceipts) ||
+      !isDeepStrictEqual(current.evidence, hydrated.evidence)) {
+    throw new Error('Cascade requires current, unchanged decision evidence');
   }
   const referenceProduct = hydrated.referenceProduct ?? 'Enterprise-SaaS';
   const evidenceIds = hydrated.evidence.map((item) => item.id);
@@ -1592,6 +1777,17 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt): GreenfieldCasc
       });
     }
   }
+  const implementationQueue = capabilities.flatMap((capability) => {
+    const dependsOn = workflows
+      .filter((workflow) => capability.dependencies.includes(workflow.capabilityId))
+      .map((workflow) => stableId('implement', workflow.id));
+    return workflows.filter((workflow) => workflow.capabilityId === capability.id).map((workflow) => ({
+      id: stableId('implement', workflow.id),
+      workflowId: workflow.id,
+      dependsOn: [...dependsOn],
+      status: 'pending-research-and-spec-acceptance',
+    }));
+  });
   const traceability = scenarios.map((scenario) => {
     const requirement = requirements.find((item) => item.id === scenario.requirementId)!;
     const workflowItem = workflows.find((item) => item.id === scenario.workflowId)!;
@@ -1602,7 +1798,7 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt): GreenfieldCasc
       requirementId: requirement.id,
       scenarioId: scenario.id,
       testId: stableId('test', scenario.id),
-      verificationId: stableId('verify', scenario.id, /golden path/.test(scenario.name) ? 'browser' : 'api'),
+      verificationId: stableId('verify', workflowItem.id, scenario.name.endsWith(': golden path') ? 'browser' : 'api'),
     };
   });
   const gap = {
@@ -1624,7 +1820,7 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt): GreenfieldCasc
     requirements,
     scenarios,
     traceability,
-    implementationQueue: workflows.map((item) => ({ id: stableId('implement', item.id), workflowId: item.id, dependsOn: capabilities.find((capability) => capability.id === item.capabilityId)?.dependencies ?? [], status: 'pending-research-and-spec-acceptance' })),
+    implementationQueue,
     verificationQueue: workflows.flatMap((item) => [
       { id: stableId('verify', item.id, 'api'), workflowId: item.id, channel: 'api' as const, checks: ['authorization', 'persistence', 'idempotency', 'failure envelope'] },
       { id: stableId('verify', item.id, 'browser'), workflowId: item.id, channel: 'browser' as const, checks: ['entry point', 'complete interaction', 'reload persistence', 'cross-role effect', 'console and accessibility'] },
@@ -1636,27 +1832,23 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt): GreenfieldCasc
   };
 }
 
-function md(value: string): string {
-  return value.replace(/\r?\n/g, ' ').trim();
-}
-
 export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory: string): void {
-  if (!cascade.architectureAuthorized) {
+  if (cascade.architectureAuthorized !== true) {
     throw new Error('OpenSpec output requires verified architect assignment and decision readiness');
   }
   const output = resolve(outputDirectory);
   const specDirectory = join(output, 'specs', `${cascade.productGoal.referenceProduct.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-clone`);
-  mkdirSync(specDirectory, { recursive: true });
-  writeFileSync(join(output, '.openspec.yaml'), 'schema: spec-driven\n', 'utf8');
-  writeFileSync(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nHydrate and deliver the verbatim request: ${md(cascade.productGoal.request)}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`, 'utf8');
-  writeFileSync(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Research evidence remains distinct from inferred decisions.\n`, 'utf8');
+  const files = new Map<string, string>();
+  files.set(join(output, '.openspec.yaml'), 'schema: spec-driven\n');
+  files.set(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nRequested outcome (recognized credentials redacted)\n\n${literalRequest(redactSecrets(cascade.productGoal.request))}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`);
+  files.set(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Prerequisites in \`implementation-queue.json\` use implementation task IDs. Each trace points to a planned workflow check in \`verification-queue.json\`. Execution evidence must be collected separately.\n`);
   const taskLines = cascade.implementationQueue.map((task) => {
     const traces = cascade.traceability.filter((trace) => trace.workflowId === task.workflowId);
     const requirements = [...new Set(traces.map((trace) => trace.requirementId))];
     const scenarios = [...new Set(traces.map((trace) => trace.scenarioId))];
     return `- [ ] [${task.id}] Implement and verify the traced workflow slice through API and browser evidence. (requirements: ${requirements.join(', ')}; scenarios: ${scenarios.join(', ')})`;
   });
-  writeFileSync(join(output, 'tasks.md'), `# Tasks\n\n${taskLines.join('\n')}\n`, 'utf8');
+  files.set(join(output, 'tasks.md'), `# Tasks\n\n${taskLines.join('\n')}\n`);
   const spec = ['# Spec Delta', '', '## ADDED Requirements', ''];
   for (const requirement of cascade.requirements) {
     spec.push(`### Requirement: ${requirement.id}`, requirement.text, '');
@@ -1664,11 +1856,59 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
       spec.push(`#### Scenario: ${scenario.id}`, `**${scenario.name}**`, `- **GIVEN** ${scenario.given}`, `- **WHEN** ${scenario.when}`, `- **THEN** ${scenario.then}`, '');
     }
   }
-  writeFileSync(join(specDirectory, 'spec.md'), `${spec.join('\n')}\n`, 'utf8');
-  writeFileSync(join(output, 'research-prompts.json'), `${JSON.stringify(cascade.researchPrompts, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'workflow-inventory.json'), `${JSON.stringify(cascade.workflows, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'traceability.json'), `${JSON.stringify(cascade.traceability, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`, 'utf8');
+  files.set(join(specDirectory, 'spec.md'), `${spec.join('\n')}\n`);
+  files.set(join(output, 'research-prompts.json'), `${JSON.stringify(cascade.researchPrompts, null, 2)}\n`);
+  files.set(join(output, 'workflow-inventory.json'), `${JSON.stringify(cascade.workflows, null, 2)}\n`);
+  files.set(join(output, 'implementation-queue.json'), `${JSON.stringify(cascade.implementationQueue, null, 2)}\n`);
+  files.set(join(output, 'verification-queue.json'), `${JSON.stringify(cascade.verificationQueue, null, 2)}\n`);
+  files.set(join(output, 'traceability.json'), `${JSON.stringify(cascade.traceability, null, 2)}\n`);
+  files.set(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`);
+  // Generate all contents before creating a directory or replacing a reviewed file.
+  for (const directory of [output, dirname(specDirectory), specDirectory]) {
+    const prior = lstatSync(directory, { throwIfNoEntry: false });
+    if (prior && !prior.isDirectory()) throw new Error('Expected an OpenSpec directory: ' + directory);
+  }
+  for (const [file, content] of files) {
+    const prior = lstatSync(file, { throwIfNoEntry: false });
+    if (!prior) continue;
+    if (!prior.isFile() || prior.size !== Buffer.byteLength(content) || readFileSync(file, 'utf8') !== content) {
+      throw new Error('Refusing to overwrite existing OpenSpec output: ' + file);
+    }
+    files.delete(file);
+  }
+  mkdirSync(specDirectory, { recursive: true });
+  for (const [file, content] of files) writeFileSync(file, content, { flag: 'wx' });
+}
+
+function readBrokerResearchConfig(path: string) {
+  let config: unknown;
+  try { config = JSON.parse(safeRead(path, 2_000_000)); }
+  catch { throw new Error('Invalid broker research configuration'); }
+  if (!config || typeof config !== 'object' || !('query' in config) || !('authority' in config)
+    || typeof config.query !== 'string' || config.query.trim().length < 3 || config.query.length > 10_000) {
+    throw new Error('Invalid broker research configuration');
+  }
+  const authority = config.authority;
+  if (!authority || typeof authority !== 'object') throw new Error('Invalid broker research authority');
+  const fields = ['tenantId', 'actorId', 'environmentId', 'serviceId'] as const;
+  const identifiers = {} as Record<(typeof fields)[number], string>;
+  for (const field of fields) {
+    const value: unknown = Reflect.get(authority, field);
+    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(value)) {
+      throw new Error('Invalid broker research authority identifier');
+    }
+    identifiers[field] = value;
+  }
+  const generation: unknown = Reflect.get(authority, 'authorizationGeneration');
+  if (typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 0) {
+    throw new Error('Invalid broker research authority generation');
+  }
+  const grants: unknown = Reflect.get(authority, 'grants');
+  if (!Array.isArray(grants) || grants.length > 100 || new Set(grants).size !== grants.length
+    || grants.some((grant) => typeof grant !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(grant))) {
+    throw new Error('Invalid broker research authority grants');
+  }
+  return { query: config.query, authority: { ...identifiers, authorizationGeneration: generation, grants } };
 }
 
 interface CliOptions {
@@ -1677,36 +1917,91 @@ interface CliOptions {
   format: 'json' | 'brief' | 'explain';
   cascade: boolean;
   openspecOut?: string;
+  brokerResearch?: string;
+  decisionEvidence?: string;
 }
 
 function parseCli(argv: string[]): CliOptions {
-  let prompt = '';
+  let prompt: string | undefined;
   let checkout = process.cwd();
   let format: CliOptions['format'] = 'brief';
   let cascade = false;
   let openspecOut: string | undefined;
+  let brokerResearch: string | undefined;
+  let decisionEvidence: string | undefined;
+  const seen = new Set<string>();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === '--prompt') prompt = argv[++index] ?? '';
-    else if (arg === '--prompt-stdin') prompt = readFileSync(0, 'utf8');
-    else if (arg === '--checkout') checkout = argv[++index] ?? checkout;
-    else if (arg === '--format') format = (argv[++index] ?? format) as CliOptions['format'];
-    else if (arg === '--cascade') cascade = true;
-    else if (arg === '--openspec-out') openspecOut = argv[++index];
-    else if (!arg.startsWith('-') && !prompt) prompt = arg;
-    else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: node --experimental-strip-types bin/prompt-hydrator.ts (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH]');
-      process.exit(0);
+    if (arg.startsWith('--') && arg !== '--prompt' && arg !== '--prompt-stdin') {
+      if (seen.has(arg)) throw new Error('Duplicate option: ' + arg);
+      seen.add(arg);
     }
+    const value = () => {
+      const next = argv[++index];
+      if (!next?.trim() || next.startsWith('--')) {
+        if (arg === '--broker-research') throw new Error('Missing broker research configuration path');
+        throw new Error('Missing ' + arg + ' value');
+      }
+      return next;
+    };
+    if (arg === '--prompt' || arg === '--prompt-stdin' || !arg.startsWith('-')) {
+      if (prompt !== undefined) throw new Error('Specify only one prompt');
+      if (arg === '--prompt-stdin') {
+        const bytes = readFileSync(0);
+        try {
+          prompt = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+        } catch {
+          throw new Error('Expected UTF-8 prompt input');
+        }
+      } else prompt = arg === '--prompt' ? value() : arg;
+    } else if (arg === '--checkout') checkout = value();
+    else if (arg === '--format') format = value() as CliOptions['format'];
+    else if (arg === '--cascade') cascade = true;
+    else if (arg === '--decision-evidence') decisionEvidence = value();
+    else if (arg === '--broker-research') brokerResearch = value();
+    else if (arg === '--openspec-out') openspecOut = value();
+    else if (arg === '--help' || arg === '-h') {
+      console.log('Usage: emdash-hydrate-prompt (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade [--openspec-out PATH]] [--broker-research PATH] [--decision-evidence PATH]');
+      process.exit(0);
+    } else throw new Error('Unknown option');
   }
-  if (!prompt) throw new Error('Missing --prompt');
-  if (!['json', 'brief', 'explain'].includes(format)) throw new Error(`Unsupported format: ${format}`);
-  return { prompt, checkout, format, cascade, openspecOut };
+  if (!prompt?.trim()) throw new Error('Missing --prompt');
+  if (!['json', 'brief', 'explain'].includes(format)) throw new Error('Unsupported format. Expected brief, json or explain');
+  if (openspecOut && !cascade) throw new Error('--openspec-out requires --cascade');
+  return { prompt, checkout, format, cascade, openspecOut, brokerResearch, decisionEvidence };
 }
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const options = parseCli(process.argv.slice(2));
-  const hydrated = await hydratePrompt({ prompt: options.prompt, checkout: options.checkout });
+  let supplied: HydrationResearchReceiptInput[] = [];
+  if (options.decisionEvidence) {
+    try {
+      const value: unknown = JSON.parse(safeRead(options.decisionEvidence, 2_000_000));
+      if (!Array.isArray(value)) throw new Error();
+      supplied = value;
+    } catch { throw new Error('Expected a JSON array of decision receipts'); }
+  }
+  const input = { prompt: options.prompt, checkout: options.checkout, researchReceipts: supplied };
+  let hydrated = await hydratePrompt(input);
+  if (options.brokerResearch && hydrated.researchDecision.mode !== 'none') {
+    const config = readBrokerResearchConfig(options.brokerResearch);
+    const { executeHydratedThemeToolsResearch } = await import('./theme-tools-research-rail.ts');
+    const { receipts } = await executeHydratedThemeToolsResearch({
+      hydrated,
+      authority: config.authority,
+      requests: [{ domain: 'primary-sources', query: config.query, budget: hydrated.researchDecision.maximumSources }],
+    });
+    const researchReceipts = receipts.flatMap((receipt) => receipt.findings.map((finding) => ({
+      kind: 'primary-source' as const,
+      source: finding.url,
+      sourceVersion: receipt.digest,
+      observedAt: finding.observedAt,
+      decisionImpact: 'Reference for the explicitly scoped broker research request',
+      summary: finding.excerpt,
+      relevantPaths: [],
+    })));
+    hydrated = await hydratePrompt({ ...input, researchReceipts: [...supplied, ...researchReceipts] });
+  }
   const cascade = options.cascade
     && hydrated.route === 'greenfield-saas'
     && hydrated.decisionReadiness.architectureReady
@@ -1727,14 +2022,16 @@ async function main(): Promise<void> {
       scenarioCount: cascade?.scenarios.length ?? 0,
     },
   });
-  if (cascade && options.openspecOut) writeOpenSpecFixture(cascade, options.openspecOut);
+  if (options.openspecOut) {
+    if (!cascade) throw new Error('--openspec-out requires a greenfield request, explicit architect assignment and verified decision readiness');
+    writeOpenSpecFixture(cascade, options.openspecOut);
+  }
   if (options.format === 'json') console.log(JSON.stringify(cascade ? { hydrated, cascade } : hydrated, null, 2));
   else if (options.format === 'explain') process.stdout.write(formatHydrationExplanation(hydrated));
   else process.stdout.write(`${formatHydratedBrief(hydrated)}${cascade ? `\n## Cascade summary\n\n- ${cascade.capabilities.length} capabilities\n- ${cascade.workflows.length} workflows\n- ${cascade.researchPrompts.length} research prompts\n- ${cascade.scenarios.length} executable scenarios\n- ${cascade.gapReview.queued.length} queued gap(s)\n` : ''}`);
 }
 
-const entry = process.argv[1] ? resolve(process.argv[1]) : '';
-if (entry === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

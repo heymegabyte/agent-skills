@@ -1,0 +1,2 @@
+- [x] Clarify the shared skill contract and component instructions.
+- [x] Check routing for every skill and provider template and test the missing-export case.

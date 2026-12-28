@@ -1,15 +1,25 @@
-# bitwarden-mcp MCP Server
+# bitwarden-mcp
 
-Auto-generated from OpenAPI spec by `forge-skill-from-openapi --target=mcp-server`.
-Transport: **stdio**
+<!-- generated:mcp-catalog -->
 
-## Tools (28)
+The checked-in stdio server advertises the following tools in this order.
+The [source](src/index.ts) determines availability. This list does not establish a live provider connection.
 
-- `list_items` — List all items in the organization vault
-- `get_item` — Retrieve a vault item
-- `edit_item` — Update a vault item
-- `delete_item` — Delete a vault item
-- `create_item` — Create a new vault item in an existing collection
+## Build and connect
+
+In this directory run `npm install --ignore-scripts` and `npm run build`.
+Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
+Review the provider configuration in [the entry point](src/index.ts) before connecting.
+
+## Legacy client migration
+
+Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.
+Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a numeric status. Stop matching provider messages.
+Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.
+The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.
+
+## Tools (23)
+
 - `list_org_collections` — List all collections in the organization
 - `create_org_collection` — Create a new collection
 - `get_org_collection` — Retrieve a collection
@@ -34,39 +44,7 @@ Transport: **stdio**
 - `get_org_policy` — Retrieve a policy by type
 - `update_org_policy` — Update a policy
 
-## Setup
+## Local verification
 
-```bash
-npm install
-npm run build
-# Register in ~/.claude.json or project .claude.json (see below)
-```
-
-## .claude.json registration
-
-```json
-{
-  "mcpServers": {
-    "bitwarden-mcp": {
-      "command": "node",
-      "args": [
-        "dist/index.js"
-      ],
-      "env": {
-        "API_KEY": "<your-api-key>"
-      }
-    }
-  }
-}
-```
-
-## Auth
-
-Set `API_KEY` (env var for stdio, `wrangler secret` for http) to your upstream API token.
-
-## Re-generate
-
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  <spec-url> <output-dir> --name bitwarden-mcp --target mcp-server --transport stdio
-```
+From the repository root run `node bin/validate-mcp-tools.mjs --server=bitwarden-mcp` after installing the root development dependencies.
+Run `npm run check:mcp-catalog` to verify all inventories. Regenerate this page with `npm run generate:mcp-catalog`.

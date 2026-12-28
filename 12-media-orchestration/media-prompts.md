@@ -1,113 +1,63 @@
 ---
 name: "media-prompts"
-description: "Prompt templates for Ideogram logos, GPT Image hero shots, Veo 3.1 video, and stock photo curation"
-updated: "2026-04-23"
+description: "Write evidence-based image and video briefs, prepare optional Ideogram quotes and compare results with the intended placement."
+updated: "2026-12-14"
 ---
 
-# Media Generation Prompt Templates
+# Write a media brief
 
-## Image Prompt Schema
+## Establish the source
 
-```
-Subject: [main subject]
-Style: [art style — digital illustration, photograph, 3D render, etc.]
-Mood: [emotional tone — professional, energetic, calm, bold]
-Color palette: [specific colors from brand]
-Composition: [framing — centered, rule of thirds, wide angle]
-Background: [specific background description]
-Lighting: [lighting style — soft, dramatic, studio, natural]
-Details: [specific details that matter]
-Avoid: [what to exclude — text, watermarks, specific elements]
-Aspect ratio: [dimensions]
-```
+- Start with approved originals and check rights for the requested destination, edit and distribution. Preserve real people, places, testimonials, logos and documentary evidence.
+- Capture a working product in a browser against the approved release with synthetic data. Label conceptual scenes and keep private material out of external prompts.
+- Apply the [media release rules](build-breaking-rules.md). For creative gaps prefer approved GPT Image 2 generation, then licensed stock. Use Ideogram when specifically approved. For stock, verify the item license and credit before use.
 
-### Image Prompt Rules
+## Describe one placement
 
-- Be specific about style, not generic (`"dark tech illustration with cyan accent glow"` not `"cool image"`)
-- Include brand colors explicitly
-- Specify what to AVOID (text in images, watermarks, specific unwanted elements)
-- For product screenshots, use browser rendering instead of generation
-- For people, specify diversity and professional context
-- Never add detail the user didn't imply — augment generic prompts, preserve specific ones
+1. Record slot ID, route, section, public topic and `topic_intent`. Identify what the visitor should understand.
+2. Supply actual hex values from the approved palette. Use cyan #00E5FF and violet #7C3AED on #060610 only where they fit the brand.
+3. Describe subject placement, negative space, aspect and critical mobile crop. Record target dimensions separately from provider settings.
+4. Give the subject, action and setting in plain language. Identify which details come from the source.
+5. Specify the lens, lighting, depth or illustration technique. For example, place the scene in layers of cut paper with soft light from a high window.
+6. Name exclusions and preserve the original brief for comparison. Use the provider’s supported controls for output, references and transparency.
 
-## Brian's Brand Prompt Style
+Use the [working templates](templates/PROMPTS.md) to fill the brief. Resolve all placeholders before dispatch. Test color, contrast, type and composition on the actual derivative.
 
-```
-Dark, atmospheric [subject]. Cyan (#00E5FF) light streaks and purple (#7C3AED) nebula effects
-on deep black (#060610). Quantum-inspired dots and connections. Premium tech aesthetic.
-Ultra-wide composition. Ultra realistic. No text.
-```
+## Logo exploration
 
-## Logo Prompt Templates (Ideogram v3)
+- **Horizontal lockup** — Sketch an open geometric emblem on the left and keep a clear baseline for the approved name. Compose the wordmark from licensed type and verify spelling separately.
+- **Icon or monogram** — Reduce a distinctive feature to a single silhouette. Inspect actual small sizes and transparent edges on the intended themes.
+- **Wordmark** — Specify the exact approved name in quotation marks for exploration. Compare spacing, punctuation and glyphs to the master. Preserve an approved vector source for production.
+- Obtain explicit approval for a new identity. A vector-like suggestion can still be raster artwork. Verify the actual file type, alpha and editable paths.
 
-### Horizontal Lockup
+## Route previews
 
-```
-a premium, clean, modern logo for "{BusinessName}", a {industry} business.
-Minimal design with the text "{BusinessName}" in a bold sans-serif font.
-{brand_color} accent color on dark transparent background. Professional,
-scalable, no gradients, vector-style. PNG with transparency.
-```
+Compose the final title, logo and approved artwork in the [route card renderer](og-image-generation.md) at 1200×630 and ≤100KB. Preview the crop and verify initial HTML metadata, alt text and [versioned delivery](og-card-pipeline.md) before publication.
 
-### Icon/Monogram
+## Video planning
 
-```
-a minimal icon logo using the letter "{FirstLetter}" for "{BusinessName}",
-a {industry} business. Clean geometric shape, {brand_color} color,
-transparent background, works at very small sizes. Modern, professional.
-```
+- Prefer a still when motion adds little. For approved video, check original footage, available Veo 3.1 capabilities and licensed stock against the budget.
+- Plan opening, action and closing frames. Match the supported duration, aspect and reference mode of the selected model. Capture real navigation in the application.
+- Verify poster, user controls, captions, description and transcript as applicable. Check the reduced-motion path before enabling autoplay.
 
-### Wordmark
+## Ideogram request example
 
-```
-a premium wordmark logo that spells "{BusinessName}" in elegant, custom
-typography. {brand_color} on transparent background. Think Apple, Stripe,
-or Linear level of typographic quality. No icons, text only.
+This optional example uses the [Ideogram 4.0 v2 schema](https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4.md). Select an available [model](https://developer.ideogram.ai/v2/ideogram-api/models) first. Rebuild the payload for a different endpoint.
+
+For an approved quote, the server uses `POST /v2/image/generate/ideogram-4?dry_run=true` on `https://api.ideogram.ai` with an `Api-Key` header and `application/json`. Keep credentials out of prompts, artifacts and browser code. The following payload matches the [catalog slot](30-ideogram-methods.md).
+
+```json
+{
+  "prompt": "Introduce a bicycle repair workshop. A mechanic fits a wheel on the right of a wide 16:9 bench scene. Use layered #060610 paper with #00E5FF edges in soft window light. Leave the left third clear. Exclude lettering, watermarks and logos.",
+  "resolution": "2560x1440",
+  "rendering_speed": "default",
+  "magic_prompt": "off",
+  "num_images": 1,
+  "async": true
+}
 ```
 
-## OG Image Template Prompt
-
-```
-Create a social media preview image for [product name].
-Dimensions: 1200x630 pixels.
-Background: dark (#060610) with subtle gradient.
-Text: "[Product Name]" in large, bold white text (Space Grotesk).
-Subtitle: "[Tagline]" in smaller cyan (#00E5FF) text below.
-Include a simple iconic element representing [product purpose].
-No photographs, no busy backgrounds.
-Clean, modern, tech-forward design.
-```
-
-## Video Prompt Template (Veo 3.1)
-
-```
-[Opening shot/setup, 0-2s]: [describe initial frame]
-[Main action, 2-6s]: [describe what happens]
-[Closing/hold, 6-8s]: [describe ending state]
-
-Style: [cinematic, documentary, animated, etc.]
-Camera: [static, slow pan, tracking, drone]
-Lighting: [natural, studio, dramatic, ambient]
-Color: [brand-consistent palette]
-Mood: [match product tone]
-```
-
-## Ideogram 4.0 API Call
-
-Ideogram 4.0 (open-weight, Apache 2.0) is current — unified `/v1/generate` endpoint + `model` param (verified 2026-10-05; the legacy version-path `/v1/ideogram-v3/generate` still answers but is superseded).
-
-```bash
-curl -X POST "https://api.ideogram.ai/v1/generate" \
-  -H "Api-Key: $IDEOGRAM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "a minimalist tech logo with the text \"BrandName\" in cyan #00E5FF, dark background, sans-serif",
-    "model": "ideogram-4.0",
-    "aspect_ratio": "ASPECT_16_9",
-    "rendering_speed": "DEFAULT"
-  }'
-```
-
-- Put desired text in quotation marks within the prompt
-- Upload up to 3 style reference images for consistency
-- **TURBO mode** — ~4s generation at $0.03 per image (Default $0.06, Quality $0.10)
+- The [quote](https://developer.ideogram.ai/v2/ideogram-api/price-quotes) checks request shape and price. It provides no generation, moderation result, budget reservation or publication approval.
+- Use the private cost ledger and confirm the exact approved request before a paid submission. Check current price, balance, request limits and funding source. Stop on uncertainty.
+- For an authorized asynchronous submission, retain the returned `generation_id` before polling `GET /v2/generations/{generation_id}` with bounded backoff and a deadline. Reconcile an ambiguous outcome before resubmitting.
+- Follow the [production integration guide](https://developer.ideogram.ai/v2/ideogram-api/production-integration). Retrieve successful files promptly before temporary URLs expire. Record actual cost, verified bytes and review evidence. Publish only approved derivatives.

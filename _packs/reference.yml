@@ -1,4 +1,4 @@
 name: reference
-description: Incident + finding archives — loaded on cross-reference, never always-on
+description: Incident and finding archives
 members:
   - rules/principles-incident-log

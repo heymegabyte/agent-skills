@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "design"
+triggers: ["simplify onboarding", "easier to use", "reduce user friction", "simplify the user flow"]
+---
+
 # Embarrassingly Easy to Use
 
 **Continually, always, make the application embarrassingly easy to use.** This is a standing SUPREME mandate (Brian, 2026-09-15), not a one-off — it applies to EVERY surface, EVERY fire, forever. A busy, non-technical small-business owner must succeed on the FIRST try, with no manual, no training, and no thinking. If they'd have to ask a question, it isn't done.

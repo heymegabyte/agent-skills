@@ -23,7 +23,7 @@ Collaboration is added ONLY when realtime, multiplayer, offline, or conflict-saf
 
 ## Tooling + when to use
 
-- **Yjs** — mature collaborative editing (rich text, structured docs); pairs with Lexical/Monaco per `forms-editors-content-supervisor`
+- **Yjs** — mature collaborative editing (rich text, structured docs); verify the installed editor binding and serializer before enabling shared editing
 - **Automerge** — local-first, conflict-resistant state where offline-first matters more than live cursors
 - **PartyKit** / **partyserver** / **partysocket** — realtime rooms (presence, cursors, broadcast)
 
@@ -33,4 +33,6 @@ Collaboration is added ONLY when realtime, multiplayer, offline, or conflict-saf
 - **Recover** — every collaborative doc has a snapshot/restore path; never an unrecoverable merge
 - Tenant-scope every room/doc per `auth-permissions-security-supervisor`
 - Realtime transport behind an adapter (Cloudflare Durable Objects are the CF-native room host per `cloudflare-hostable-supervisor`; partyserver runs on Workers)
-- Server still validates every mutation — CRDT convergence is not authorization
+- Reauthorize reads, mutations, subscriptions and reconnects. Fence revoked sessions and scope presence data independently of persisted edits.
+- Limit update size and rate. Validate merged state before acceptance, test duplicate and reordered updates, and restore snapshots plus later updates in isolation.
+- Keep payments, publication and role changes behind authoritative commands even when documents converge.

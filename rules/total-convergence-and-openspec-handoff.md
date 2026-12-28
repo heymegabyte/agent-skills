@@ -19,13 +19,11 @@ paths:
 
 # Total Multi-Axis Convergence, Parallel Triad Sync & Frontier OpenSpec → Paperclip Handoff
 
-Everything entered at a prompt MUST converge into the application, business, and shared Megabyte Labs ecosystem (`heymegabyte/agent-skills`, `heymegabyte/install.doctor`, `heymegabyte/theme.tools`, and the live **Paperclip** control plane). No requirement, sub-feature, UI widget, business rule, or recommendation is ever dropped on the floor.
-
----
+Apply these checks to the authorized outcome. Preserve explicit exclusions and stop instructions. Take the strongest applicable evidence from each review into the next decision.
 
 ## 1. Extracted Micro-Task & Multi-Axis Convergence Loops (Always Active)
 
-Do not wait for an explicit `/run-the-loop` command to run convergence loops. Every prompt and every sub-feature executes **three nested convergence loops** extracted from `run-the-loop/_shared/CONSTITUTION.md` and `CONVERGENCE-PROTOCOL.md`:
+Do not wait for an explicit `/run-the-loop` command to run convergence loops. Every prompt and every sub-feature executes **three nested convergence loops** extracted from `run-the-loop/_shared/CONSTITUTION.md`:
 
 ### A. The Micro Loop (Per UI Widget, Sub-Feature, Business Rule, or API Endpoint)
 
@@ -37,15 +35,15 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
    - **16-State Visual State Matrix**: Every interactive widget or component must account for and visually verify all applicable states:
      1. `default` · 2. `hover` · 3. `focus-visible` · 4. `active` / `pressed` · 5. `selected` · 6. `disabled` · 7. `loading` / `skeleton` · 8. `expanded` · 9. `collapsed` · 10. `dragging` · 11. `drop-target` · 12. `success` · 13. `warning` · 14. `error` · 15. `empty` · 16. `populated` (low, typical, and extreme data density).
    - **Per-Element Craft Floor (`[[gorgeous-by-default]]`)**:
-     - Enumerable values (`string[]`, roles, tags, statuses, filters, capabilities) ALWAYS render as styled pills/chips, never comma-joined text (`join(', ')`).
-     - Every state change transitions smoothly at `0.333s` (`cubic-bezier(0.22, 1, 0.36, 1)`), honoring `prefers-reduced-motion: reduce`.
+     - Use distinct chips for interactive tags and filters. Preserve list semantics for assistive technology.
+     - Default decorative transitions to `0.333s` (`cubic-bezier(0.22, 1, 0.36, 1)`), honoring `prefers-reduced-motion: reduce`.
      - OKLCH perceptual tokens (`#060610` canvas, `#00E5FF` cyan accent, `#50AAE3` secondary, `#7C3AED` violet) with WCAG 2.2 AA contrast.
-     - Wrapped controls use `:focus-within` on the outer container and suppress inner duplicate rings.
+     - Keep visible keyboard focus on the current control, including inside wrapped controls.
    - **Champion vs. Challenger Comparison**: For primary widgets, hero sections, and key workflows, compare the current implementation (**Champion**) against a concrete higher-craft refinement (**Challenger**) and keep only what measurably improves visual hierarchy, clarity, and tactile delight.
 
 2. **The 10-Lens Micro-Critique Pass (Run on Every Sub-Feature & Widget)**:
-   - **Pass 1 — Functional Truth**: Does it genuinely work end-to-end with real data and zero stubs?
-   - **Pass 2 — Completeness & Edge Cases**: Are all 16 visual states, validation boundaries, and recovery paths built?
+   - **Pass 1 — Functional Truth**: Does it genuinely work end-to-end with representative isolated data and the live implementation?
+   - **Pass 2 — Completeness & Edge Cases**: Are all applicable visual states, validation boundaries, and recovery paths built?
    - **Pass 3 — 3-Second Clarity**: Can a first-time user tell within 3 seconds what this surface is, why it matters, and what action to take?
    - **Pass 4 — Friction Removal**: Can steps, fields, or configuration knobs be eliminated or pre-filled?
    - **Pass 5 — Beautify-10x**: How does this become 10x more gorgeous (typography, spacing, OKLCH depth, micro-motion, zero visual slop)?
@@ -65,83 +63,46 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
   4. **Functionality & Business Rules** (real data, domain invariants, edge-case resilience, zero placeholders)
   5. **Performance** (LCP `≤2.0s`, INP `≤100ms`, CLS `≤0.05`, sub-millisecond local caches)
   6. **Security** (server-side RBAC, Zod boundary validation, loopback daemon bindings, zero secrets in git)
-  7. **Observability** (PostHog + GA4 + Sentry + **Langfuse with graceful timeout fallback**)
+  7. **Observability** (approved telemetry tier, consent and Langfuse fallback)
   8. **AI Execution Quality** (frontier architecture, parallel swarm throughput, deterministic verification)
 
-### C. The Organization Loop (End-of-Prompt Parallel Triad Sync)
+### C. The Organization Loop (End-of-Prompt Parallel Triad Sync & Atomic Live Publish)
 
-- Every prompt trains the organization. Before concluding any turn, execute Section 2 below in parallel.
+- Follow [production delivery closure](production-delivery-closure.md) for the authorized release. Verify the running version, cache state and critical journeys.
+- Reconcile concurrent documentation, generated files and reusable changes before testing the exact integrated tree. Keep unavailable deployment evidence open.
 
----
+## 2. Concurrent reuse extraction
 
-## 2. End-of-Round Parallel Meaning & Preference Triad Extraction (`agent-skills` + `theme.tools` + `install.doctor` + Touched Projects)
-
-At the end of **every prompt round** — executed in **parallel** alongside final verification, deployment, and reporting steps (`~/.agentskills/bin/triad-end-of-turn-sync.ts`) — the agent MUST run a parallel extraction process that harvests every possible meaning, user preference, architectural pattern, reusable site/app module, and system configuration from the current agent window and stores the value concurrently into:
-
-Apply `rules/production-delivery-closure.md` to every authorized code-changing pass: run documentation/comment reconciliation and these bounded ecosystem reviews concurrently with proportional tests and release preparation, then serialize exact-tested-source commit and normal `main` push, approved production promotion, and production smoke plus critical E2E. Missing authority, credentials, spending permission, review, recovery, validation, or provenance blocks the affected mutation; preserve the verified checkpoint and record the exact blocker.
-
-1. **`heymegabyte/agent-skills` (`~/.agentskills` — AI Skills, Rules & Agent Master Prompts)**:
-   - **Minimum-Prompt Ecosystem Completeness Assumption**: Update `agent-skills` under the strict assumption that **the skills should have already been written so that the user writes as few prompts as possible (ideally one) to finish as complete a product — or entire multi-repository ecosystem — as possible, by automatically expanding scope and executing via massive agent parallelization swarms** (`Claude` + `Codex` + `Gemini` Frontier Triad + 80%+ `OpenCode` DeepSeek throughput swarms).
-   - Extract reusable rules, skills, convergence checklists, verification scripts, and orchestration helpers discovered during the round so future prompts converge on pass 1 without follow-up nudges.
-2. **`heymegabyte/install.doctor` (`/Users/Apple/emdash/repositories/install.doctor` — System & Host Code)**:
-   - Extract reusable system code, dotfiles, shell environment defaults (`megabyte-cache.sh.tmpl`), package-manager configs, systemd/LaunchAgent units, lazy CLI shims (`cnf-build-shims`), and workstation/server provisioning scripts inferred from the current agent window.
-3. **`heymegabyte/theme.tools` & `ui.theme.tools` (`@theme.tools`, `/Users/Apple/emdash/repositories/theme.tools` — Site & Application Code)**:
-   - **`@theme.tools` is the single canonical location for ALL shared utilities, reusable TypeScript libraries, UI components, themes, and complex cross-site engines.** Packages are named by **what they are** (capability/domain noun), never after an upstream vendor brand. Anything that can be reused across sites MUST be stored in `@theme.tools` across its **28 Default `@theme.tools` Libraries** (`rules/theme-tools-canonical-components.md` & `packages/shared-utils/src/absorbed-catalog.ts`):
-     - **Tier 1 — 5 Core Workspace Packages**: `@theme.tools/themes`, `@theme.tools/ui` (`ui.theme.tools`), `@theme.tools/blog`, `@theme.tools/catalog`, `@theme.tools/testing`.
-     - **Tier 2 — 15 CF-Native Absorbed Open-Source Engines**: `@theme.tools/workflows` (workflow automation), `@theme.tools/integrations` (OAuth2/PKCE connectors & 2-way sync), `@theme.tools/social` (cross-network social publishing), `@theme.tools/scheduling` (calendar booking), `@theme.tools/signing` (PDF e-sign), `@theme.tools/forms` (conversational forms & surveys), `@theme.tools/links` (shortlinks/QR/attribution), `@theme.tools/keys` (API keys & rate limits), `@theme.tools/notifications` (in-app & email notifications), `@theme.tools/crm` (edge CRM & deal pipeline), `@theme.tools/inbox` (support helpdesk inbox), `@theme.tools/billing` (usage metering & credit wallets), `@theme.tools/status` (synthetic probes & status pages), `@theme.tools/kb` (AI Search KB & changelog), `@theme.tools/dataplane` (watermarked PDF data rooms).
-     - **Tier 3 — 8 Foundational Utility Libraries**: `@theme.tools/telemetry` (7-rail observability + Langfuse `2500ms` fail-open), `@theme.tools/auth` (Better Auth + Infisical Agent Vault), `@theme.tools/flags` (D1/KV feature flags), `@theme.tools/agent-ui` (`Cloudflare Agents` + `AG-UI` + `json-render` + `MCP Apps`), `@theme.tools/seo-geo` (dynamic OG, JSON-LD, `sitemap.xml`/`llms.txt`), `@theme.tools/media-video` (Remotion storyboards + CF Containers), `@theme.tools/crawl-research` (SSRF-safe scraper + DataForSEO + citations), `@theme.tools/i18n-a11y` (ACS B16001 locale + WCAG 2.2 AA contrast & `0.333s` motion).
-   - Extract reusable OKLCH theme tokens, component state contracts, Storybook stories, visual state matrix validators, shared utilities, and CF-native engine adapters (`@theme-tools/ui`, `@theme-tools/themes`, `@theme-tools/shared-utils`) inferred from the prompt or response.
-   - **Edit `@theme.tools` freely to improve it + wire the FULL `@theme.tools/blog` catalog (~100 components, not a handful) so builds auto-select the right one** — see `[[theme-tools-canonical-components]]`.
-4. **Any Other Implicated Project Repository**:
-   - Reconcile host or product changes into the active project repository (`legion.megabyte.space`, `coolify.megabyte.space`, `projectsites.dev`, etc.).
+Start extraction during implementation using the [parallel delivery workflow](parallel-multi-swarm-orchestration.md). Route reusable application code to `theme.tools`, host configuration to `install.doctor`, and transferable agent procedures to `agent-skills`. Use the [canonical component catalog](theme-tools-canonical-components.md) to locate the shared package. Reconcile product-specific documentation in its owning repository.
 
 ### Mandatory OpenSpec + Paperclip Registration for Parallel Triad Work
 
-- Whenever inferred work is saved or queued in `agent-skills`, `install.doctor`, `theme.tools`, or any other project:
-  1. Properly create or update an **OpenSpec** change directory (`openspec/changes/<change-id>/` containing `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md`) in each respective repository.
-  2. Create or update the corresponding **Paperclip issue/task** in each respective Paperclip project (`agent-skills`, `install.doctor`, `theme.tools`, etc.) containing a **direct deep link to the OpenSpec files** via `~/.agentskills/bin/openspec-paperclip-sync.ts` (or Paperclip MCP / `paperclipai issue create`).
+- In each authorized target repository, capture material work in OpenSpec with scope, dependencies, one owner, acceptance and verification.
+- When Paperclip synchronization is authorized, check the project, issue marker and current owner before using `bin/openspec-paperclip-sync.ts` or the approved connector.
+- Preserve human notes. Verify the issue ID and deep link to the correct revision. Keep proposals separate from dispatch and never duplicate an uncertain write.
+- If external action is unavailable, keep the local checkpoint and record the missing authority. Report an issue as filed only after readback.
 
----
+## 3. Large requests and handoff
 
-## 3. Huge-Prompt Triage, "Never Give Up Without Handoff" & Recommendations → OpenSpec + Paperclip
+1. Inventory every requested outcome. Start the ready changes concurrently within the [parallel delivery workflow](parallel-multi-swarm-orchestration.md).
+2. Sequence dependencies and continue authorized work as checks finish. Admit evidence-backed improvements using [[auto-integrate-recs]].
+3. Preserve pending tasks, relevant revision, owner, evidence and the next safe action during handoff. A handoff leaves outstanding acceptance criteria open.
+4. Honor a stop immediately. Cancel queued dispatch where permitted, reconcile any uncertain effects and leave the goal paused when requested.
 
-Everything entered at a prompt must converge into the ecosystem without loss:
+## 4. Frontier OpenSpec authoring
 
-1. **Huge-Prompt Two-Wave Triage**:
-   - When a large or multi-faceted prompt arrives, immediately determine:
-     - **Wave 1 (Finish Programming In This Pass)**: All foundational, high-leverage, and parallelizable implementation slices that can be programmed, tested, verified, and shipped in the current pass. Execute Wave 1 immediately using parallel tools and `~/.agentskills/bin/opencode-swarm.mjs`.
-     - **Wave 2 (OpenSpec + Paperclip Autonomous Continuity)**: Any remaining sub-features, multi-day expansions, or cross-repo follow-ups that cannot be completed within the current turn's execution window.
-2. **Whenever the AI "Gives Up" / Defers Remaining Work**:
-   - If the AI reaches a budget, context, or scope boundary on any sub-feature, UI widget, or business rule and decides not to pursue the rest of the work in the current turn, it is **strictly forbidden** from merely printing a passive "TODO" or "Future work" bullet in chat.
-   - Instead, it **MUST**:
-     1. Author a complete **OpenSpec** change (`proposal.md`, `design.md`, `tasks.md`, `specs/`) in the target repository capturing the exact remaining convergence steps.
-     2. File a linked issue in **Paperclip** (via Paperclip MCP or `~/.agentskills/bin/openspec-paperclip-sync.ts` / Paperclip API) with the deep link to the OpenSpec so Paperclip's autonomous agents automatically pick it up and tend to it.
-3. **End-of-Prompt Recommendations & Next Steps (`Recs:` / `Next:`)**:
-   - Implementing recommendable ideas in the same turn is always the primary rule (`[[auto-integrate-recs]]`).
-   - If ANY recommendation or next step still remains at the end of a prompt, it **MUST** also be materialized as an **OpenSpec** change in the target repository AND added as a linked issue in **Paperclip** before the turn ends.
+- Follow [[openspec-operating-contract]] and [[agent-provider-policy]]. Assign an approved frontier architect and supply relevant evidence within actual context limits.
+- Claude, Codex, Gemini or approved Antigravity can author the specification within the assigned role. Keep architectural decisions with the architect.
+- Use OpenCode with DeepSeek for ready implementation changes. Each change has one owner through tests, fixes, documentation and verification.
 
----
+## 5. Langfuse timeout and fallback
 
-## 4. HARD RULE: Frontier Architect Only for OpenSpec (`claude` / `codex` / `gemini` / approved `antigravity` — NEVER `opencode`)
-
-- An explicitly assigned **`claude`**, **`codex`**, **`gemini`**, or approved **`antigravity`** architect with a fully loaded context authors OpenSpec specifications (`proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md`).
-- **NEVER spell out the architectural, business-rule, or application details of an OpenSpec using `opencode` (DeepSeek).**
-- **Why**: OpenSpec defines the architectural contract, domain invariants, security boundaries, and acceptance criteria that downstream worker swarms execute against. Using a lightweight throughput model (`opencode`) to write architectural specs degrades specification fidelity and causes downstream drift.
-- **Division of Labor**:
-  - **Frontier Architect (`claude` · `codex` · `gemini` · approved `antigravity`)**: Hydrates repository context, designs the architecture, writes the OpenSpec, posts the linked issue to Paperclip, reviews diffs, and runs final verification.
-  - **Throughput Swarm (`opencode` via LiteLLM DeepSeek pool)**: Executes bounded implementation tasks *after* the Frontier Architect has written and locked the OpenSpec contract.
-
----
-
-## 5. Langfuse Always-On with Graceful Timeout & Fail-Open Fallback
-
-- **Langfuse is mandatory** across all LLM, agent, LiteLLM gateway, and Worker AI surfaces (`[[production-observability-default-on]]`, `[[litellm-gateway]]`).
-- **Graceful Fallback + Strict Timeout Contract**:
-  - Every Langfuse SDK client, OTLP exporter, or REST call MUST enforce an explicit bounded timeout (`LANGFUSE_TIMEOUT_MS = 2500`, `AbortSignal.timeout(2500)`).
-  - Every Langfuse operation (`trace`, `generation`, `score`, `getPrompt`, `flushAsync`) MUST be wrapped in a **fail-open** handler (`~/.agentskills/bin/lib/langfuse-safe.ts`) with:
-    1. **Bounded Timeout (`2500ms` default)**: Never allow a hanging Langfuse connection to stall an LLM call, Worker response, or CLI tool.
-    2. **Circuit Breaker**: After 3 consecutive timeouts/network errors, trip the circuit open for `60s` so subsequent traces skip network waits immediately (`0ms` overhead).
-    3. **Local JSONL Spool Fallback**: When Langfuse is unreachable, spool trace payloads locally to `${XDG_CACHE_HOME:-$HOME/.cache}/megabyte/ai/langfuse-spool/traces.jsonl` (or log structured fallback warnings on stateless Workers via `ctx.waitUntil`) so zero telemetry is lost and user-facing execution never fails.
+- Instrument authorized AI calls under [[production-observability-default-on]]. Minimize payloads and redact before transmission or persistence.
+- Use `bin/lib/langfuse-safe.ts` on supported hosts. Enforce the 2500 ms telemetry timeout with cancellation and a circuit breaker.
+- After three consecutive failures, skip network waits during the 60-second cooldown. Keep telemetry outages from blocking the primary task.
+- Verify the configured destination and fallback. The local helper supports a destination-specific SQLite queue or legacy JSONL spool.
+- Bound retention and report lost events. On stateless Workers, verify durable delivery separately. A background promise alone provides no delivery guarantee.
+- Keep authorization, validation and required audit gates independent of this optional telemetry fallback.
 
 ## Cross-links
 

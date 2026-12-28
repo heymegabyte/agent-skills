@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "website-completeness-checklist"
 priority: 2
@@ -22,7 +22,7 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 
 1. Every nav/footer/CTA/in-body link resolves to a real route returning 200 — crawl the build; any internal 404 = build fail. No `#`/`javascript:void` placeholders.
 2. Generate the FULL standard page set for the org type (never a single-page stub) — e.g. nonprofit floor 14+ routes; local-business: home/about/services/contact/reviews/+service pages.
-3. Every route serves a per-pathname `<head>` (title/desc/canonical/OG) via Worker HTMLRewriter — never one shared index.html head. AND the raw-HTTP `<body>` contains the REAL page content (H1 + copy), NOT an empty `<div id="root">` — a client-only SPA ships an empty body that crawlers + AI-search can't read (the strongest form of the rule). Prerender/SSG (`vite-ssg`) or SSR; RAW-HTTP curl (no JS) must show the page's H1 + body text per route.
+3. Serve route-specific title, description, canonical, OG, H1 and copy in raw HTML via SSR/SSG. Check each route with JavaScript disabled and compare after hydration.
 4. Global nav + footer present and identical on EVERY page — no page missing chrome.
 5. Breadcrumbs + BreadcrumbList JSON-LD on every page below top level.
 6. Branded 404 (nav+search+links, real 404 status) + 500 error boundary (on-brand, no stack trace).
@@ -33,7 +33,7 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 8. Zero lorem ipsum / "TODO" / "[placeholder]" / dummy text in shipped HTML.
 9. Real specific copy on every heading/button/link — never "Click here", "Learn more", "Untitled".
 10. Real sourced facts only — no invented stats, fake testimonials, or fabricated bios; omit over fabricate.
-11. Descriptive factual alt text on every meaningful image (never "image123" / empty).
+11. Give meaningful images factual alt text and purely decorative images empty alt text.
 12. Real, NAP-consistent contact info (email/phone/address identical) across every page.
 13. Every form field: label + validation message + visible success AND error state.
 14. Designed empty state, loading state, and zero-results state wherever data renders.
@@ -41,7 +41,7 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 ## Visual completeness
 
 15. Distinct default / hover / focus-visible / active states on every interactive element — none identical.
-16. Clean at 6 breakpoints (375/390/768/1024/1280/1920) — no horizontal scroll, overlap, or clipped text.
+16. Check 6 breakpoints (375/390/768/1024/1280/1920) for overflow, overlap and clipping. Add 320 for reflow and 1440 for desktop layout.
 17. One consistent type scale + spacing scale site-wide — no arbitrary one-off sizes.
 18. Dark mode complete on every component if designed; otherwise `<meta name="color-scheme">` declared.
 19. Working lightbox on all image groups — no raw unclickable galleries.
@@ -61,27 +61,27 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 ## SEO / GEO
 
 29. Title 50–60 + meta desc 120–156 + canonical on every route.
-30. JSON-LD per page, accurate types only (WebPage floor; Organization/LocalBusiness/FAQPage only when real) — **SERVER-rendered in the raw HTML, never client-injected only** (client `<JsonLd>` is invisible to crawlers, same as a client-only head). RAW-HTTP curl must show `application/ld+json` per route.
+30. Parse raw HTML JSON-LD on every route. Verify WebPage and any additional types against visible facts. Include FAQPage only for real Q&A.
 31. `sitemap.xml` (content-true `lastmod`) + AI-split `robots.txt` + `humans.txt` + `.well-known/security.txt`.
 32. 2+ internal links + 1+ outbound authority link per content page.
-33. OG + Twitter card per route, validated against Rich Results.
+33. Verify per-route OG and Twitter card fields and image previews. Use Rich Results Test separately for supported structured data.
 34. Quotable 40–60-word answer block per page for AI-search/GEO.
 
 ## Functionality
 
-35. Every form submits to a real endpoint (Turnstile + Zod + Amazon SES or D1) — test an ACTUAL submission, assert success.
+35. Submit every form through its real endpoint with synthetic data. Require Turnstile Siteverify and Zod, then confirm the D1 record or delivery to the controlled SES recipient.
 36. Contact/HQ page with an address renders a branded, address-pointed Google Map.
 37. Search works if present; newsletter double-opt-in if present; every booking/external link resolves.
 38. Analytics instrumented (PostHog + Workers Tracing) behind a consent gate.
-39. All self-generable secrets auto-provisioned (signing/session/Turnstile) — zero placeholders.
-40. Non-trivial features behind flags (`enabled=0` default) — nothing permanently-on at launch.
+39. Provision signing and session secrets securely and bind issued Turnstile credentials. Exclude secrets from client bundles and evidence. Zero placeholders.
+40. Every new feature behind a flag with `enabled=0, rollout=0, stage='experimental'`. Verify both states in isolation.
 
 ## Accessibility
 
 41. Skip-to-content as first focusable + logical heading order (no skips) + landmark regions.
 42. axe 0 violations at all 6 breakpoints; fully keyboard-operable; visible focus everywhere.
 43. Contrast AA (4.5:1 text / 3:1 large/UI); never color as the only signal.
-44. `/accessibility` statement page with WCAG 2.2 AA + ADA/EAA conformance noted.
+44. Publish `/accessibility` with assessed WCAG 2.2 AA scope, known limitations and contact details. Document ADA/EAA conclusions only with verified support.
 
 ## Legal / compliance
 
@@ -90,7 +90,7 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 
 ## Content depth & substance
 
-47. Every indexable CONTENT page ≥ 800 words of REAL substance (home/about/services/location/landing/blog). Thin pages read as incomplete AND are invisible to SEO/AI-search. NEVER pad to hit it (`[[copy-writing]]` anti-slop) — if 800 feels like a stretch, the page is MISSING SECTIONS: add real FAQ / process / proof / specifics / examples, don't inflate sentences.
+47. Every indexable content page ≥800 substantive words (home/about/services/location/landing/blog). Meet this editorial floor with real evidence, process and examples per `[[copy-writing]]`. Never pad.
 48. Build-gate counts rendered body words per route and FAILS any content page < 800. Utility-page floors (lower, never empty): contact ~300 + map + form · legal/privacy/terms as long as needed · 404/thank-you concise.
 49. Homepage ≥ 6 distinct sections (hero · value prop · social proof · services/offerings · FAQ-or-process · final CTA) — never a hero + one paragraph.
 50. Unique `<title>` AND meta description per route — no two pages share either (duplicate = build fail).
@@ -99,13 +99,13 @@ The flat, scannable "is it actually finished?" gate every one-line site build ru
 53. ≥ 5 real FAQ Q&A on the homepage + each service page, with FAQPage JSON-LD (real questions only, never fabricated).
 54. ≥ 3 real, attributed testimonials/proof points if any social proof is claimed — zero invented quotes.
 55. No orphan pages — every route reachable from the global nav or footer within 2 clicks.
-56. Content/blog seeded with ≥ 3 real posts (≥ 800 words each, longtail-keyphrase-targeted) when the org type warrants content marketing.
+56. When content marketing applies, seed ≥3 real posts targeting distinct long-tail keyphrases. Require ≥800 words each and ≥2,000 for newly generated blog posts.
 57. Every page targets ONE primary keyphrase (in title + H1 + first 100 words + URL); no two pages cannibalize the same keyphrase.
 58. Scannable: a subhead every ~150 words, lists/tables where they aid comprehension, no wall-of-text block > 300 words without a subhead.
 
 ## Verification (no "done" without these)
 
 59. Deployed to a real URL + CDN purged — "build succeeded" ≠ done.
-60. Playwright E2E on the LIVE url: load home → navigate via clicks → submit a form → assert content + 0 console errors, at 6 breakpoints.
-61. Live Lighthouse: Perf ≥ 90 / A11y ≥ 95 / SEO ≥ 95 / BP ≥ 95 · axe 0 · AI-vision ≥ 9/10 (thresholds authoritative from `~/.claude` `EMDASH_*` env — never hardcode looser).
+60. Run Playwright on the live release at 6 breakpoints. Start at home, navigate by clicks, submit a synthetic form and verify the durable result and zero console errors.
+61. Live Lighthouse Perf ≥90 / A11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 · manual accessibility review · AI vision ≥9/10. Apply stricter shared `EMDASH_*` settings.
 62. Per-route Self-Verify Statement (what shipped + each gate green) before announcing done.

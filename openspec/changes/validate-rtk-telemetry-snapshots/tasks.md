@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce missing, redirected, linked and corrupt inputs and split pairs.
+- [x] 1.2 Validate immutable snapshot files and retain complete adjacent pairs.
+- [x] 1.3 Exercise initial and final imports, retries, rollback and concurrent writers.

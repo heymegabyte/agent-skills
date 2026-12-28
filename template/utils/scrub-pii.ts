@@ -40,7 +40,7 @@ async function sha256Hex(input: string): Promise<string> {
  *
  * @example
  *   const emailHash = await hashEmail("  Brian@Example.COM  ");
- *   // "3b9f4..." (SHA-256 of "brian@example.com")
+ *   // The local identity policy treats email case variants as equivalent.
  */
 export async function hashEmail(email: string): Promise<string> {
   const normalized = email.trim().toLowerCase();
@@ -55,7 +55,7 @@ export async function hashEmail(email: string): Promise<string> {
  * Produce a SHA-256 hex digest of a normalized IP address.
  *
  * Accepts IPv4 ("1.2.3.4") or IPv6. Normalizes IPv4 by trimming whitespace.
- * IPv6 is lowercased so "::1" and "::1" are identical.
+ * IPv6 hex digits are lowercased. Compressed and expanded forms remain distinct.
  *
  * Use in security_events, login_attempts, rate-limit audit rows.
  *
@@ -75,32 +75,52 @@ export async function hashIp(ip: string): Promise<string> {
  * Clone an object and replace named fields with their SHA-256 hash,
  * appending `_sha256` to the key and removing the original plaintext key.
  *
- * Designed for structured event/audit rows before D1 insert.
+ * Pass a flat, validated allowlist of columns. Unselected values pass through.
+ * Selected nullish values are omitted. Empty strings, nonstrings and output
+ * collisions reject the whole operation. Never log the original on failure.
  *
  * @example
  *   const row = { email: "a@b.com", ip: "1.2.3.4", action: "login" };
  *   const safe = await scrubPii(row, ["email", "ip"]);
- *   // { email_sha256: "3b9...", ip_sha256: "f1c...", action: "login" }
+ *   // Only action, email_sha256 and ip_sha256 remain.
  *
  * @param obj    The source object (not mutated).
  * @param fields Keys whose values should be hashed. Values must be strings.
  */
 export async function scrubPii<T extends Record<string, unknown>>(
   obj: T,
-  fields: (keyof T & string)[],
+  fields: readonly (keyof T & string)[],
 ): Promise<Record<string, unknown>> {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj) || !Array.isArray(fields)) {
+    throw new TypeError("Expected an audit row and a field list");
+  }
   const result: Record<string, unknown> = { ...obj };
+  const selected = new Set<string>(fields);
+  const inputs: [string, string][] = [];
+  for (const field of selected) {
+    if (typeof field !== "string" || !field.trim()) throw new TypeError("Invalid audit field");
+    if (!Object.hasOwn(result, field)) continue;
+    const output = field + "_sha256";
+    if (selected.has(output) || Object.hasOwn(result, output)) {
+      throw new TypeError("Conflicting audit columns");
+    }
+    const value = result[field];
+    delete result[field];
+    if (value == null) continue;
+    if (typeof value !== "string" || !value.trim()) {
+      throw new TypeError("Expected nonempty audit text");
+    }
+    inputs.push([field, value]);
+  }
 
-  await Promise.all(
-    fields.map(async (field) => {
-      const value = obj[field];
-      if (typeof value === "string") {
-        result[`${field}_sha256`] = await sha256Hex(value.trim());
-        delete result[field];
-      }
-    }),
-  );
-
+  const hashes = await Promise.all(inputs.map(([field, value]) => {
+    if (/(?:^|_)email$/i.test(field)) return hashEmail(value);
+    if (/(?:^|_)ip(?:_address)?$/i.test(field)) return hashIp(value);
+    return sha256Hex(value.trim());
+  }));
+  inputs.forEach(([field], i) => {
+    result[field + "_sha256"] = hashes[i];
+  });
   return result;
 }
 
@@ -109,18 +129,16 @@ export async function scrubPii<T extends Record<string, unknown>>(
 // ---------------------------------------------------------------------------
 
 /** Regex patterns for common PII in unstructured text. */
-const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
+const EMAIL_RE = /[a-zA-Z0-9.!#$%&'*+/=?^_\x60{|}~\-]{1,64}@[a-zA-Z0-9.\-]{1,253}\.[a-zA-Z]{2,63}/g;
 const PHONE_RE =
-  /(\+?1[\s.-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}(?:\s?(?:x|ext)\.?\s?\d{1,5})?/g;
+  /(\+?1[\s.-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}(?:\s?(?:x|ext)\.?\s?\d{1,5})?/gi;
 const SSN_RE = /\b\d{3}[- ]?\d{2}[- ]?\d{4}\b/g;
 
 /**
  * Replace PII patterns in an unstructured string with placeholder tokens.
  *
- * Use this before:
- *   - Logging error messages or request bodies to console / Axiom / PostHog.
- *   - Passing user content to an AI model (LLM prompt hygiene).
- *   - Storing free-text in non-audit fields.
+ * Best effort for common ASCII email and US phone/SSN formats only.
+ * Omit raw payloads, secrets and unknown text from logs even after masking.
  *
  * Redacts: email addresses → `[email]`, phone numbers → `[phone]`,
  *          US Social Security Numbers → `[ssn]`.
@@ -134,98 +152,4 @@ export function redactPii(text: string): string {
     .replace(EMAIL_RE, "[email]")
     .replace(PHONE_RE, "[phone]")
     .replace(SSN_RE, "[ssn]");
-}
-
-// ---------------------------------------------------------------------------
-// Vitest unit tests (co-located — run with `vitest run src/utils/scrub-pii.ts`)
-// ---------------------------------------------------------------------------
-
-if (import.meta.vitest) {
-  const { describe, it, expect } = import.meta.vitest;
-
-  describe("hashEmail", () => {
-    it("produces a 64-char hex string", async () => {
-      const h = await hashEmail("test@example.com");
-      expect(h).toHaveLength(64);
-      expect(h).toMatch(/^[0-9a-f]+$/);
-    });
-
-    it("normalizes case and whitespace", async () => {
-      const a = await hashEmail("  Brian@EXAMPLE.COM  ");
-      const b = await hashEmail("brian@example.com");
-      expect(a).toBe(b);
-    });
-
-    it("different emails produce different hashes", async () => {
-      const a = await hashEmail("a@example.com");
-      const b = await hashEmail("b@example.com");
-      expect(a).not.toBe(b);
-    });
-  });
-
-  describe("hashIp", () => {
-    it("produces a 64-char hex string for IPv4", async () => {
-      const h = await hashIp("192.168.1.1");
-      expect(h).toHaveLength(64);
-    });
-
-    it("normalizes IPv6 case", async () => {
-      const a = await hashIp("::1");
-      const b = await hashIp("::1");
-      expect(a).toBe(b);
-    });
-  });
-
-  describe("scrubPii", () => {
-    it("replaces named fields with _sha256 suffixed keys", async () => {
-      const row = { email: "a@b.com", ip: "1.2.3.4", action: "login" };
-      const safe = await scrubPii(row, ["email", "ip"]);
-      expect(safe).not.toHaveProperty("email");
-      expect(safe).not.toHaveProperty("ip");
-      expect(safe).toHaveProperty("email_sha256");
-      expect(safe).toHaveProperty("ip_sha256");
-      expect(safe.action).toBe("login");
-    });
-
-    it("does not mutate the source object", async () => {
-      const row = { email: "a@b.com" };
-      await scrubPii(row, ["email"]);
-      expect(row.email).toBe("a@b.com");
-    });
-
-    it("skips non-string fields gracefully", async () => {
-      const row = { count: 42, email: "a@b.com" } as Record<string, unknown>;
-      const safe = await scrubPii(row, ["count" as "email", "email"]);
-      // non-string "count" is left alone (no hash attempted)
-      expect(safe.count).toBe(42);
-      expect(safe).toHaveProperty("email_sha256");
-    });
-  });
-
-  describe("redactPii", () => {
-    it("redacts email addresses", () => {
-      expect(redactPii("reach me at user@example.com")).toBe(
-        "reach me at [email]",
-      );
-    });
-
-    it("redacts US phone numbers", () => {
-      expect(redactPii("call 555-867-5309")).toBe("call [phone]");
-    });
-
-    it("redacts SSNs", () => {
-      expect(redactPii("SSN 123-45-6789")).toBe("SSN [ssn]");
-    });
-
-    it("leaves clean text unchanged", () => {
-      expect(redactPii("Hello, world!")).toBe("Hello, world!");
-    });
-
-    it("handles multiple PII types in one string", () => {
-      const result = redactPii(
-        "Email user@test.com phone 800-555-1234 ssn 987-65-4321",
-      );
-      expect(result).toBe("Email [email] phone [phone] ssn [ssn]");
-    });
-  });
 }

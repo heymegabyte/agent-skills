@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import fs, { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -26,7 +27,7 @@ test('dispatch identity is stable and task-digest bound', () => {
   assert.notEqual(stableDispatchId('run', 'task', taskDigestA), stableDispatchId('run', 'task', taskDigestB));
 });
 
-test('durable task ownership, readiness, evidence, and checkpoints survive interruption', () => {
+test('durable task ownership, readiness, evidence, and checkpoints survive interruption', t => {
   let state = createRunState('run-durable', 'change-durable');
   state = registerDurableTask(state, { taskId: 'a', taskDigest: taskDigestA, owner: 'worker-a', evidenceRefs: ['contract:a'] }, '2026-11-25T01:00:00.000Z');
   state = registerDurableTask(state, { taskId: 'b', taskDigest: taskDigestB, owner: 'worker-b', dependsOn: ['a'] }, '2026-11-25T01:01:00.000Z');
@@ -39,7 +40,9 @@ test('durable task ownership, readiness, evidence, and checkpoints survive inter
   assert.equal(state.taskStates.find((task) => task.taskId === 'b')?.dependencyReadiness, 'ready');
   state = setMaintenanceContext(state, { triggerId: 'policy-sync:revision-a', recursionDepth: 1, coveredTriggerIds: ['policy-sync:revision-previous'] }, '2026-11-25T01:04:00.000Z');
 
-  const path = join(mkdtempSync(join(tmpdir(), 'durable-run-')), 'state.json');
+  const root = mkdtempSync(join(tmpdir(), 'durable-run-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'state.json');
   saveRunState(path, state);
   const resumed = loadRunState(path);
   assert.deepEqual(resumed, state);
@@ -100,3 +103,56 @@ test('orchestration schema requires the durable state families', () => {
 function rootPath(): string {
   return join(import.meta.dirname, '..');
 }
+
+test('blank evidence never reaches a checkpoint or releases a waiting task', () => {
+  const initial = createRunState('run-evidence', 'change-evidence');
+  const task = { taskId: 'a', taskDigest: taskDigestA, owner: 'worker' };
+  assert.throws(() => registerDurableTask(initial, { ...task, evidenceRefs: [' '] }), /empty evidence/);
+  const registered = registerDurableTask(initial, task);
+  const waiting = registerDurableTask(registered, { ...task, taskId: 'b', taskDigest: taskDigestB, dependsOn: ['a'] });
+  const running = transitionDurableTask(waiting, 'a', 'running');
+  assert.throws(() => transitionDurableTask(running, 'a', 'succeeded', ['\t']), /empty evidence/);
+  assert.equal(running.taskStates[1].dependencyReadiness, 'waiting');
+});
+
+test('consistent snapshot digests cannot hide task evidence omitted from the run', () => {
+  const state = registerDurableTask(createRunState('run-ref', 'change-ref'), {
+    taskId: 'a', taskDigest: taskDigestA, owner: 'worker', evidenceRefs: ['contract:a'],
+  });
+  state.evidenceReferences = [];
+  const latest = state.checkpoints[0];
+  latest.evidenceReferences = [];
+  const { checkpointId: _checkpointId, ...payload } = latest;
+  latest.checkpointId = digest(payload);
+  const { stateDigest: _stateDigest, ...fields } = state;
+  state.stateDigest = digest(fields);
+  assert.throws(() => verifyRunState(state), /task evidence/);
+});
+
+test('directory flush failure leaves a readable snapshot and retries without replacement', {
+  skip: process.platform === 'win32',
+}, t => {
+  const root = mkdtempSync(join(tmpdir(), 'run-publication-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'run.json');
+  const state = createRunState('run-sync', 'change-sync');
+  const sync = fs.fsyncSync;
+  let attempts = 0;
+  fs.fsyncSync = fd => {
+    if (fs.fstatSync(fd).isDirectory() && ++attempts === 1) throw new Error('fixture directory failure');
+    sync(fd);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => saveRunState(path, state), /durability uncertain/);
+    assert.deepEqual(loadRunState(path), state);
+    const inode = fs.statSync(path).ino;
+    saveRunState(path, state);
+    assert.equal(attempts, 2);
+    assert.equal(fs.statSync(path).ino, inode);
+    assert.ok(!fs.readdirSync(root).some(entry => entry.endsWith('.tmp')));
+  } finally {
+    fs.fsyncSync = sync;
+    syncBuiltinESMExports();
+  }
+});

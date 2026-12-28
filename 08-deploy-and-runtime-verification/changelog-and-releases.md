@@ -1,140 +1,142 @@
 ---
 name: "Changelog and Releases"
-version: "1.1.0"
-updated: "2026-04-23"
-description: "Auto-generate changelog from conventional commits. Public /changelog page, GitHub Releases, semver rules, social announcement on minor+ releases."
+version: "2.0.0"
+updated: "2026-12-22"
+description: "Draft one changelog from a verified Git range, review API compatibility and qualify release artifacts before publication."
 ---
 
-# Changelog and Releases
+# Changelog and releases
 
-## Conventional Commits
+## Select the release history
 
-All commits should follow conventional commits format:
+- Pin the candidate commit and the previous shipped tag for the same product and release line. Verify the tag target against its release record. Check history completeness, including annotated tags.
+- Use a complete checkout. The latest GitHub release can exclude prereleases or refer to another line. A date filter can miss older commits merged after the previous release.
+- For an initial release review all reachable history. For a divergent base or a monorepo, resolve the intended ancestry and package scope before drafting.
 
-```
-feat: add donation progress bar
-fix: contact form validation on mobile
-docs: update README with new features
-perf: compress hero image to 150KB
-chore: update dependencies
-```
-
-### Commit Types
-
-- **`feat`** — New feature — shows in changelog as "New"
-- **`fix`** — Bug fix — shows in changelog as "Fixed"
-- **`perf`** — Performance improvement — shows in changelog as "Improved"
-- **`docs`** — Documentation — NOT in changelog
-- **`chore`** — Maintenance — NOT in changelog
-- **`refactor`** — Code restructure — NOT in changelog
-- **`test`** — Tests — NOT in changelog
-
-## Auto-Generate Changelog
+Run this read-only example in a fresh Bash process from the intended checkout with an approved previous tag in `BASE_TAG` and full candidate commit ID in `CANDIDATE`. Stop on any failure. Capture stdout as bytes and decode UTF-8 strictly in the caller. Shell variables cannot preserve NUL separators.
 
 ```bash
-# Using git log (no dependencies)
-git log --pretty=format:"%h %s (%an, %ar)" --since="30 days ago" | \
-  grep -E "^[a-f0-9]+ (feat|fix|perf):" | \
-  sed 's/feat:/✨/; s/fix:/🐛/; s/perf:/⚡/'
+set -eu
+git_vars=$(git rev-parse --local-env-vars)
+while IFS= read -r variable; do
+  unset "$variable"
+done <<< "$git_vars"
+export GIT_NO_REPLACE_OBJECTS=1
+base=$(git rev-parse --verify --end-of-options "refs/tags/${BASE_TAG:?}^{commit}")
+head=$(git rev-parse --verify --end-of-options "${CANDIDATE:?}^{commit}")
+test "$head" = "$CANDIDATE"
+test "$(git rev-parse --is-shallow-repository)" = false
+git merge-base --is-ancestor "$base" "$head"
+git log --no-show-signature --no-notes --reverse --topo-order -z --format='%H%x00%B' "$base..$head" --
 ```
 
-### Changelog Page (/changelog)
+## Interpret conventional commits
 
-```typescript
-app.get('/changelog', async (c) => {
-  // Read from a changelog.json or D1 table
-  const entries = await getChangelogEntries(c.env);
-  return c.html(renderChangelog(entries));
-});
-```
+For Node 24, call `draft('1.2.3', text)` with the complete log output. This local policy accepts scoped headers, repository emoji prefixes and plain historical headers. Each record retains its full ID. Inspect the original message for migration instructions.
 
-## GitHub Releases
-
-```bash
-# Create a release after significant deploys
-gh release create v1.2.0 --title "v1.2.0 — Donation Progress Bars" --notes "$(cat <<'EOF'
-## What's New
-- ✨ Real-time donation progress bar with Stripe webhooks
-- ✨ Multi-language support (EN + ES)
-
-## Fixed
-- 🐛 Contact form validation on mobile Safari
-- 🐛 OG image not showing on LinkedIn
-
-## Improved
-- ⚡ Hero image compressed from 400KB to 150KB
-- ⚡ Lighthouse score: 72 → 91
-EOF
-)"
-```
-
-## Semantic Versioning
-
-- **Major** (1.0.0 → 2.0.0) — breaking changes, redesign
-- **Minor** (1.0.0 → 1.1.0) — new features
-- **Patch** (1.0.0 → 1.0.1) — bug fixes
-
-For most Emdash projects: start at 1.0.0, bump minor for features, patch for fixes.
-
-### Version Bump Rules
-
-- Multiple `feat` commits since last release → bump **minor**
-- Only `fix` / `perf` commits since last release → bump **patch**
-- Any commit with `BREAKING CHANGE:` in body or `!` after type → bump **major**
-- Pre-release tags — use `-beta.1`, `-rc.1` for staging / preview deploys
-
-## MCP Tools Available
-
-### GitHub MCP (`mcp__github-mcp__*`)
-
-- **`list_releases`** — list existing releases to determine next version
-- **`get_latest_release`** — get the latest release tag for version bumping
-- **`get_release_by_tag`** — fetch a specific release's notes
-- **`list_tags`** — list all tags to check version history
-- **`get_tag`** — get details of a specific tag
-- **`list_commits`** — fetch commits since last release for changelog generation
-- **`get_commit`** — get details of a specific commit
-- **`create_or_update_file`** — update `CHANGELOG.md` in the repo
-- **`push_files`** — push changelog + version bump in one commit
-
-## Automated Changelog Generation from Git Log
-
-### Step-by-step workflow
-
-1. **Get latest release tag** — `mcp__github-mcp__get_latest_release` → extract tag name
-2. **List commits since that tag** — `mcp__github-mcp__list_commits` with `sha: main` and filter by date
-3. **Parse conventional commits** — categorize into `feat` / `fix` / `perf` / `breaking`
-4. **Determine version bump** — apply semver rules above
-5. **Generate changelog entry** — format as markdown grouped by type
-6. **Update CHANGELOG.md** — prepend new entry, push via `mcp__github-mcp__push_files`
-7. **Create GitHub Release** — use `gh release create` with generated notes
-
-```typescript
-// Parsing conventional commits from git log
-function parseCommits(commits: Array<{ message: string; sha: string; author: string }>) {
-  const categories = { feat: [], fix: [], perf: [], breaking: [] };
-  for (const c of commits) {
-    const match = c.message.match(/^(feat|fix|perf|docs|chore|refactor|test)(!?):\s*(.+)/);
-    if (!match) continue;
-    const [, type, bang, description] = match;
-    if (bang === '!' || c.message.includes('BREAKING CHANGE:')) {
-      categories.breaking.push({ description, sha: c.sha.slice(0, 7) });
-    }
-    if (type in categories) {
-      categories[type].push({ description, sha: c.sha.slice(0, 7) });
-    }
+```js
+export function draft(previous, text) {
+  if (typeof previous !== 'string' || !/^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(previous)) {
+    throw Error('Review version policy');
   }
-  return categories;
+  const [major, minor, patch] = previous.split('.').map(BigInt);
+  const fields = text.split('\0');
+  if (fields.pop() !== '' || fields.length % 2) throw Error('Incomplete history');
+  const header = /^(?:(?:\p{RGI_Emoji}|:[a-z0-9_+\-]+:) +)?([a-z]+)(?:\([^\(\)\r\n]+\))?(!?): +(\S.*)$/v;
+  const groups = new Map([['feat', 'new'], ['fix', 'fixed'], ['perf', 'improved']]);
+  const internal = new Set(['docs', 'chore', 'test', 'refactor', 'style', 'build', 'ci']);
+  const entries = [];
+  const seen = new Set();
+  for (let i = 0; i < fields.length; i += 2) {
+    const sha = fields[i];
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sha) || seen.has(sha)) throw Error('Invalid identity');
+    seen.add(sha);
+    const message = fields[i + 1].replaceAll('\r\n', '\n').trimEnd();
+    const title = message.split('\n')[0];
+    const match = header.exec(title);
+    const parts = message.split(/\n[ \t]*\n/);
+    const footer = parts.length > 1 ? parts.at(-1) : '';
+    const breaking = /^BREAKING[ -]CHANGE: +\S/m.test(footer);
+    let group = 'review';
+    if (match) {
+      const type = match[1];
+      const known = groups.get(type) ?? (internal.has(type) ? 'internal' : 'review');
+      if (known !== 'review' && (match[2] || breaking)) group = 'breaking';
+      else if (!/^BREAKING[ -]CHANGE:/m.test(message)) group = known;
+    }
+    entries.push({ sha, group, description: match?.[3] ?? title });
+  }
+  const found = new Set(entries.map(entry => entry.group));
+  let next = null;
+  if (!found.has('review')) {
+    if (found.has('breaking')) next = [major + 1n, 0, 0];
+    else if (found.has('new')) next = [major, minor + 1n, 0];
+    else if (found.has('fixed') || found.has('improved')) next = [major, minor, patch + 1n];
+  }
+  return { entries, next: next?.join('.') ?? null };
 }
 ```
 
-## Acceptance Criteria
+## Decide the version
 
-1. Every `feat` / `fix` / `perf` commit appears in changelog — diff changelog against git log, zero missing entries
-2. Version follows semver rules — parse version string, verify bump type matches commit types
-3. GitHub Release exists for every minor+ version — `mcp__github-mcp__list_releases` count matches expected releases
-4. Release notes match changelog entry — diff release body against `CHANGELOG.md` section, identical content
-5. `/changelog` page renders correctly — Playwright screenshot shows formatted entries, no empty state
-6. Changelog page has valid date ordering — entries sorted newest-first, no date inversions
-7. Social announcement fires for minor+ releases — 09/social-automation triggered, post confirmed on at least 2 platforms
-8. No `docs` / `chore` / `refactor` / `test` commits leak into changelog — parse changelog, only `feat` / `fix` / `perf` / `breaking` entries present
+- For stable public APIs, incompatibility takes priority, then compatible additions and deprecations, then compatible fixes. Confirm actual impact independently. A redesign alone does not determine compatibility.
+- This draft assumes a compatible performance fix deserves a patch. Review all internal changes for API impact. Only internal changes or an empty range yield no suggestion.
+- Reconcile every review row before choosing a version. Resolve merges, reverts, squash history, custom types and complex trailers manually. This example recognizes breaking tokens in the final paragraph and sends ambiguous earlier markers to review.
+- Handle initial, zero-major, prerelease and build-metadata versions with the project’s version policy. Keep published versions immutable. Recheck the final range if preparing the changelog changes the candidate.
+
+## Prepare the public changelog
+
+- Record each source ID and disposition privately. Group user-facing outcomes under the version and ISO release date. Include compatibility impact and migration instructions once. Keep administrative changes out of public notes unless they affect users.
+- Use the reviewed entry for `CHANGELOG.md`, GitHub notes and the React route at `/changelog`. Render trusted structured fields as text with shared components. Avoid raw commit HTML and private author details.
+- Show published entries newest first, with a stable tie-breaker and an intentional first-release empty state. Test visible headings, keyboard navigation, deep links and exact version and date order.
+
+## Package Artifact Qualification
+
+### Source and archive
+
+- Use a dedicated clean checkout and freeze the source through receipt creation. Verify the full revision, remote main, submodules and untracked files. Qualify ignored build outputs separately. Restart qualification if the checkout changes.
+- Build Theme Tools first. Use the pinned pnpm pack path with lifecycle scripts disabled. Inspect each embedded manifest for its package identity, resolved workspace pins and runtime and type exports. A different packer can preserve unresolved references.
+- Compare version, filename and digest for every qualified archive. Rehearse the exact prebuilt tarballs and destination with the supported package manager. A dry run establishes only local acceptance.
+- Install the exact dependency closure into a fresh consumer using a frozen lockfile. Verify public imports and product behavior outside the producer checkout. Retain the lockfile digest, installed tree checks and archive digests.
+
+### Verify consumer identity
+
+- From the intended consumer checkout, clear inherited repository settings as above. Confirm the origin URL independently. With the qualified testing tools, run `theme-verify-release-head <full-git-sha>` immediately before deployment. The result covers Git-visible changes and remote main at check time. Check ignored artifacts separately.
+- Run `theme-verify-npm-archives` for vendored paths and integrity. Use strict mode below to verify embedded Theme Tools identities.
+- For a self-contained build, require `theme-verify-npm-archives --require-local-theme-tools`. Check regular files under `vendor/theme-tools`, physical paths, embedded identities and SHA-512 lockfile integrity. Resolve aliases to the target package name.
+- For a signed registry receipt, verify the expected producer identity and source revision. Match every active direct and transitive package, including mixed graphs. Compare each registry pin’s integrity to retained bytes and its SHA-256 to the receipt. Reconcile any mismatch before proceeding.
+
+### Prepare a local handoff
+
+From the Theme Tools checkout with the matching packer, supply a new output directory outside the qualified source.
+
+```bash
+node scripts/pack-release-tarballs.mjs \
+  --workspace "$QUALIFIED_CHECKOUT" \
+  --provenance-receipt "$QUALIFICATION_RECEIPT" \
+  --output "$NEW_BUNDLE_DIRECTORY"
+```
+
+Preserve the bundle’s `package-slsa-provenance-attestation.json` and record its SHA-256 independently. Its local builder and qualification receipt digest document local custody. Hosted attestation and publication need separate proof.
+
+### Registry and offline verification
+
+- Run `pnpm package:release:check-nexus` against the qualified artifacts. For an existing version verify hosted metadata, served bytes and any tracked consumer archive. Resolve collisions through versioning and requalify the graph.
+- Publish missing versions only when authorized. Run `pnpm package:release:verify-nexus` and verify installation from the group URL independently. Record adoption separately from availability.
+- For a Theme Tools outage rehearsal, run `pnpm package:consumer --offline --bundle <directory> --receipt-sha256 <digest>` with the bundle attestation digest. Verify manifest and archive identity before installation.
+- The bundle gate builds fresh pnpm fixtures with `--no-frozen-lockfile`. Separately test the consumer’s committed lock with `pnpm install --offline --frozen-lockfile --ignore-scripts` and a prepared store. Fail on drift or missing dependencies.
+- For npm v3 lockfiles use the installed `theme-prepare-npm-recovery --lockfile <file> --cache <npm-cache> --output <new-directory>` when available. Preserve tracked vendored files, platform-specific cache blobs, original registry routing and missing optional blob records.
+- Test `npm ci --offline` with networking disabled in a fresh install directory. Run consumer checks and record OS, architecture, package manager, lockfile and recovery artifact digests. Verify off-host retrieval independently.
+
+### Confirm deployment
+
+- Read the provider’s active version IDs and traffic shares. Check the intended release allocation, actual routes and immutable assets. Verify runtime configuration and binding identities separately.
+- Without a source tag, compare authorized readback of the exact serving modules against an isolated rebuild by name and digest. Keep module contents private. A homepage match or opaque ETag alone leaves source identity unresolved.
+- Keep production content policy intact. Run pinned test instrumentation in a clean browser harness and preserve harness failures. Record Lighthouse audit IDs, weights and source URLs. Compare the custom domain and immutable deployment under matching conditions and retain unmet scores.
+
+## GitHub releases and announcements
+
+- Discover available GitHub MCP operations or use GitHub CLI. Paginate remote history and resolve the exact tag to the qualified commit, including annotated tag indirection. Check for an existing release by tag before creating one.
+- For an authorized release with an existing verified remote tag, use `gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$NOTES"`. Add `--prerelease` for approved prereleases. The existence check alone cannot verify the tag target.
+- Read back the exact tag, release status, body and assets with `gh release view "$TAG" --json tagName,isDraft,isPrerelease,body,assets`. Compare the notes with the approved entry and the live changelog. Reconcile discrepancies before retrying.
+- For minor and major releases prepare an announcement from verified outcomes. Publish only to authorized channels after live verification. Track each delivery independently so a retry cannot duplicate an already confirmed post.

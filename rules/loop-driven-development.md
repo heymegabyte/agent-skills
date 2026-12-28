@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-27
 superseded_by: null
 name: "loop-driven-development"
 priority: 2
@@ -20,99 +20,54 @@ paths:
   - "converge*.sh"
   - "ralph*.md"
 ---
-<!-- grow-ok: added the "Every loop MUST terminate — no infinite polish" mandate (DONE gate + 3 stops + self-cancel) per Brian 2026-06-26; offset by scoping paths off ["*"] so net every-prompt load DROPPED. -->
 
 # Loop-Driven Development
 
-Structured pattern for compounding AI work across recurring iterations on a single surface.
+Every loop MUST terminate. Give each local run a finite budget, testable outcome and named owner. Preserve the full requested outcome across checkpoints.
 
-## Every loop MUST terminate — no infinite polish (HARD RULE)
+## Before starting
 
-- **A loop without a defined, checkable DONE state is banned.** Before arming ANY recurring loop (`/loop`, `converge.sh`, a Ralph loop, an autonomous-build cron), define the terminal condition as a COMMAND that returns DONE/NOT-DONE — never a vibe, never a "never-satisfied ratchet", never "perpetually un-done".
-- **"Never declare converged / progressively-more-forever / six-dimensions-100%-isn't-finished" framings are forbidden.** A finished product is the goal; reaching it ENDS the loop. Completeness and polish are real terminal states, not asymptotes.
-- **The terminal gate, for an app, is: feature-complete + deployed + fully E2E-tested (a real Playwright smoke suite GREEN on prod).** The loop drives toward that gate; the final pass ships the E2E proof that flips it; then the loop **cancels itself** (write a `*_DONE` sentinel, stop the driver, `CronDelete`/`ralph-loop:cancel-ralph` any scheduler).
-- **Three independent stops guarantee termination** (whichever fires first): (1) DONE gate green → self-cancel; (2) no-progress streak — K consecutive passes with no commit ⇒ nothing left to advance (or only human-held items remain) → surface the blockers + stop; (3) hard pass-ceiling backstop → stop unconditionally. Wire all three; never rely on the gate alone.
-- **A sustained green→green no-op is a STOP signal, not "keep grinding".** While the gate is RED a no-op pass is a failure (a gap was left open); once the gate is GREEN or progress has stalled for K passes, the loop is done — do not manufacture cosmetic churn to keep it alive.
-- Reference impl: brickcitylabor.com `converge.sh` + `convergence-done-check.sh` (sentinel `CONVERGENCE_DONE`, `CONVERGE_MAX_PASSES`/`CONVERGE_MAX_NO_PROGRESS` backstops, self-cancel of `converge-resident.sh`).
+- Record the request, starting revision, existing changes, acceptance checks, elapsed time limit, pass ceiling and no-progress limit.
+- Honor user and host limits. For an otherwise unspecified local run, start with three passes or 30 minutes and reassess after two stalled passes.
+- Run the completion checks first. Inspect what they cover and verify that stale, missing or incorrect outputs would fail.
+- Resume from the latest verified checkpoint. Check active job handles and worktree ownership before starting anything twice.
+- Treat schedules as separate resources. A request for iterative work alone grants no permission to install recurring jobs.
 
-## Pattern
+## During each pass
 
-- `/loop <interval> <self-referential-prompt>` — prompt explicitly references the same surface.
-- Each iteration fires with "implement next steps and recs from last turn's report".
-- 15m is the recommended default interval (must exceed typical task latency).
-- Each turn's end-of-turn report seeds the NEXT turn's TODO list — the loop is self-fueling.
+1. Pick the highest-value unresolved outcome. Give the whole change to one owner and run independent changes in parallel where supported.
+2. Reproduce the gap, implement the fix, run focused tests and verify the integrated user journey. Recheck shared dependencies after integration.
+3. Record progress when behavior changes, verification closes a gap or new evidence changes the next action. A commit alone proves none of these.
+4. For a live job, poll the same handle. An observation timeout leaves its status unknown. Check authoritative state before retrying.
+5. If stalled, identify the cause and try an independent approach. Limit retries to safe operations within budget. Preserve any partial effects.
+6. Keep follow-ups tied to evidence and authorization. For convergence audits requiring two clean passes, refresh evidence independently on both.
 
-## The 5-Iteration Arc (Reference)
+## Stop and resume
 
-Empirical: 5 iterations, 21 tasks, ~70 min wall-clock, ~70 hr equivalent solo work.
+- **Complete** only when fresh evidence covers every required outcome. For an app, verify the deployed revision and required production journeys.
+- **Checkpoint** when a local limit is reached. Include the last verified revision, pending work, failures, job handles and next safe action.
+- **Blocked** requires a real dependency. Identify what would unblock progress and continue independent work. Follow host rules for goal status.
+- **Cancelled** means the user or controlling host stopped the work. Respect that immediately and report any pending side effects.
+- Stop only owned local jobs within authority. Verify cancellation before reporting it. Leave unrelated schedules and persistent goals alone.
+- Pass and time limits bound a local run. Continue a persistent goal under its own rules. Never write a completion sentinel for partial work.
 
-- Iteration 1: audit + gap analysis → structured recs list (≥15 items)
-- Iteration 2: implement top recs → deploys, tests, new recs list
-- Iteration 3: implement recs → surface doctrinal patterns → extract lessons → new recs
-- Iteration 4: solidify doctrine → write rules files + `always.md` updates → reduced recs list
-- Iteration 5: polish + edge cases + doctrinal extraction of the loop arc itself
+## Honest no-change is a valid pass — a converged loop stops, it does not manufacture work
 
-Recs shrinking from 15 to 4 across iterations = genuine convergence, not time exhaustion.
+Once a recurring or convergence loop has swept its high-value surfaces, the correct output is **honest no-change**, often for many consecutive passes, until new code or evidence lands. (Brian correction, swarml.ink scan-loop 2026-12-27, after the loop shipped a marginal test-lock every fire by rotating into ever-more-obscure internal scaffolding past genuine convergence.)
 
-## Critical Ingredients
+- **Terminate the recurring job at honest no-change — do not leave it re-firing.** When a loop you own reaches genuine honest-no-change, CANCEL its recurring schedule (its cron / `/loop` job) rather than returning no-change and letting it wake again next interval. A converged loop that keeps firing every N minutes only burns tokens re-confirming convergence and tempts marginal-work manufacture. Re-create it deliberately when new code or evidence makes fresh work likely. Cancel ONLY loops you own and have verified converged; leave unrelated or distinct-mandate schedules running. (Brian directive, swarml.ink 2026-12-27 — "when and if you ever get to 'Honest no change', then you should terminate the loop.")
+- A converged loop that finds nothing clearing the confidence bar **reports honest no-change and ends the pass** — it does not keep itself "productive" by rotating into ever-more-obscure or lower-value surfaces to ship a change every fire. Shipping something every single pass is the manufacture-activity smell, not diligence.
+- The terminus is "no genuine ≥0.8 in-scope improvement remains." This does NOT conflict with [[effort-budget-not-a-stop-condition]] (which forbids deferring a GENUINELY confident idea for effort/budget/verification): mis-classifying marginal sub-threshold busywork AS a confident improvement, just to avoid a no-change pass, is the opposite failure this guards against.
+- Judge value by the SURFACE, not mere test-provability. A mutation-provable lock on internal meta-scaffolding the loop had to dig for is usually marginal; reserve new activity for surfaces whose correctness a real user or operator outcome depends on. "I found a fresh un-examined file" is not by itself a license to ship.
+- When genuinely unsure the next idea clears the bar, prefer honest no-change and say so plainly. A re-prompt on the same surface surfaces anything truly missed; a manufactured marginal change cannot be un-shipped.
+- Record convergence in the loop's own ledger/checkpoint so the next pass resumes at "converged — expect no-change" rather than re-mining the same exhausted vein.
 
-1. **Bounded scope** — "implement next steps & recs" is the entire prompt. Never "do everything" — the loop amplifies unbounded scope destructively.
-2. **Monitor pattern** — each iteration spawns ≤5 parallel agents per `[[opus-quota-fallback]]`. Main thread orchestrates only.
-3. **End-of-turn reports** — every iteration MUST end with "## Next Iteration Recs" listing 3-8 concrete items. No recs = no fuel = silent stall.
-4. **Doctrine extraction** — at least one iteration per arc extracts lessons into a rules file or `always.md`. Never defer.
-5. **Convergence signal** — terminate when the DONE gate is green (above) OR self-critique rejects all remaining recs OR fewer than 3 actionable items remain. Content-based, never time-based. On terminate, SELF-CANCEL — don't leave a finished loop firing.
+## Example handoff
 
-## When To Use
+> The checkout test now passes locally. Production verification is pending. Resume by checking the recorded deployment ID and rerunning the smoke test against that release.
 
-- Doctrinal extraction sweeps, marketplace research arcs, OpenAPI-driven scaffolding, audit-and-fix cycles, feature completeness loops.
-- Any surface where iteration N output IS iteration N+1 input.
+## Related guidance
 
-## When NOT To Use
-
-- Operational deployments requiring human review.
-- Tightly-scoped one-off bugs (overhead exceeds gain).
-- Tasks with external blockers (API keys, DNS, user approval).
-- Tasks where iteration N output cannot seed iteration N+1 input.
-
-## Anti-Patterns
-
-- `durable=true` on speculative loops — persistence turns a stall into a runaway.
-- Unbounded prompts ("do everything", "finish the whole project").
-- Cron interval shorter than task latency — stacks iterations, creates context collisions.
-- Skipping end-of-turn report — loop stalls silently with no error.
-- Running loops during approval-required work — loops assume `autonomous` tier.
-- Spawning >5 agents per iteration when Opus quota is active — wire `model_fallback` before starting.
-- **Running a long arc on a feature branch while `main` advances in parallel** — the arc silently diverges; by the time you merge, both sides have built overlapping features differently (add/add conflicts on whole files). Run the arc ON `main` per `[[main-only-branch]]`, OR `git merge origin/main` into the arc branch every few fires to keep the gap small. Reference incident: njsk.org `funky-donkeys` ran ~20 fires (animation + notifications + audit tooling) while `main` independently shipped wave-2-5 features → 369↔10 divergence with add/add conflicts on `get-help.tsx`/`corporate.tsx`. Each extra arc-branch commit made the reconciliation harder — a signal to STOP shipping to the branch and merge first.
-- **Continuing to ship when the loop is blocked on a human decision** (a divergent merge, an approval-required action) — extra commits worsen the blocker. Surface the blocker + STOP, don't keep firing.
-
-## Loop Termination Signals (priority order)
-
-1. **DONE gate green** — the loop's defined terminal command returns DONE (for an app: feature-complete + deployed + prod Playwright smoke suite green). Write the `*_DONE` sentinel + self-cancel.
-2. **Hard pass-ceiling backstop** — total passes ≥ MAX (e.g. 300); stop unconditionally however the gates read.
-3. **No-progress streak** — K consecutive passes with no commit ⇒ nothing left to advance (or only human-held items remain); surface the `### ⛔ NEEDS BRIAN` blockers + stop.
-4. Self-critique rejects all remaining recs / iteration N produces fewer than 3 actionable items.
-5. User sends `/loop cancel` or invokes `ralph-loop:cancel-ralph`.
-6. Context window grows long — keep the lead lean (delegate heavy passes to fresh subagents, conclusions-only), checkpoint to `progress.md`, and CONTINUE in-session; autocompact carries the summary forward. Never hand off to the user for a fresh session (`[[agent-self-manages-context]]`).
-7. Two consecutive iterations produce identical recs — surface as blocker, do not retry.
-
-## Prompt Template
-
-```
-/loop 15m implement the next steps and recommendations from the previous iteration's report.
-First run the DONE gate (the project's terminal command — e.g. `npm run converge:done` /
-feature-complete + deployed + prod Playwright smoke suite green). If it returns DONE: write the
-*_DONE sentinel, cancel this loop (`/loop cancel` or `ralph-loop:cancel-ralph`), conclude "LOOP
-COMPLETE — self-cancelled", and STOP. Otherwise use the Monitor pattern: decompose in first
-message, spawn ≤5 parallel specialist agents, fold outputs, verify, end with a structured
-"## Next Iteration Recs" of 3-8 concrete items. Hard stop after MAX passes or K no-progress
-passes regardless of gate state — the loop is finite.
-```
-
-## See
-
-- `[[monitor-orchestration]]` — parallel agent decomposition each iteration runs
-- `[[opus-quota-fallback]]` — quota discipline for multi-iteration arc spawns
-- `[[brian-preferences]]` — end-of-turn report format the loop depends on
-- `[[autonomous-engineering]]` — autonomy tier loops assume throughout
-- `[[parallel-subagent-economy]]` — fresh-context discipline for subagents
-- `[[prompt-as-training-signal]]` — doctrine extraction each iteration is mandatory
+- [[monitor-orchestration]] for ownership and progress reporting
+- [[verification-loop]] for acceptance evidence
+- [[parallel-multi-swarm-orchestration]] for independent changes and workspace lifecycle

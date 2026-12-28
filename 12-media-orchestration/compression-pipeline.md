@@ -1,134 +1,111 @@
 ---
 name: "compression-pipeline"
-description: "Image/video compression targets and automation scripts for WebP, AVIF, MP4"
-updated: "2026-04-23"
+description: "Preserve approved originals, encode and measure responsive assets, then check the rendered result."
+updated: "2026-12-14"
 ---
 
-# Compression Pipeline
+# Compression pipeline
 
-## Python Compression
+## Choose dimensions and formats
 
-```python
-from PIL import Image
-import subprocess
+- Start with authorized originals in `_media_slots.json`. Keep immutable masters and attribution. Approve any crop before resizing and inspect the subject at real display widths.
+- Choose candidate widths from measured layout slots and device density. For a 16:9 hero consider 1920×1080 desktop and 960×540 mobile. For a different mobile crop use art direction with its own dimensions.
+- For portraits prefer 400×400px or larger originals at about 200px display width. For article headers check a 1200×675 source. Keep branded social cards at 1200×630.
+- Preserve approved vector logos. Optimize trusted SVG copies with SVGO while retaining viewBox, accessible names and referenced IDs. Compare rendered results at small sizes.
+- Keep exact raster marks in lossless PNG. Palette reduction with pngquant can change pixels. Verify actual favicon sizes including 16/32/48px ICO and separate 180/192/512px PNG assets against the site plan.
 
-def optimize_image(input_path, output_path, max_width=1200, quality=80):
-    """Compress and convert to WebP."""
-    img = Image.open(input_path)
+## Python still-image encoder
 
-    # Resize if wider than max_width
-    if img.width > max_width:
-        ratio = max_width / img.width
-        img = img.resize((max_width, int(img.height * ratio)), Image.LANCZOS)
-
-    # Save as WebP (best compression for web)
-    img.save(output_path.replace('.png', '.webp'), 'WEBP', quality=quality, method=6)
-
-    # Also save JPEG fallback
-    if img.mode == 'RGBA':
-        img = img.convert('RGB')
-    img.save(output_path.replace('.png', '.jpg'), 'JPEG', quality=quality, optimize=True)
-```
-
-## Size Verification
+Use recent Pillow with WebP support for approved, single-frame sRGB inputs. The example preserves alpha and fits inside a width and height limit. Pass a fresh destination directory per asset version.
 
 ```python
-import os
-MAX_SIZES = {
-    'hero': 200_000,      # 200KB
-    'feature': 100_000,   # 100KB
-    'icon': 20_000,       # 20KB
-    'og': 150_000,        # 150KB
-    'thumbnail': 30_000,  # 30KB
-}
+from io import BytesIO
+from pathlib import Path
+from PIL import Image, ImageOps
 
-def check_size(path, category='hero'):
-    size = os.path.getsize(path)
-    limit = MAX_SIZES.get(category, 200_000)
-    if size > limit:
-        print(f"WARNING: {path} is {size/1000:.0f}KB (limit: {limit/1000:.0f}KB)")
-        return False
-    return True
+LIMITS = {"hero": 150_000, "image": 200_000, "card": 100_000,
+          "feature": 100_000, "icon": 20_000, "thumbnail": 30_000}
+
+def optimize_image(source, destination, category, box):
+    limit = LIMITS[category]
+    if len(box) != 2 or any(type(n) is not int or n <= 0 for n in box):
+        raise ValueError("Expected positive integer dimensions")
+    with Image.open(source) as original:
+        if getattr(original, "n_frames", 1) != 1 or original.mode not in ("RGB", "RGBA", "L", "LA", "P"):
+            raise ValueError("Review source separately")
+        alpha = "A" in original.getbands() or "transparency" in original.info
+        image = ImageOps.exif_transpose(original).convert("RGBA" if alpha else "RGB")
+        image.thumbnail(box, Image.Resampling.LANCZOS)
+        fallback = ("png", "PNG", {}) if alpha else ("jpg", "JPEG", {"quality": 80})
+        outputs = {}
+        for suffix, codec, options in [("webp", "WEBP", {"quality": 80}), fallback]:
+            stream = BytesIO()
+            image.save(stream, codec, **options)
+            data = stream.getvalue()
+            if not 0 < len(data) <= limit:
+                raise ValueError(f"{suffix} requires {len(data)} bytes, limit {limit}")
+            outputs[suffix] = data
+    folder = Path(destination)
+    folder.mkdir(parents=True, exist_ok=False)
+    for suffix, data in outputs.items():
+        with (folder / f"image.{suffix}").open("xb") as out:
+            out.write(data)
+    return image.size, {suffix: len(data) for suffix, data in outputs.items()}
 ```
 
-## Compression Standards
+- Check input bytes, pixel count and color profile against the approved processing limits first. Reject unknown categories. Do not publish partial results if any write fails.
+- Verify every stored derivative by decoding and comparing dimensions, orientation, transparency and content against the approved source. Use the [variant pipeline](image-optimization.md) for additional widths and AVIF.
 
-- **WebP (photo)** — quality 80%, max 200KB, via `cwebp` or `sharp`
-- **WebP (illustration)** — quality 90%, max 150KB, via `cwebp` or `sharp`
-- **PNG (logo/icon)** — lossless, max 50KB, via `pngquant`
-- **SVG** — optimized, max 10KB, via `svgo`
-- **MP4 (hero video)** — CRF 28, max 2MB, via `ffmpeg`
-- **MP4 (feature video)** — CRF 26, max 5MB, via `ffmpeg`
-- **ICO** — multi-resolution, max 15KB, via `ImageMagick`
+## Budgets and compression review
 
-## Image Dimensions
+- Use decimal KB. Enforce ≤200KB per image, ≤150KB per hero, ≤500KB of images per page and ≤100KB per preview card. The example proposes smaller targets for features, icons and thumbnails.
+- Compare WebP, AVIF and the fallback at actual display sizes. Inspect gradients, text, skin tones, transparent edges and details. Adjust encoder settings or dimensions when required.
+- Measure cold-cache transfers per viewport including below-fold images. Record selected URLs and inspect the network trace for duplicate requests. A zero `transferSize` can indicate a cached or cross-origin response with restricted timing data.
+- For an approved MP4 try FFmpeg with libx264, CRF 28 for ambient motion or 26 for feature footage and `-movflags +faststart`. Measure the actual file against the approved video budget. Initial targets are 2MB and 5MB respectively.
+- Check a static poster under reduced motion, muted inline ambient playback, controls, captions and audio descriptions as applicable. Follow the [release rules](build-breaking-rules.md).
 
-- **Hero (desktop)** — 1920x1080, WebP
-- **Hero (mobile)** — 750x1334, WebP
-- **Feature icon** — 128x128, SVG or WebP
-- **Testimonial headshot** — 96x96, WebP
-- **OG image** — 1200x630, PNG
-- **Blog header** — 1200x675, WebP
-- **Logo (horizontal)** — 240xauto, SVG or PNG
-- **Favicon** — 16/32/48/180/192/512, ICO/PNG
+## Responsive delivery and layout stability
 
-## Delivery via Cloudflare
+Expose the LCP image in initial HTML. This example assumes a full-width slot capped at 960 CSS pixels and verified 16:9 candidates. Set layout width to 100% with a 960px maximum and automatic height.
 
 ```html
-<!-- Responsive images -->
 <picture>
-  <source media="(max-width: 768px)" srcset="/images/hero-mobile.webp">
-  <source media="(min-width: 769px)" srcset="/images/hero-desktop.webp">
-  <img src="/images/hero-desktop.webp" alt="..." loading="eager" decoding="async">
+  <source type="image/avif" srcset="/hero-960.avif 960w, /hero-1920.avif 1920w"
+          sizes="(max-width: 960px) 100vw, 960px">
+  <source type="image/webp" srcset="/hero-960.webp 960w, /hero-1920.webp 1920w"
+          sizes="(max-width: 960px) 100vw, 960px">
+  <img src="/hero-960.jpg" width="960" height="540" alt="Sunlight crosses a cedar workshop"
+       loading="eager" fetchpriority="high">
 </picture>
-
-<!-- Below-fold images -->
-<img src="/images/feature.webp" alt="..." loading="lazy" decoding="async">
 ```
 
-## Cloudflare Image Transforms
+- Use contextual alt text or an empty alternative for decoration. Preserve real intrinsic dimensions. Check the crop wherever `object-fit: cover` is used.
+- Lazy-load offscreen content. Preload only for late discovery, match the browser’s candidates and verify one request. Check on-demand transformation support and cost in the [delivery guide](image-optimization.md).
 
-Store originals in R2, transform on-the-fly via URL params — no pre-generated variants:
+## Check rendered images with Playwright
 
-```
-https://domain.com/cdn-cgi/image/width=800,quality=75,format=auto/path/to/image.jpg
-```
-
-- `format=auto` serves AVIF/WebP based on browser support
-- Each variant cached at the edge automatically
-- Sub-50ms delivery globally
-
-## Preventing CLS (Layout Shift)
-
-- Always include `width` and `height` attributes on `<img>` tags
-- Use CSS `aspect-ratio` for responsive containers:
-
-```css
-.image-container {
-  aspect-ratio: 16/9;
-  overflow: hidden;
-}
-.image-container img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-```
-
-## Broken Image Detection (Playwright)
+Set the project base URL and wait for the expected page state. Exercise this check in each viewport project on routes with required images. Adapt the locator and expected count to the approved slot list.
 
 ```typescript
-test('no broken images', async ({ page }) => {
+import { expect, test } from '@playwright/test';
+
+test('decode the visible homepage images', async ({ page }) => {
   await page.goto('/');
-  const images = page.locator('img');
+  const images = page.locator('main img:visible');
+  await expect(images.first()).toBeVisible();
   const count = await images.count();
   for (let i = 0; i < count; i++) {
-    const img = images.nth(i);
-    const complete = await img.evaluate(el => (el as HTMLImageElement).complete);
-    const naturalWidth = await img.evaluate(el => (el as HTMLImageElement).naturalWidth);
-    const src = await img.getAttribute('src');
-    expect(complete, `Image not loaded: ${src}`).toBe(true);
-    expect(naturalWidth, `Broken image: ${src}`).toBeGreaterThan(0);
+    const image = images.nth(i);
+    await image.scrollIntoViewIfNeeded();
+    const result = await image.evaluate(async (el: HTMLImageElement) => {
+      await el.decode();
+      return { url: el.currentSrc, width: el.naturalWidth, height: el.naturalHeight };
+    });
+    expect(result.url).toBeTruthy();
+    expect(result.width, result.url).toBeGreaterThan(0);
+    expect(result.height, result.url).toBeGreaterThan(0);
   }
 });
 ```
+
+Compare `currentSrc` with the expected manifest. Check background images, deferred states, sliders and hidden panels separately after activation. Record request failures, route, viewport and screenshots at all six sizes.

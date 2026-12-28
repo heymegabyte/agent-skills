@@ -1,0 +1,427 @@
+{
+  "server": "projectsites-mcp",
+  "tests": [
+    {
+      "id": "list_sites",
+      "tool": "list_sites",
+      "input": {
+        "limit": 2,
+        "offset": 0
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites?limit=2&offset=0",
+          "reply": {
+            "data": [],
+            "total": 0
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "data": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "get_site",
+      "tool": "get_site",
+      "input": {
+        "id": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c",
+          "reply": {
+            "id": "a/b c"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "id": "a/b c"
+      }
+    },
+    {
+      "id": "create_site",
+      "tool": "create_site",
+      "input": {
+        "business_name": "Fixture Bakery"
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/sites",
+          "reply": {
+            "id": "a/b c"
+          },
+          "status": 200,
+          "body": {
+            "business_name": "Fixture Bakery"
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "id": "a/b c"
+      }
+    },
+    {
+      "id": "update_site",
+      "tool": "update_site",
+      "input": {
+        "id": "a/b c",
+        "status": "draft"
+      },
+      "requests": [
+        {
+          "method": "PATCH",
+          "path": "/api/sites/a%2Fb%20c",
+          "reply": {
+            "status": "draft"
+          },
+          "status": 200,
+          "body": {
+            "status": "draft"
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "status": "draft"
+      }
+    },
+    {
+      "id": "delete-preview",
+      "tool": "delete_site",
+      "input": {
+        "id": "a/b c"
+      },
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "ok": false,
+        "plan": {
+          "method": "DELETE",
+          "path": "/api/sites/a%2Fb%20c"
+        }
+      }
+    },
+    {
+      "id": "delete_site",
+      "tool": "delete_site",
+      "input": {
+        "id": "a/b c",
+        "confirm": true
+      },
+      "requests": [
+        {
+          "method": "DELETE",
+          "path": "/api/sites/a%2Fb%20c",
+          "reply": {
+            "deleted": true
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "deleted": true
+      }
+    },
+    {
+      "id": "deploy_site",
+      "tool": "deploy_site",
+      "input": {
+        "id": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/sites/a%2Fb%20c/deploy",
+          "reply": {
+            "version": 12
+          },
+          "status": 200,
+          "body": {
+            "zip": "sample.zip",
+            "dist_path": "dist/"
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "version": 12
+      }
+    },
+    {
+      "id": "get_site_status",
+      "tool": "get_site_status",
+      "input": {
+        "id": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/workflow",
+          "reply": {
+            "status": "published"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "status": "published"
+      }
+    },
+    {
+      "id": "get_site_health",
+      "tool": "get_site_health",
+      "input": {
+        "id": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/live-check",
+          "reply": {
+            "error": {
+              "message": "Live check disabled"
+            }
+          },
+          "status": 404
+        }
+      ],
+      "isError": true,
+      "expected": {
+        "code": "HTTP_404",
+        "message": "Live check disabled"
+      }
+    },
+    {
+      "id": "get_site_logs",
+      "tool": "get_site_logs",
+      "input": {
+        "id": "a/b c",
+        "limit": 7,
+        "offset": 0
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/logs?limit=7&offset=0",
+          "reply": {
+            "logs": []
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "logs": []
+      }
+    },
+    {
+      "id": "get_site_analytics",
+      "tool": "get_site_analytics",
+      "input": {
+        "id": "a/b c",
+        "from": "2026-04-01",
+        "to": "2026-04-30"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/analytics?from=2026-04-01&to=2026-04-30",
+          "reply": {
+            "views": 7
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "views": 7
+      }
+    },
+    {
+      "id": "list_domains",
+      "tool": "list_domains",
+      "input": {
+        "siteId": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/hostnames",
+          "reply": {
+            "hostnames": []
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "hostnames": []
+      }
+    },
+    {
+      "id": "add_domain",
+      "tool": "add_domain",
+      "input": {
+        "siteId": "a/b c",
+        "hostname": "bakery.example"
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/sites/a%2Fb%20c/hostnames",
+          "reply": {
+            "added": true
+          },
+          "status": 200,
+          "body": {
+            "hostname": "bakery.example",
+            "make_primary": false
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "added": true
+      }
+    },
+    {
+      "id": "auth_me",
+      "tool": "auth_me",
+      "input": {},
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me",
+          "reply": {
+            "scope": "auth_me"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "scope": "auth_me"
+      }
+    },
+    {
+      "id": "get_trust_center",
+      "tool": "get_trust_center",
+      "input": {},
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/trust-center",
+          "reply": {
+            "scope": "get_trust_center"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "scope": "get_trust_center"
+      }
+    },
+    {
+      "id": "get_enterprise",
+      "tool": "get_enterprise",
+      "input": {},
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/enterprise",
+          "reply": {
+            "scope": "get_enterprise"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "scope": "get_enterprise"
+      }
+    },
+    {
+      "id": "get_stripe_app",
+      "tool": "get_stripe_app",
+      "input": {},
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/stripe-app",
+          "reply": {
+            "scope": "get_stripe_app"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "scope": "get_stripe_app"
+      }
+    },
+    {
+      "id": "launch_site",
+      "tool": "launch_site",
+      "input": {
+        "business_name": "Fixture Bakery",
+        "wait_ms": 0
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/sites",
+          "reply": {
+            "site": {
+              "id": "a/b c"
+            }
+          },
+          "status": 200,
+          "body": {
+            "business_name": "Fixture Bakery"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/workflow",
+          "reply": {
+            "state": "queued"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "id": "a/b c",
+        "status": {
+          "state": "queued"
+        }
+      }
+    },
+    {
+      "id": "bad-slug",
+      "tool": "create_site",
+      "input": {
+        "business_name": "Fixture Bakery",
+        "slug": "Invalid Slug"
+      },
+      "requests": [],
+      "isError": true,
+      "expected": {
+        "code": "INVALID_INPUT"
+      }
+    }
+  ]
+}

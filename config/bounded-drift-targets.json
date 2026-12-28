@@ -1,12 +1,72 @@
 {
   "schemaVersion": 1,
-  "baselineRevision": "89e5c7d747db31572768c0c449701f5b4a80d5b9",
+  "baselineRevision": "7e8b925e9170c316b01812dd5f41034df4b95755",
   "canonicalPath": "policies/operational-prompt-hydration.md",
   "targets": [
-    { "id": "canonical-policy", "class": "canonical", "targetPath": "policies/operational-prompt-hydration.md", "mode": "canonical-digest", "expectedDigest": "sha256:4833e290e756aecb61e14bdcff1be6f01137730bc3a27b7445eb1a78dcad960e" },
-    { "id": "generated-agents", "class": "generated", "targetPath": "AGENTS.md", "mode": "managed-block" },
-    { "id": "generated-claude", "class": "generated", "targetPath": "CLAUDE.md", "mode": "managed-block" },
-    { "id": "installed-codex", "class": "installed", "targetPath": "CODEX.md", "mode": "managed-block", "sourceRevision": "89e5c7d747db31572768c0c449701f5b4a80d5b9", "optional": true },
-    { "id": "publish-copilot", "class": "publish", "targetPath": ".github/copilot-instructions.md", "mode": "managed-block" }
+    {
+      "id": "canonical-policy",
+      "class": "canonical",
+      "targetPath": "policies/operational-prompt-hydration.md",
+      "mode": "canonical-digest",
+      "expectedDigest": "sha256:0eb902481d733e86770ae77d95ffde6ac71f594cbde7feea8bb48a6e306b77f5"
+    },
+    {
+      "id": "generated-agents",
+      "class": "generated",
+      "targetPath": "AGENTS.md",
+      "mode": "managed-block"
+    },
+    {
+      "id": "generated-claude",
+      "class": "generated",
+      "targetPath": "CLAUDE.md",
+      "mode": "managed-block"
+    },
+    {
+      "id": "generated-codex",
+      "targetPath": "CODEX.md",
+      "mode": "managed-block",
+      "class": "generated"
+    },
+    {
+      "id": "generated-gemini",
+      "targetPath": "GEMINI.md",
+      "mode": "managed-block",
+      "class": "generated"
+    },
+    {
+      "id": "installed-codex",
+      "class": "installed",
+      "targetPath": ".codex/AGENTS.md",
+      "mode": "managed-block",
+      "optional": true
+    },
+    {
+      "id": "installed-claude",
+      "class": "installed",
+      "targetPath": ".claude/CLAUDE.md",
+      "mode": "managed-block",
+      "optional": true
+    },
+    {
+      "id": "installed-gemini",
+      "class": "installed",
+      "targetPath": ".gemini/GEMINI.md",
+      "mode": "managed-block",
+      "optional": true
+    },
+    {
+      "id": "installed-opencode",
+      "class": "installed",
+      "targetPath": ".config/opencode/AGENTS.md",
+      "mode": "managed-block",
+      "optional": true
+    },
+    {
+      "id": "publish-copilot",
+      "class": "publish",
+      "targetPath": ".github/copilot-instructions.md",
+      "mode": "managed-block"
+    }
   ]
 }

@@ -13,34 +13,34 @@ Drive reservations, online orders, and walk-ins. Visitors must know what's being
 ## Above the fold (mandatory)
 
 - One-sentence value prop ("Wood-fired Neapolitan pizza in Lake Hiawatha since 2007")
-- Two primary CTAs: `Reserve a Table` and `Order Online`
-- Tonight's hours + status pill (`OPEN NOW` / `CLOSES IN 47 MIN` / `OPENS AT 5PM`)
+- Offer `Reserve a Table` or `Order Online` only for supported flows. Provide a phone fallback.
+- Evaluate hours in local time with holiday and overnight exceptions. Omit live status when uncertain.
 - Hero photo: the SIGNATURE dish, shot under warm lighting, NEVER a stock photo of "generic food"
 
 ## Required sections
 
-1. **Menu** — every section the kitchen actually serves (apps, pizzas, salads, mains, desserts, drinks). Real prices. Allergen icons.
-2. **Reservations** — embed OpenTable / Resy / SevenRooms widget when available; fall back to a simple form posting to the contact endpoint
+1. **Menu** — real items, prices and accessible allergen labels verified by the kitchen. Never infer allergen safety from descriptions or images.
+2. **Reservations** — use the active provider. Label a form submission as a request until the provider confirms a reservation.
 3. **Order online** — link to existing Toast / Square Online / DoorDash / Uber Eats / Grubhub; never invent an unbuilt ordering flow
 4. **Hours & location** — Google Maps embed + interactive driving-directions link + hours grid for the week
 5. **About** — 2-paragraph story of the chef/owner, opening year, sourcing philosophy
 6. **Gallery** — minimum 12 plated-dish photos (real, not stock) in a lightbox
-7. **Reviews** — pull from Yelp / Google reviews; never fabricate
+7. **Reviews** — use licensed content with attribution or link to the source.
 
 ## Conversion rules
 
-- Every page has a sticky "Reserve" button on mobile
-- Every dish on the menu links to its photo in the gallery (intra-site anchor)
+- Keep the primary action reachable on mobile. Sticky controls must leave keyboard focus visible.
+- Link matching dishes to genuine images where available.
 - Phone number is `tel:` linked in header, footer, and contact section
 - Address is `https://www.google.com/maps/dir/?api=1&destination=…` linked everywhere it appears
 
 ## Schema (JSON-LD per route)
 
-- `Restaurant` on home with `servesCuisine`, `priceRange`, `menu`, `acceptsReservations`
+- `Restaurant` with `servesCuisine`, `priceRange`, `hasMenu` and `acceptsReservations` when accurate.
 - `Menu` + `MenuSection` + `MenuItem` (one entry per dish)
 - `OpeningHoursSpecification` for every day of the week
-- `LocalBusiness` (parent of Restaurant) with full NAP + `geo` + `paymentAccepted`
-- `Review` + `AggregateRating` when real reviews exist
+- Keep public address, coordinates and accepted payments on the same restaurant entity.
+- Exclude self-serving review markup and imported aggregate ratings. Follow [local SEO](../local-seo.md).
 
 ## Anti-patterns
 

@@ -10,162 +10,128 @@
  * @example
  *   node bin/check-compression-regression.mjs            # human-readable report
  *   node bin/check-compression-regression.mjs --json     # machine-readable JSON
- *   node bin/check-compression-regression.mjs --ci       # exits 1 on any violation
+ *   node bin/check-compression-regression.mjs --ci       # 1 for growth, 2 for incomplete audit
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-/** Growth threshold — violation if file grows by MORE than this percent. */
 const GROWTH_THRESHOLD_PCT = 20;
 
-/** Marker strings that justify a growth — either heading or HTML comment. */
-const JUSTIFICATION_MARKERS = ['## Why this grew', '<!-- grow-ok -->'];
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Count newline-delimited lines in a string.
- *
- * @param {string} text - Raw file content.
- * @returns {number} Line count (minimum 1 for a non-empty file).
- */
 function countLines(text) {
-  if (!text) return 0;
-  return text.split('\n').length;
+  const endings = text.match(/\r\n?|\n/g)?.length ?? 0;
+  return endings + (text && !/[\r\n]$/.test(text) ? 1 : 0);
 }
 
-/**
- * Retrieve the line count of a file at git HEAD.
- * Returns null if the file is untracked (new) or if git is unavailable.
- *
- * @param {string} repoRoot - Absolute path to the repo root.
- * @param {string} relPath - Relative path from repo root (e.g. "rules/foo.md").
- * @returns {number|null} Line count at HEAD, or null when no baseline exists.
- */
-function headLineCount(repoRoot, relPath) {
-  try {
-    const content = execFileSync('git', ['show', `HEAD:${relPath}`], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return countLines(content);
-  } catch {
-    // File is new (not in HEAD) or git unavailable — skip gracefully.
-    return null;
-  }
-}
-
-/**
- * Check whether a file's current content contains a growth-justification marker.
- *
- * @param {string} content - Current on-disk file content.
- * @returns {boolean} True when at least one justification marker is present.
- */
+// Recognize the two top-level directives, excluding examples in fenced blocks.
 function hasJustificationMarker(content) {
-  return JUSTIFICATION_MARKERS.some((marker) => content.includes(marker));
+  let fence;
+  for (const line of content.split(/\r\n?|\n/)) {
+    const match = /^ {0,3}(\x60{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (match && match[1].startsWith(fence) && !match[2].trim()) fence = undefined;
+    } else if (match) {
+      if (match[1][0] === '~' || !match[2].includes('\x60')) fence = match[1];
+    } else if (/^ {0,3}(?:##[ \t]+Why this grew(?:[ \t]+#+)?[ \t]*$|<!-- grow-ok -->)/.test(line)) {
+      return true;
+    }
+  }
+  return false;
 }
 
-/**
- * Calculate growth percentage, rounded to one decimal place.
- *
- * @param {number} headLines - Line count at git HEAD.
- * @param {number} currentLines - Current on-disk line count.
- * @returns {number} Growth percentage (positive = grew, negative = shrank).
- */
-function growthPct(headLines, currentLines) {
-  if (headLines === 0) return 0;
-  return Math.round(((currentLines - headLines) / headLines) * 1000) / 10;
+// Resolve HEAD once. Object IDs avoid quoting and pathspec interpretation.
+// Parse batch records by byte length so Unicode and embedded newlines are safe.
+function readBaselines(repoRoot, files) {
+  const git = (args, input) => execFileSync('git', args, {
+    cwd: repoRoot, input, timeout: 30000, maxBuffer: 64 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  if (git(['rev-parse', '--show-prefix']).toString().replace(/\n$/, '')) throw new Error('Expected repository root');
+  const tree = git(['ls-tree', '-rz', '--full-tree', 'HEAD', '--', 'rules/']);
+  const objects = new Map();
+  for (const row of tree.toString().split('\0')) {
+    if (!row) continue;
+    const tab = row.indexOf('\t');
+    const [mode, kind, id] = row.slice(0, tab).split(' ');
+    const path = row.slice(tab + 1);
+    if (!files.has(path)) continue;
+    if (!mode.startsWith('100') || kind !== 'blob') throw new Error('Expected regular rule');
+    objects.set(path, id);
+  }
+  const counts = new Map();
+  if (!objects.size) return counts;
+  const batch = git(['cat-file', '--batch'], [...objects.values()].join('\n') + '\n');
+  let offset = 0;
+  for (const [path, id] of objects) {
+    const newline = batch.indexOf(10, offset);
+    if (newline < 0) throw new Error('Missing Git header');
+    const [oid, type, size] = batch.toString('ascii', offset, newline).split(' ');
+    const end = newline + 1 + Number(size);
+    if (oid !== id || type !== 'blob' || batch[end] !== 10) throw new Error('Invalid Git blob');
+    counts.set(path, countLines(batch.toString('utf8', newline + 1, end)));
+    offset = end + 1;
+  }
+  return counts;
 }
 
-// ---------------------------------------------------------------------------
-// Core audit
-// ---------------------------------------------------------------------------
-
-/**
- * Run the compression-regression check over rules/*.md.
- *
- * @param {string} repoRoot - Absolute path to the repo root directory.
- * @returns {{ summary: object, violations: object[] }} Audit result.
- */
 function runAudit(repoRoot) {
   const rulesDir = join(repoRoot, 'rules');
+  const summary = {
+    filesChecked: 0, filesWithBaseline: 0, violationCount: 0,
+    thresholdPct: GROWTH_THRESHOLD_PCT, rulesDir,
+  };
+  const violations = [];
+  const result = { summary, violations };
   let files;
-
   try {
-    files = readdirSync(rulesDir).filter((f) => f.endsWith('.md'));
+    if (!lstatSync(rulesDir).isDirectory()) throw new Error();
+    files = readdirSync(rulesDir).filter(name => name.endsWith('.md')).sort();
   } catch {
-    return {
-      summary: {
-        filesChecked: 0,
-        filesWithBaseline: 0,
-        violationCount: 0,
-        rulesDir,
-        error: 'Could not read rules/ directory',
-      },
-      violations: [],
-    };
+    summary.error = 'Could not read rules/ directory';
+    return result;
+  }
+  let counts;
+  try {
+    counts = readBaselines(repoRoot, new Set(files.map(name => 'rules/' + name)));
+  } catch {
+    summary.error = 'Could not read the Git HEAD baseline for rules/. Check the repository root and object availability.';
+    return result;
   }
 
-  let filesWithBaseline = 0;
-  const violations = [];
-
-  for (const filename of files) {
-    const relPath = `rules/${filename}`;
-    const absPath = join(rulesDir, filename);
-
-    // Read current on-disk content.
-    let currentContent;
+  const unreadable = [];
+  for (const name of files) {
+    const file = 'rules/' + name;
+    const path = join(rulesDir, name);
+    let content;
     try {
-      currentContent = readFileSync(absPath, 'utf8');
+      if (!lstatSync(path).isFile()) throw new Error();
+      content = readFileSync(path, 'utf8');
     } catch {
-      continue; // Unreadable — skip.
-    }
-    const currentLines = countLines(currentContent);
-
-    // Get HEAD baseline.
-    const headLines = headLineCount(repoRoot, relPath);
-    if (headLines === null) {
-      // New file — no baseline, skip.
+      unreadable.push(file);
       continue;
     }
-    filesWithBaseline++;
-
-    const pct = growthPct(headLines, currentLines);
-
-    if (pct > GROWTH_THRESHOLD_PCT && !hasJustificationMarker(currentContent)) {
+    summary.filesChecked++;
+    const headLines = counts.get(file);
+    if (headLines === undefined) continue;
+    summary.filesWithBaseline++;
+    if (headLines === 0) continue;
+    const currentLines = countLines(content);
+    const growth = (currentLines - headLines) * 100;
+    if (growth > GROWTH_THRESHOLD_PCT * headLines && !hasJustificationMarker(content)) {
       violations.push({
-        file: relPath,
-        headLines,
-        currentLines,
-        growthPct: pct,
+        file, headLines, currentLines,
+        growthPct: Math.round(growth * 10 / headLines) / 10,
         confidence: 'HIGH',
       });
     }
   }
-
-  return {
-    summary: {
-      filesChecked: files.length,
-      filesWithBaseline,
-      violationCount: violations.length,
-      thresholdPct: GROWTH_THRESHOLD_PCT,
-      rulesDir,
-    },
-    violations,
-  };
+  if (unreadable.length) summary.error = 'Unreadable or nonregular rules ' + JSON.stringify(unreadable);
+  summary.violationCount = violations.length;
+  return result;
 }
 
-// ---------------------------------------------------------------------------
 // Output formatters
 // ---------------------------------------------------------------------------
 
@@ -186,7 +152,7 @@ function printHuman(result) {
 
   if (summary.error) {
     console.log(`\nERROR: ${summary.error}`);
-    return;
+    if (!violations.length) return;
   }
 
   if (violations.length === 0) {
@@ -232,6 +198,4 @@ if (isJson) {
   printHuman(result);
 }
 
-if (isCi && result.violations.length > 0) {
-  process.exit(1);
-}
+if (isCi) process.exitCode = result.summary.error ? 2 : result.violations.length ? 1 : 0;

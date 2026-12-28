@@ -1,6 +1,8 @@
 ---
+priority: 3
+pack: "website-build"
 name: google-maps-panels
-description: When a page shows a physical address/place, prefer embedding a stylized keyless Google Maps panel next to it — full-width banner or appropriately sized
+description: Use when adding a Google Maps panel or directions link for an approved public address with a text fallback.
 triggers:
   - google maps
   - map embed
@@ -12,25 +14,30 @@ triggers:
   - confirm page address
 ---
 
-# Google Maps Stylized Panels (prefer on every address surface)
+# Google Maps panels for approved public locations
 
-When a page shows a physical address / place, prefer embedding a **stylized Google Maps panel** next to it — full-width banner or appropriately sized. A bare address string is a missed trust + polish signal; a framed map removes "is this the right place?" ambiguity and reads premium.
+Keep the address readable without scripts, consent or a working iframe. Render nothing for a blank address. Keep private booking and delivery locations out of third-party links, embeds and telemetry.
 
-## The rule
+## Directions
 
-- **Any surface with an address in consideration** — booking confirm, order/track pages, contact, location / service-area pages, business listings, dispatch tickets — gets an embedded Google Maps panel showing that address.
-- **Keyless by default:** use the classic iframe embed `https://maps.google.com/maps?q=<url-encoded address>&z=15&output=embed` — **NO API key required** (works even when the project runs keyless for Google). Reserve the keyed Embed API (`google.com/maps/embed/v1/place?key=…`) for when a key is provisioned AND advanced styling/markers are needed.
-- **Style it on-brand — never a raw iframe:** rounded brand border, a gradient top-accent hairline, a muted `filter: grayscale(.3) contrast(1.05) brightness(.92)` that colorises on hover, and a bottom scrim with a pin badge + the address. Reference impl: brickcitylabor `src/web/components/AddressMap.tsx` (`<AddressMap address={…} heightClass="h-40" />`).
-- **CSP:** allow the embed host in `frame-src` — `https://www.google.com https://maps.google.com` — in BOTH the worker CSP builder AND `public/_headers`; keep them in sync or the iframe is silently blocked.
-- **A11y + resilience:** `loading="lazy"` + a `title`; the address is ALWAYS also present as real text (the map is enhancement, never the only source). Guard empty/blank addresses (render nothing).
+Use a [Maps directions URL](https://developers.google.com/maps/documentation/urls/get-started) for an approved public location. Let the visitor choose their starting point. Keep the address as text if the encoded URL exceeds 2,048 characters.
 
-## Anti-patterns
+```js
+export function directions(address, approved) {
+  if (approved !== true || typeof address !== 'string' || !address.trim()) return null;
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', address.trim());
+  return url.href.length <= 2048 ? url.href : null;
+}
+```
 
-- Showing an address as text only when a map would remove doubt.
-- A raw, unstyled Google Maps iframe — off-brand + jarring in a dark theme.
-- Adding a keyed Embed API dependency when the keyless `output=embed` works.
-- Forgetting the `frame-src` CSP entry → the map renders blank with a console CSP violation.
+## Optional map
 
-## Cross-links
+- Load only when consent and site policy permit. Before approval, omit the iframe entirely. Lazy loading alone still sends requests.
+- For a fixed address use Share → Embed a map → Copy HTML. For dynamic addresses use the [Maps Embed API](https://developers.google.com/maps/documentation/embed/embedding-map) with site and API restrictions.
+- Give the iframe a location-specific `title` and `loading="lazy"`. Keep attribution and controls visible. Verify the site's referrer policy supports the approved embed.
+- Limit `frame-src` to approved origins. Check the actual page response. Set headers on Worker responses directly and use `_headers` for static assets.
+- Test blocked frames, declined consent, keyboard navigation and an address containing punctuation. Confirm the final destination.
 
-- `[[image-quality]]` · `[[gorgeous-by-default]]` · `[[quality-metrics]]` (frame-src / CSP) · `[[cloudflare-native-provisioning]]` (keyless-first).
+See `[[quality-metrics]]`, `[[image-quality]]`, `[[gorgeous-by-default]]` and `[[cloudflare-native-provisioning]]`.

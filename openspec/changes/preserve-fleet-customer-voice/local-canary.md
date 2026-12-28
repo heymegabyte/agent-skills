@@ -1,0 +1,7 @@
+# Customer voice instruction canary
+
+On November 29, 2026, the Codex, Paperclip and OpenClaw explicit hydration wrappers preserved the exact synthetic customer sentence in their structured artifact. This check used the local wrappers and did not assert remote installation.
+
+Paperclip issue MEG-1285 executed OpenCode through the verified local LiteLLM route. The persisted instructions entry hash matched the submitted bundle. Rule-section SHA-256: `64dcfc2bf79f81e03d8abc8a6e0469e58046f168f4eac6b7760debd606d50e7d`. Instructions entry SHA-256: `8bf40fc5c1ee356e9c3cf64e8d32f5e58f6b1e1d1a5b5b74023ebaefbeb494cc`. Run `e7663f45-6f2f-4da6-832a-c9af6d76f42e` completed with exit code 0. The synthetic response retained all authorized sentences and source references, marked the prior decision superseded, and represented the omitted protected source as a labeled redaction. The first flat-JSON comparison failed because the output used nested source records. A subsequent check compared the text and lineage exactly. This probe verifies behavior under the policy only. A machine-enforced handoff schema and cross-provider ACL enforcement remain open.
+
+An independent review of the revised instruction text found no remaining instruction-text blocker once the local canary was executed. Rollback is by pinning the parent canonical revision and replaying the applicable entrypoint checks at task boundaries. No global installed host or provider instruction paths were overwritten by the canary.

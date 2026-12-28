@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-import { checkManagedPolicy, projectManagedPolicy } from '../bin/manage-policy-blocks.ts';
+import { canonicalSourceRevision, checkManagedPolicy, projectManagedPolicy } from '../bin/manage-policy-blocks.ts';
 
 const root = join(import.meta.dirname, '..');
 const workflowPath = join(root, '.github', 'workflows', 'publish.yml');
@@ -12,10 +12,11 @@ const workflow = readFileSync(workflowPath, 'utf8');
 const canonical = readFileSync(join(root, 'policies', 'operational-prompt-hydration.md'), 'utf8');
 const revision = spawnSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 
-test('publish workflow uses canonical managed-block projection instead of destructive heredocs or cursorrules derivation', () => {
-  assert.match(workflow, /gen-harness-manifests\.mjs \\\n\s+--publish-instructions/);
+test('publish workflow checks canonical managed blocks without writing instruction files', () => {
+  assert.match(workflow, /gen-harness-manifests\.mjs \\\n\s+--check-publish-instructions/);
   assert.match(workflow, /--source-root "\$GITHUB_WORKSPACE"/);
-  assert.match(workflow, /--expected-revision "\$REVISION"/);
+  assert.match(workflow, /--expected-revision "\$\(git rev-parse HEAD\)"/);
+  assert.doesNotMatch(workflow, /--publish-instructions|push-generated-instructions\.sh/);
   assert.doesNotMatch(workflow, /cat\s+>\s+AGENTS\.md/);
   assert.doesNotMatch(workflow, /cat\s+>\s+\.cursorrules/);
   assert.doesNotMatch(workflow, /(?:sed .*|cp )\.cursorrules/);
@@ -25,10 +26,11 @@ test('publish projection preserves unrelated target bytes and produces a checkab
   const prefix = '# Tool-owned instructions\n\nDo not rewrite this paragraph.\n\n';
   const suffix = '\n\nKeep this trailing paragraph and final newline.\n';
   const old = `${prefix}<!-- EMDASH:POLICY:BEGIN -->\nstale generated policy\n<!-- EMDASH:POLICY:END -->${suffix}`;
-  const projected = projectManagedPolicy(old, canonical, revision);
+  const policyRevision = canonicalSourceRevision(canonical);
+  const projected = projectManagedPolicy(old, canonical, policyRevision);
   assert.equal(projected.content.slice(0, prefix.length), prefix);
   assert.equal(projected.content.slice(-suffix.length), suffix);
-  assert.equal(checkManagedPolicy(projected.content, canonical, revision).changed, false);
+  assert.equal(checkManagedPolicy(projected.content, canonical, policyRevision).changed, false);
 });
 
 test('publish workflow remains valid YAML syntax', () => {
@@ -48,6 +50,8 @@ test('generator check mode verifies every repository-managed target without writ
   assert.equal(checked.status, 0, checked.stderr || checked.stdout);
   const receipt = JSON.parse(checked.stdout);
   assert.equal(receipt.mode, 'check');
+  assert.equal(receipt.expectedRevision, revision);
+  assert.equal(receipt.policySourceRevision, canonicalSourceRevision(canonical));
   assert.equal(receipt.targets.length, 32);
   assert.ok(receipt.targets.every((target: { changed: boolean }) => target.changed === false));
 });

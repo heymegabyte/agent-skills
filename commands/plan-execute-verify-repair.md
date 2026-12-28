@@ -1,32 +1,17 @@
 ---
-description: Run the autonomous-engineering operating loop on a task (plan→implement→verify→repair→report)
-argument-hint: <task description>
+description: "Execute an authorized task with repair and verification checkpoints."
+argument-hint: "<task description>"
+disable-model-invocation: true
 ---
 
-Run the autonomous engineering operating loop per [[autonomous-engineering]].
+# Plan, execute, verify and repair
 
-**Purpose** — drive a task end-to-end with built-in verification + repair, no premature stop.
+Use `$ARGUMENTS` as the task. Follow [the process](process.md) and [verification loop](../rules/verification-loop.md).
 
-**When to use** — any non-trivial implementation task that should run to a verified, deployed finish.
-
-**Inputs** — `$ARGUMENTS` = the task.
-
-Loop (in order; repair-loop on any red, max 3 cycles):
-
-1. **Inspect** — read the relevant code + tests + docs; understand current state.
-2. **Plan** — vertical slice plan; decompose + parallelize independent work per [[monitor-orchestration]].
-3. **Implement** — TDD-first (failing test before code per [[verification-loop]]); full files, no stubs.
-4. **Typecheck** — `tsc --noEmit` (or stack equivalent).
-5. **Test** — unit suite green.
-6. **E2E** — Playwright against PROD URL, homepage-first, 6 breakpoints.
-7. **Validate architecture** — feature-module + flag + drift gates per [[feature-module-architecture]] / [[drift-detection]].
-8. **Repair** — fix every red, re-run from the failing step.
-9. **Docs** — JSDoc + CLAUDE.md + FEATURES.md updates for what changed.
-10. **Skills** — fold any REUSABLE lesson into global config per [[prompt-as-training-signal]].
-11. **Report** — Changes / Next / Recs per [[always]] end-of-response report.
-
-**Outputs** — deployed change, green gates, verification log, docs updated, end-of-turn report.
-
-**Verification** — typecheck + unit + E2E all green; prod route fetched + asserted per [[verification-loop]]; no console errors.
-
-**Can update ~/.agentskills or ~/.claude?** Only via step 10 (the skills/lessons step) — reusable lessons only. Otherwise NO.
+1. Inspect current source, instructions, tests, prior evidence and runtime. Define the observable outcome, authority and applicable gates.
+2. Reproduce the issue or add a failing acceptance case. Assign one owner to each independent change. Preserve other contributors' work.
+3. Implement the full outcome and run relevant project type, lint, architecture, flag, unit, integration and build checks. Capture the tested revision and environment.
+4. Exercise the real user journey and negative controls. For sites, include homepage-first Playwright checks at the required six breakpoints against an authorized target. Use isolated test tenants.
+5. On failure diagnose the cause, repair it and rerun affected checks. After three unsuccessful attempts on the same symptom, reassess the assumption and gather new evidence before another attempt. Keep unresolved failures visible.
+6. Update relevant documentation and record reusable lessons in the owning project. For authorized releases apply [delivery checks](../rules/production-delivery-closure.md) and verify the running version separately.
+7. Report changes, tests, failures, blocked dependencies and remaining risks. Record unrun checks explicitly.

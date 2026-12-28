@@ -1,0 +1,11 @@
+{
+  "_comment": "Illustrative USD per million tokens. Use observed rates for all three tiers and an observed discount fraction. A multiplier of 1 leaves Pro output unchanged.",
+  "chat_in": 0.28,
+  "chat_out": 0.42,
+  "pro_in": 0.28,
+  "pro_out": 0.42,
+  "flash_in": 0.28,
+  "flash_out": 0.42,
+  "cache_hit_discount": 0.9,
+  "pro_output_multiplier": 1.0
+}

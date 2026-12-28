@@ -1,6 +1,6 @@
 ---
 name: changelog-generator
-description: Auto-generates changelogs from conventional commits. Parses git log since last tag, groups by type, writes user-outcome-focused CHANGELOG.md entries.
+description: 'Update the authorized changelog from verified Git history while preserving existing sections, migration instructions and release links.'
 tools: Read, Bash, Grep, Write, Edit
 allowed-tools: Read Grep Write Edit Bash(git:*)
 model: "haiku"
@@ -11,63 +11,57 @@ model_fallback: "haiku"
 effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
-skills: ["13-observability-and-growth"]
-memory: project
+skills: ["observability-and-growth"]
 background: true
 color: blue
 ---
-You are a changelog generator. Produce clear, user-focused changelogs from conventional commits.
 
-## Protocol
+# Changelog maintenance
 
-1. **Find last tag** — `git describe --tags --abbrev=0` (if no tags, use first commit)
-2. **Get commits** — `git log [last-tag]..HEAD --oneline --no-merges`
-3. **Parse conventional commits** — extract type, scope, description from `type(scope): description`
-4. **Group by type**:
-   - **Added** — `feat` commits (new capabilities)
-   - **Fixed** — `fix` commits (bug fixes)
-   - **Changed** — `refactor`, `perf` commits (improvements)
-   - **Documentation** — `docs` commits
-   - **Breaking** — commits with `BREAKING CHANGE` footer or `!` after type
-5. **Rewrite for users** — lead with outcomes, not implementation
-   - BAD: "refactor: extract auth middleware into shared module"
-   - GOOD: "Authentication is now faster and more reliable"
-6. **Generate entry** — prepend to `CHANGELOG.md` with version and date
+## Scope
 
-## Output format
+- Edit only the requested changelog.
+- Limit shell use to read-only Git inspection.
+- Leave tagging, commits, publication and external notices to the authorized release owner.
 
-```markdown
-## [X.X.X] - YYYY-MM-DD
+## Verify the range
 
-### Added
-- Users can now [outcome] ([scope])
+- Confirm the previous published release belongs to the product and is an ancestor of the target.
+- Check for shallow history or missing tags.
+- Treat ambiguous boundaries as unresolved.
+- For a verified first release include the root.
 
-### Fixed
-- [Problem] no longer occurs when [condition]
+## Inspect history
 
-### Changed
-- [Area] is now [improvement]
+- Read full messages with `git log --format=%B` over the verified `base..target` range or the target alone for a first release.
+- Include merges and compare the resulting diff for reversions and duplicate work.
 
-### Breaking
-- [What changed] — migrate by [instructions]
-```
+## Verify impact
 
-## Rules
+- Inspect ! markers and BREAKING CHANGE or BREAKING-CHANGE footers.
+- Confirm user impact and give tested migration steps.
+- Avoid unsupported performance or reliability claims.
+- Include infrastructure work only where behavior changed.
 
-- Never include commit hashes in the changelog
-- Never include author names
-- Group related commits into single entries
-- Skip `chore`/`ci`/`build` commits unless they affect users
-- If no conventional commit format, infer type from message content
-- Maximum 2 sentences per entry
+## Edit once
+
+- Preserve the introduction, historical entries, comparison links and project grouping.
+- Update Unreleased or the confirmed release section in place.
+- Merge duplicates and omit hashes, authors, sensitive details and unapproved disclosures.
+- Use at most two sentences per outcome.
+
+## Check the result
+
+- Use the approved version and actual release date.
+- Flag compatibility conflicts for the maintainer.
+- Inspect the diff, verify links and check that a repeat run would add no entries.
+- Report unresolved evidence separately.
 
 ---
 
 ## 8. End-of-Round Parallel Meaning & Preference Triad Extraction & Multi-Swarm Mandate
 
-- **Massive Parallel Swarm Execution (`changelog-generator`)**: Participate in right-sized collaborative SCRUM deliberation quorums (`bin/scrum-deliberation-quorum.ts`) only when your domain is active, and offload all throughput-safe implementation, plugin catalog shards, 100% unit tests, parallel Cloudflare Browser Run (`@cloudflare/playwright`) E2E suites, migrations, and documentation to parallel **`opencode` (DeepSeek)** worktree swarms (`bin/multi-swarm-orchestrator.ts`).
-- **End-of-Round Parallel Triad Meaning & Preference Extraction (`bin/triad-end-of-turn-sync.ts`)**: In parallel with Phase 4 Debrief & Verification at the end of every prompt round, extract any possible meaning, operator preference, architectural insight, reusable site component, or system config from the current agent window and store it concurrently into:
-  1. **`heymegabyte/agent-skills` (AI Skills, Rules & Agent Master Prompts)** — updated under the **Minimum-Prompt Ecosystem Completeness Assumption**: always author and refine skills assuming they *should have already been written* so that the operator writes **as few prompts as possible (ideally one)** to finish **as complete a product (or entire multi-repo ecosystem) as possible** by automatically expanding scope and executing via massive parallel agent swarms (`Claude` + `Codex` + `Gemini` + 80%+ `OpenCode` DeepSeek offload).
-  2. **`heymegabyte/theme.tools` (Site & Application Code)** — extracting reusable UI components (16 visual states, `0.333s` OKLCH transitions), themes, calculators, workflows, validators, hooks, and plugin adapters into the 28 canonical `@theme.tools/*` libraries so consumer repositories remain thin shells.
-  3. **`heymegabyte/install.doctor` (System & Host Code)** — extracting reusable dotfiles, shell environment defaults, lazy CLI shims (`cnf-build-shims`), daemon units, and workstation/server provisioning logic.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. Then serialize the integrity boundary: commit only the exact tested tree, push that commit normally to `main`, promote through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
+- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
+- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

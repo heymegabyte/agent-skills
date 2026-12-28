@@ -1,0 +1,14 @@
+description: Paired RTK tool output with the existing Claude Sonnet profile
+prompts:
+  - claude-rtk-marker
+providers:
+  - id: "exec: python3 ./rtk-claude-paired.py"
+evaluateOptions:
+  cache: false
+  maxConcurrency: 1
+  # Doctor, baseline, four turns and up to two recovery reads total 345 seconds.
+  timeoutMs: 390000
+tests:
+  - assert:
+      - type: javascript
+        value: "JSON.parse(output).passed === true"

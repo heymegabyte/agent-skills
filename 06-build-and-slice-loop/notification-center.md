@@ -1,211 +1,145 @@
 ---
 name: "Notification Center"
-version: "3.0.0"
-updated: "2026-09-25"
-description: "Build the notification feature on psnotify (our DO-backed engine): in-app bell + unread badge, notification center (history/filter/mark-read), per-channel/per-category preferences, web-push (permission after value moment), Amazon SES email, digest/batching, and Angular 22 integration. When product has returning users who benefit from updates."
+version: "3.1.0"
+updated: "2026-12-14"
+description: "Build a psnotify inbox with scoped unread totals, stable history, read and archive actions, accessible React controls, delivery preferences and grouped alerts."
 ---
 
-# Notification Center
+# Notification center
 
-> **Doctrine (SoT): `rules/notifications-email-webhooks-supervisor`.** psnotify — our in-house, Durable-Object-backed engine — is THE notification layer for every app (in-app inbox + center + preferences + multi-channel). Novu and OneSignal are removed vendors — never reintroduce (`@novu/*`, `NOVU_SECRET_KEY`, OneSignal SDK). The durable record is the psnotify DO, **NOT** a D1 `notifications` table. This skill is the build HOW; the rule owns the architecture + the state-transition trigger map.
+## Choose useful events
 
-## When to include
+Follow the [notification policy](../rules/notifications-email-webhooks-supervisor.md) for returning users. Identify a concrete next step for each alert. Keep transient form feedback in the current view. A static marketing page rarely needs a personal inbox.
 
-- SaaS products where users return regularly
-- Donation campaigns with milestones · products with content updates (blog, features)
-- **NOT for** simple marketing sites with no return visitors
+Use the shared `@theme.tools/notifications` integration for psnotify. Validate the event type, occurrence ID, organization, recipient, feature slug and template fields with Zod. Use a different occurrence ID for each new transition, retaining it on retries.
 
-## Architecture
+| Transition | Category | Useful destination |
+| --- | --- | --- |
+| Build failed | Operations | Build details and recovery |
+| Donation milestone reached | Milestones | Campaign progress |
+| Draft published | Content | Published article |
+| Member invited | Account | Invitation details |
 
-```
-Event occurs → NotifyService.notify(eventId, {to, payload})
-             → psnotify DO persists (append-only durable record) + fans out per stored prefs
-             → in-app bell (/api/notifications) · web-push · Amazon SES email
-```
+## Durable inbox
 
-- Triggers are typed + Zod-validated (`contract-first-ai` / `zod-everywhere`); every payload carries `{ orgId, userId, featureSlug }`.
-- Example events (full map in the rule): `payment.succeeded` · `build.failed` · `domain.active` · `ai.job.completed` · `member.invited` · `draft.published`.
+Route each authorized organization and recipient pair to one SQLite-backed Durable Object. Keep the append-only log inside psnotify. The following small-inbox model illustrates the adapter contract. Confirm the installed service’s actual methods before integration.
 
-## Hono routes (vendor-neutral — the bell reads these)
-
-```typescript
-// src/routes/notifications.ts
-import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
-
-const notifications = new Hono<{ Bindings: Env }>();
-
-// List for the signed-in user (feed + unread count) — served by the psnotify DO
-notifications.get('/', async (c) => {
-  const userId = c.get('userId'); // from auth middleware
-  const { items, unreadCount } = await c.env.NOTIFY.list(userId, { limit: 20 });
-  return c.json({ notifications: items, unreadCount });
-});
-
-notifications.post('/:id/read', async (c) => {
-  await c.env.NOTIFY.markRead(c.get('userId'), c.req.param('id'));
-  return c.json({ success: true });
-});
-
-notifications.post('/read-all', async (c) => {
-  await c.env.NOTIFY.markAllRead(c.get('userId'));
-  return c.json({ success: true });
-});
-
-// Per-channel / per-category preferences (stored in the DO, never hard-coded routing)
-notifications.patch('/preferences', zValidator('json', z.object({
-  category: z.enum(['milestones', 'content', 'account', 'digest']),
-  channel: z.object({ inApp: z.boolean().optional(), email: z.boolean().optional(), push: z.boolean().optional() }),
-})), async (c) => {
-  await c.env.NOTIFY.setPreference(c.get('userId'), c.req.valid('json'));
-  return c.json({ updated: true });
-});
-
-export { notifications };
+```sql
+CREATE TABLE inbox (
+  seq INTEGER PRIMARY KEY,
+  occurrence TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  created_ms INTEGER NOT NULL
+) STRICT;
+CREATE TABLE reads (seq INTEGER PRIMARY KEY) STRICT;
+CREATE TABLE archives (seq INTEGER PRIMARY KEY) STRICT;
+CREATE TABLE cutoffs (seq INTEGER PRIMARY KEY) STRICT;
+CREATE VIEW visible AS
+SELECT i.*, (r.seq IS NULL AND i.seq > COALESCE((SELECT MAX(seq) FROM cutoffs), 0)) AS unread
+FROM inbox AS i LEFT JOIN reads AS r ON i.seq = r.seq
+WHERE NOT EXISTS (SELECT 1 FROM archives AS a WHERE a.seq = i.seq);
 ```
 
-`c.env.NOTIFY` is the psnotify DO binding wrapped by `NotifyService` (see the rule). No third-party notification SDK.
+Bind the occurrence ID, event type, display title and epoch milliseconds. Keep sequence numbers server-assigned. Compare the original event on replay and flag conflicting reuse of an ID.
 
-## Angular in-app notification bell
+```sql
+INSERT INTO inbox(occurrence, kind, title, created_ms)
+VALUES (?, ?, ?, ?) ON CONFLICT(occurrence) DO NOTHING;
+```
 
-```typescript
-// notification-bell.component.ts
-import { Component, OnInit, signal, computed } from '@angular/core';
+Record read and archive actions separately. Both accept an existing inbox sequence. Retrying an action leaves the same state.
 
-interface Notification {
-  id: string;
-  title: string;
-  body: string;
-  read: boolean;
-  createdAt: string;
-  cta?: { url: string; label: string };
+```sql
+INSERT INTO reads SELECT seq FROM inbox WHERE seq = ? ON CONFLICT(seq) DO NOTHING;
+```
+
+```sql
+INSERT INTO archives SELECT seq FROM inbox WHERE seq = ? ON CONFLICT(seq) DO NOTHING;
+```
+
+For “Mark all read” bind the earlier snapshot’s `through` value. Label this action as applying to the whole inbox, including other pages. Use individual markers for selected rows.
+
+```sql
+INSERT INTO cutoffs SELECT seq FROM inbox WHERE seq = ? ON CONFLICT(seq) DO NOTHING;
+```
+
+Bind the last returned sequence or null, then 1 for unread only or 0 for all visible history. Reset the cursor on filter changes. Bind validated inputs in the storage API.
+
+```sql
+WITH options AS (SELECT ? AS before_seq, ? AS unread_only)
+SELECT v.* FROM visible AS v CROSS JOIN options AS o
+WHERE (o.before_seq IS NULL OR v.seq < o.before_seq)
+  AND (o.unread_only = 0 OR v.unread = 1)
+ORDER BY v.seq DESC LIMIT 20;
+```
+
+Read the page and summary in one synchronous storage transaction. Keep external calls outside it. The badge uses the whole inbox. Profile large histories and reconcile any maintained totals against this query.
+
+```sql
+SELECT (SELECT COUNT(*) FROM visible WHERE unread = 1) AS unread,
+       (SELECT COALESCE(MAX(seq), 0) FROM inbox) AS through;
+```
+
+## Hono and React integration
+
+Resolve membership on the server for every route. Mount under `/api/notifications` and validate parameters, query and JSON bodies. Use a stable object name per recipient. The client reader below only publishes the latest completed request.
+
+```js
+export function inboxKey(orgId, userId) {
+  if (![orgId, userId].every(id => typeof id === 'string' && id.trim())) {
+    throw Error('Missing inbox scope');
+  }
+  return JSON.stringify([orgId, userId]);
 }
 
-@Component({
-  selector: 'app-notification-bell',
-  standalone: true,
-  template: `
-    <button (click)="toggle()" class="bell-btn" [attr.aria-label]="'Notifications (' + unreadCount() + ' unread)'">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-      </svg>
-      @if (unreadCount() > 0) {
-        <span class="badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
+export function channels(preferences, category, pushReady) {
+  const choice = preferences[category];
+  return ['inApp', 'push', 'email'].filter(channel =>
+    choice?.[channel] === true && (channel !== 'push' || pushReady === true));
+}
+
+export function reader(publish) {
+  let current = 0;
+  let closed = false;
+  return {
+    async refresh(load) {
+      if (closed) return;
+      const request = ++current;
+      try {
+        const snapshot = await load();
+        if (!closed && request === current) publish(snapshot);
+      } catch (error) {
+        if (!closed && request === current) throw error;
       }
-    </button>
-    @if (open()) {
-      <div class="notification-panel" role="dialog" aria-label="Notifications">
-        <div class="panel-header">
-          <h3>Notifications</h3>
-          <button (click)="markAllRead()">Mark all read</button>
-        </div>
-        <div class="panel-body">
-          @for (n of notifications(); track n.id) {
-            <div class="notification-item" [class.unread]="!n.read" (click)="onNotificationClick(n)">
-              <strong>{{ n.title }}</strong>
-              <p>{{ n.body }}</p>
-              <time>{{ n.createdAt | date:'short' }}</time>
-            </div>
-          } @empty {
-            <p class="empty">No notifications yet</p>
-          }
-        </div>
-      </div>
-    }
-  `,
-})
-export class NotificationBellComponent implements OnInit {
-  notifications = signal<Notification[]>([]);
-  open = signal(false);
-  unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
-
-  async ngOnInit(): Promise<void> {
-    await this.fetchNotifications();
-    setInterval(() => this.fetchNotifications(), 30000); // or a WebSocket from the realtime skill
-  }
-
-  toggle(): void { this.open.update((v) => !v); }
-
-  async markAllRead(): Promise<void> {
-    await fetch('/api/notifications/read-all', { method: 'POST' });
-    this.notifications.update((list) => list.map((n) => ({ ...n, read: true })));
-  }
-
-  onNotificationClick(n: Notification): void {
-    if (n.cta?.url) window.location.href = n.cta.url;
-    if (!n.read) this.markRead(n.id);
-  }
-
-  private async fetchNotifications(): Promise<void> {
-    const res = await fetch('/api/notifications');
-    const data = await res.json();
-    this.notifications.set(data.notifications);
-  }
-
-  private async markRead(id: string): Promise<void> {
-    await fetch(`/api/notifications/${id}/read`, { method: 'POST' });
-    this.notifications.update((list) => list.map((n) => n.id === id ? { ...n, read: true } : n));
-  }
+    },
+    dispose() { closed = true; },
+  };
 }
 ```
 
-## Web push — request permission AFTER the value moment
+- `GET /` returns items, the next cursor, unread total and cutoff. Reject non-success HTTP responses and invalid envelopes before publishing a snapshot.
+- `POST /:seq/read`, `POST /:seq/archive` and `POST /read-all` return the confirmed result. Refresh on success. Preserve the last good state and show a retry on failure.
+- Use a React 19 effect per inbox and filter. Dispose the reader, cancel requests and remove timers and subscriptions on cleanup. Clear old content immediately when the account changes.
+- Refresh on open, reconnect or a change signal. Pause background polling on hidden tabs. Schedule the next poll after the previous one settles.
 
-Never ask on first visit. Ask after the user gets value (first donation, first feature use, 3rd visit). psnotify's push channel uses standard **web-push** (service worker + `PushManager`) — no third-party push SDK.
+## Accessible bell and history
 
-```javascript
-// Show a custom value-framed prompt, then register the browser push subscription
-async function requestPushAfterValue() {
-  if (Notification.permission !== 'default') return; // already granted/denied
-  showPushPrompt(); // custom UI explaining the value ("donation milestones + new features")
-}
+Use `@theme.tools/ui` disclosure controls with a named button, `aria-expanded` and a labelled panel. Show the exact unread total in the accessible name even when the badge displays “99+”. Keep archive and read buttons separate from destination links.
 
-async function enablePush() {
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return;
-  const reg = await navigator.serviceWorker.ready;
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: window.VAPID_PUBLIC_KEY, // psnotify VAPID key
-  });
-  await fetch('/api/notifications/push/subscribe', { method: 'POST', body: JSON.stringify(sub) });
-}
-```
+Provide “All” and “Unread” filters and a keyboard-accessible “Load more” control. Distinguish loading, empty, caught up, offline and error states. Announce action outcomes once with a status region. Move focus logically after removing a row.
 
-## Notification types (channel matrix)
+## Preferences, push and email
 
-| Event | Push | In-App | Email |
-|-------|------|--------|-------|
-| Donation goal reached | Yes | Yes | Yes |
-| New blog post | Yes | Yes | No |
-| Feature update | Yes | Yes | No |
-| Account activity | No | Yes | Yes |
-| Weekly digest | No | No | Yes |
-| Testimonial approved | No | Yes | Yes |
+- Group switches by category with visible labels. Validate and merge only the submitted channel fields in `PATCH /preferences`. Show the saved values after confirmation.
+- Resolve effective choices in psnotify at delivery time. Include master switches, opt-outs and channel eligibility before calling `channels`. Keep the activity ledger independent of optional delivery.
+- Offer push after a useful event. Check browser support and secure context availability. On supported iOS and iPadOS devices explain Home Screen installation requirements.
+- Request permission from an explicit user action. Respect denial and dismissal. Check the active service worker, reconcile an existing subscription and offer a direct subscribe action if required.
+- Confirm registration with the shared adapter before showing “Enabled”. On opt-out disable delivery, reconcile the subscription and retain other users’ device choices. Handle expired subscriptions and unsupported browsers.
+- Use Amazon SES for permitted transactional email and Listmonk for bulk subscriptions. Monitor acceptance, delivery and bounce separately. Push failure alone grants no email permission.
 
-## Preferences (stored in the psnotify DO)
+## Digest and verification
 
-Per-channel × per-category, surfaced in app settings; the DO stores them and the fan-out reads them — the app never hard-codes routing.
+Group by recipient scope, category and closed time window. Store unique event IDs and a durable pending delivery per channel. Recheck preferences before sending. On an ambiguous provider result reconcile prior attempts before retrying. Durable Object alarms may run more than once.
 
-```typescript
-interface NotificationPreferences {
-  push: boolean;   email: boolean;        // channel master switches
-  milestones: boolean; content: boolean;  // category opt-in/out
-  account: boolean;    digest: boolean;
-}
-```
-
-## Digest / batching
-
-- Collect per-item events over a window (e.g. each comment) → emit ONE grouped notification: "You have 5 new comments on Project X".
-- psnotify digest step: trigger fires per-item → digest collects for the window (e.g. 1 hour) → single fan-out with the collected events in the payload.
-
-## Best practices
-
-- Never ask for push on first visit — ask after a value moment.
-- Limit to 2–3 pushes per week max · always include a preferences/unsubscribe link.
-- In-app notifications clear on click · badge updates in real-time (or on page load).
-- Amazon SES email fallback for critical notifications when push is disabled.
-- Toasts are ephemeral; the notification center is the durable record (the DO).
+Test replay, simultaneous arrivals, delayed refreshes and account switches. Confirm keyboard focus, permission decline, an offline mutation and digest opt-out before dispatch. Record hosted provider outcomes separately from local fixtures.

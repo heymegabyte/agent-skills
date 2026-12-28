@@ -1,52 +1,60 @@
 # Prompt Library Policy
 
-The canonical prompt library lives at `~/.agentskills/prompts/`. It holds ~10 copy-pasteable, reusable prompts for humans and agents.
+Maintain the canonical library in `~/.agentskills/prompts/`. Use `prompts/00-index.md` to distinguish focused workflows from specialized deployment prompts.
 
 ## Rules
 
-1. **10-prompt cap.** When adding would exceed 10, merge the weakest into a broader prompt or archive it.
-2. **Merge > create.** Before adding a new prompt, check if an existing one covers 80%+ of the same ground. Update the existing one.
-3. **Archive weak prompts.** If a prompt hasn't been used in 30+ days, move it to `archives/` with a one-line reason.
-4. **Every prompt needs trigger phrases.** These map repeated user wording to the prompt. Without triggers, the prompt is undiscoverable.
-5. **Every prompt has a "when not to use" section.** Prevents over-application.
-6. **Index is the source of truth.** `00-index.md` must be updated after every prompt add/merge/archive.
-7. **Keep prompts copy-pasteable.** No external dependencies. No "see skill X for context." Self-contained.
-8. **Add examples only when they improve future execution.** Don't pad.
-9. **Prompt files are markdown with no frontmatter.** They're human-readable documents, not executable skills.
-10. **Review quarterly.** Prune, merge, archive, update trigger phrases.
+- Keep at most ten active numbered workflows. At capacity, merge or archive an existing entry before adding another.
+- Update an existing workflow when it already covers at least 80% of the intended task. Compare inputs, exclusions, outcomes and verification.
+- Reserve the separate specialized index for named environments with distinct source or deployment requirements. Check prerequisites and authorization before use.
+- Keep each focused prompt self-contained. Include trigger phrases, applicable scope, exclusions and one complete fenced block. A prompt cannot authorize new access or external effects.
+- Use Markdown without frontmatter for focused templates. Keep examples only when they clarify execution or failure handling.
+- Review quarterly. Treat thirty days of demonstrated nonuse as an archive candidate. Missing usage records alone cannot establish inactivity.
+- Before an authorized archive, inspect incoming references and preserve the reason and successor under `archives/` per `archives/README.md`. Exclude sensitive content.
 
-## Prompt File Format
+## Numbered prompt file format
 
-```
+````markdown
 # <Title>
 
 ## Trigger phrases
-- "phrase 1"
-- "phrase 2"
+
+- "<typical user wording>"
 
 ## When to use
-- ...
+
+- <applicable task and prerequisites>
+
 ## When not to use
-- ...
+
+- <exclusion or missing authorization>
 
 ## Full reusable prompt
-<copy-pasteable prompt text>
 
-## Expected outputs
-- ...
-
-## Verification checklist
-- [ ] ...
-
-## Related skills
-- `skill-name`
-
-## Last updated
-YYYY-MM-DD
+```text
+<Specify the target, permitted actions, constraints, evidence and stop conditions.>
 ```
 
-## See Also
+## Expected outputs
 
-- `prompts/00-index.md` — canonical index of all active prompts
-- `routing-matrix.md` — when to use a prompt vs a skill vs a hook
-- `archives/README.md` — archival policy
+- <observable result>
+
+## Verification checklist
+
+- [ ] <command or check and expected result>
+
+## Related skills
+
+- `<skill-name>`
+
+## Last updated
+
+YYYY-MM-DD
+````
+
+## Verify each change
+
+- Update the index in the same change as the addition, merge, rename or archive. Compare both index sections against the active files and check for duplicate numbers.
+- Render the Markdown and copy only the reusable block. Test it on a representative request and a nearby excluded request using safe examples.
+- Check that the result matches the expected outputs and respects scope. Record any unresolved dependency or ambiguity.
+- Use `routing-matrix.md` when the underlying need is a persistent rule, executable hook or reusable skill.

@@ -6,206 +6,170 @@ triggers:
   - "build website"
   - "make a website"
   - "build site"
-  - "rebuild"
   - "make site"
 paths:
   - "org:website_build"
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Website Build Doctrine
 
-Execute the mandatory Phase -1→Phase 8 build sequence: competitor research → context saturation → build → enrichment → AI-native spiral → ship; skipping any phase is a build fail.
-
-> **Acceptance index**: `[[website-build-manifest]]` is the single checklist of every technical gate a finished site must clear (per-page, per-site, cinematic, architecture, quality). This doctrine is the *sequence*, the manifest is the *gate list*.
+Run every phase from -1 through 8. Use `[[website-build-manifest]]` as the acceptance checklist for page, site, cinematic, architecture and quality gates.
 
 ## Phase -1 — Competitor Research (gate -1)
 
-Full protocol: `competitor-research.md`.
+Follow `competitor-research.md` for route scoring and synthesis.
 
 - Identify top 5-10 audience-comparable sites (peer nonprofits same NTEE / Google Maps+Yelp top-10 local / SimilarWeb+G2 SaaS / Awwwards portfolio).
-- Capture: full route crawl, screenshots @ 1920×1080 + 390×844, copy via Browser Rendering REST, Wayback 1y + 3y.
-- Score on 100-pt rubric: 10 dims × 10pts (visual polish · IA · copy · conversion · SEO+AI-search · perf · a11y · trust · AI-native · distinctiveness).
+- Crawl permitted routes with Cloudflare Browser Run, capture copy and screenshots at 1920×1080 and 390×844, and check Wayback snapshots from one and three years ago.
+- Score visual polish, information architecture, copy, conversion, SEO and AI search, performance, accessibility, trust, AI features and distinctiveness out of ten each (100 total).
 - Persist `_competitors/{domain}/` + `_competitor_aggregate.json` + `_competitor_directives.md` + `_competitor_inspiration.md` + `_competitor_gaps.md`.
-- **Phase 6 loop CANNOT exit** until OUR build outscores EVERY competitor on EVERY dim by ≥15% AND ships ≥3 entries from `_competitor_gaps.md`.
-- Skipping = build fail.
+- Require ≥15% improvement on every dimension and at least three shipped gaps. Apply the stricter normalized point test in Phase 6.
 
 ## Phase -0.5 — Predictive Scope-Lock (before Phase 0)
 
-From the one-line prompt, enumerate the COMPLETE build the user will want by satisfaction — full page set (source sitemap 1:N), every feature + every state, the gorgeous dimensions (cinematic motion, brand, bento/asymmetry, refined type), AI-native surfaces, and prod gates — into `_prediction.md`. This is the Phase 6 "what else" loop run UP FRONT, so the first pass IS the complete pass. `completeness-checker` gates DONE against THIS prediction, not the literal prompt. Under-scoping here is why a build ships "functional but plain" and the user must iterate. Full: `[[predictive-completeness]]` · `#predict`.
+Write `_prediction.md` before Phase 0. Map every source route to its target pages and list features, states, cinematic motion, brand, asymmetry, typography, AI surfaces and production gates. Apply `[[predictive-completeness]]` and `#predict`. Have `completeness-checker` verify this scope within the user's authorization.
 
 ## Phase 0 — Context Saturation BEFORE Any Code
 
-NO code/clone/scaffold until every public source is loaded. Fan out via parallel `Agent` spawns per `monitor-orchestration.md`. Skipping = build fail per `thin-source-amplification.md`.
+Before coding, cloning or scaffolding, research all relevant permitted public sources in parallel per `monitor-orchestration.md` and `thin-source-amplification.md`. Record unavailable evidence and minimize personal data.
 
 - **Owned** — official site (deep crawl per `source-site-enhancement.md` § Phase 1), subdomains, X/IG/FB/LinkedIn/TikTok/YouTube, app stores, podcasts, RSS.
-- **Search** — Google + Bing top-50 for `{name}`, `{name}+{city}`, `+reviews`, `+complaints`, `+founder`, `+history`, `+lawsuit`, `+press release`.
+- **Search** — compare relevant search results for the name, city, services, history and coverage. Trace claims to primary sources.
 - **Archives** — Wayback (3+ snapshots), archive.today, archive.ph.
 - **Registries** — Sec of State, BBB, Charity Navigator + Form 990, GuideStar/Candid, FCC + SEC EDGAR, Google Places + Yelp + Foursquare, Apple Maps + OSM.
-  - Places API (New): per-SKU free tier (Essentials 10K/mo; $200 credit retired 2025-03) — field-mask to IDs-only/Essentials SKUs; one Pro field upgrades the whole call.
+  - For Places API (New), prefer IDs-only or Essentials fields by mask. Verify current per-SKU allowances and the highest requested billing tier.
 - **Press** — Google News, local newspaper archives (Newspapers.com, NewsBank, Chronicling America pre-1963), trade pubs, podcast appearances.
-- **People** — founder LinkedIn + Twitter + GitHub + personal blog + podcast guesting + court records + Chamber of Commerce.
-- **Reviews** — Google + Yelp + Trustpilot + Reddit + HN + Indeed + Glassdoor; sentiment-score top 100 via Workers AI.
-- **Visual** — every image scraped, all logo variants, brand colors AI-vision-extracted, Wayback gallery, signage photos.
+- **People** — use approved public professional profiles. Exclude unrelated personal records.
+- **Reviews** — analyze permitted feedback in aggregate. Verify consent, provider terms and data handling before sending reviews to a model.
+- **Visual** — inventory permitted images, logos, brand colors from visual analysis, Wayback galleries and signage. Verify reuse rights before publication.
 - **Financial** — pricing pages, fee schedules, tiers, annual reports, 10-Ks, 990s.
 - **Compliance** — state license registries, professional boards, OSHA records, health-dept inspections, court records.
-- **Demographics** — ACS B16001; auto-fire `i18n-by-demographics.md` if community share ≥10% non-English.
+- **Demographics** — use ACS B16001 for residents age five and older. At ≥10% for one additional home language, check service area, organization type and bilingual staffing per `i18n-by-demographics.md` before generating mirrors.
 
-Persist: `_research.json` + `_brand.json` + `_assets.json` + `_confirmations.json` + `_citations.json` per `15-site-generation` pipeline. Conf<T> per `citations.md`. Material gaps (bilingual-staff, donor permission, NAP, license, dates/names/amounts) → `AskUserQuestion` BEFORE further work.
+Save the research, brand, assets, confirmations and citations JSON files per `15-site-generation`. Attach `Conf<T>` per `citations.md`. Withhold unsupported claims. Resolve material gaps with the user when necessary and continue independent work.
 
 ## Phase 1 — Template First, Template Always
 
-- Clone `github.com/HeyMegabyte/template.projectsites.dev` (NOT `saas-starter`).
-- **KNOWN TEMPLATE DEFECT — fix on every clone until upstream lands (confirmed Jun-2026, template PR #1):** template ships a CLIENT-ONLY-head SPA (`_redirects: /* → /index.html`; `useSEO.ts` runs client-side only; no prerender/edge HTMLRewriter). Crawlers read the static shell → every route serves the HOMEPAGE `<title>`+`canonical=/` → **site-wide SEO collapse** (the `[[always]]` build-fail; even projectsites.dev is collapsed). Client-side title/canonical is INVISIBLE to Googlebot/ChatGPT/Perplexity. Add **per-route SERVER head** before ship: vite-react-ssg prerender (resolves title+desc+canonical at build) OR a Pages Function `_middleware.ts` HTMLRewriter keyed on a server-resolvable `getMeta(pathname)` map (extract route meta to `src/seo/routes.ts` first). Verify with `validate-ssr-head` build-gate (`[[build-validators-manifest]]`): RAW-HTTP curl each route, assert UNIQUE server-rendered title + per-route canonical.
-- Also fix on clone: `index.html` references 5 favicons absent from `public/` (404s) — generate from `_brand.json` or commit defaults.
-- Push reusable artifacts BACK SAME TURN on every build.
-
-Flow-back targets (useful in ≥2 future builds): Components → `src/components/sections/` · Hooks → `src/hooks/` · Schemas → `src/schemas/` · Utilities → `src/lib/` · CF Workflow v2 defs → `src/workflows/` · Animation primitives → `src/motion/` · Build validators → `scripts/validators/` · Prompts → `prompts/` · Section catalogs → JSON specs.
-
-Commit + push to main automatically per `brian-preferences.md` § Git policy. README documents every contributed component with one-line example.
+- Start new builds from `github.com/HeyMegabyte/template.projectsites.dev`. Preserve existing project work on rebuilds.
+- Fetch raw HTML for every route. Require unique server titles, descriptions and route canonicals with `validate-ssr-head` and `validate-route-metadata` per `[[build-validators-manifest]]`.
+- Repair shared metadata with prerendering or edge `HTMLRewriter` backed by `getMeta(pathname)` in `src/seo/routes.ts`. Google can render JavaScript, but initial HTML must work for crawlers without it.
+- Verify every referenced icon resolves. Generate missing icons from `_brand.json` or commit defaults.
+- Return patterns useful in two or more future builds the same turn. Put shared components and libraries in `@theme.tools` per `[[theme-tools-canonical-components]]` and wire the template to consume them.
+- Keep template composition in `src/components/sections/`, `src/hooks/`, `src/schemas/`, `src/lib/`, `src/workflows/` and `src/motion/`. Use `scripts/validators/`, `prompts/` and JSON section catalogs for build inputs.
+- Document each contribution in the README with a one-line example. Commit and push to main per `brian-preferences.md`.
 
 ## Phase 2 — Maximalist Page Enrichment
 
-Add sections until the next would dilute — never stop at "enough." Each candidate: AI-vision pre-score, ship ≥8/10 (reject below).
+Pre-score each candidate with AI vision. Require ≥9/10 for release per the manifest. Select relevant enhancements below within scope. Omit unsupported claims and record unmet checklist items.
 
-- Hero with kinetic typography + View Transitions entrance
-- Quotable answer block (40-60 words, AI-search per `copy-writing.md` § GEO)
-- 5+ FAQ accordion w/ FAQPage JSON-LD (real Q&A only)
-- Trust strip (logos, awards, real licenses)
-- Stats row w/ `<app-rolling-counter>` per `cinematic-ui-patterns.md`
-- Bento feature comparison
-- Before-after slider via `<app-before-after-slider>` (real data only)
-- Testimonials w/ verified-via-LinkedIn badges
-- Process / how-it-works 12-step
-- Timeline (real photos only per `timeline-authenticity.md`)
-- Pricing tier comparison
-- AI-generated podcast ("Listen to the 3-min overview")
-- Veo-stitched video ("60-sec narrative from 7×8s clips")
-- Interactive map w/ AI-narrated POI annotations
-- Live data widget (real API metric)
-- Calculator / quote estimator
-- Resource library (PDFs per `thin-source-amplification.md` § Phase 9)
-- Blog teaser (3 latest)
-- Multimodal connect form (text + voice + photo)
-- Newsletter w/ Listmonk double opt-in
-- Donor / partner wall · Press strip · "What we can't fix" disclosure
-- Live status (uptime + recent activity)
-- Local-business sticky bar (phone + directions + hours)
+- Combine kinetic hero typography and a View Transitions entrance with a 40–60 word quotable answer per `copy-writing.md`.
+- Offer an accessible accordion with at least five genuine FAQs. Match `FAQPage` JSON-LD to visible answers.
+- Verify trust-strip logos, awards, licenses and testimonials. Display LinkedIn verification badges only with evidence.
+- Pair live API metrics and accessible `@theme.tools/ui` counters with sourced values and timestamps.
+- Compare features in a bento layout and pricing tiers in a readable table. Add a calculator or quote estimator.
+- Use authentic before-and-after media and keyboard controls per `timeline-authenticity.md`.
+- Explain the verified process. Offer a podcast, short narrative and map where useful.
+- Surface the latest three posts and a PDF resource library per `thin-source-amplification.md` Phase 9.
+- Offer text, voice and photo contact options and Listmonk double opt-in for newsletters.
+- Include a donor or partner wall, press coverage, a “What we can’t fix” disclosure and live uptime and recent activity.
+- Keep phone, directions and hours accessible in a local-business sticky bar.
 
 ## Phase 3 — Swap-Out Authority (delta > 20% → replace)
 
-Replace wholesale when ANY: AI vision <8/10 · generic feel · competitor benchmark >20% gap · filler copy.
-
-- Replaced sections → `template.projectsites.dev/sections/_archived/` with `# Why replaced` note.
-- After every replacement, run `supreme-polish.md` 100-ideas audit.
+- Revise or replace sections scoring <9/10, trailing benchmarks by >20% or containing filler. Retest replacements.
+- Preserve the previous version and rationale. Run `supreme-polish.md` only on its explicit trigger.
 
 ## Phase 4 — AI-Native Spiral
 
 ### Audio + voice
 
-- AI 3-min podcast per page (Piper self-hosted TTS — preferred; OpenAI TTS fallback / NotebookLM) — "Listen to this page."
-- Voice tour — full-site narration with chapter markers (Piper TTS).
-- Voice search — Whisper / Deepgram STT → semantic site search.
-- Phone voice agent — Twilio/LiveKit + Piper TTS (self-hosted). (Piper replaces ElevenLabs per Brian 2026-06-27 — open-source + free.)
+- Use VoiceKit as the primary provider for three-minute page podcasts, chaptered narration and phone agents. Check capability, voice rights, cost, available credits and approval before dispatch. A preview cannot confirm delivery.
+- For local narration only, use `piper-local` when the engine and chosen voice are provisioned, tested and licensed for the intended use. Follow the `voicekit-orchestration` skill and [package preferences](package-preference-registry.md). Otherwise retain text access and report unavailable audio.
+- Keep playback opt-in and provide [equivalent text](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html). Verify published audio, transcript accuracy and keyboard controls.
+- Verify the phone integration with Twilio or LiveKit separately. Index only approved transcripts from VoiceKit, Deepgram or a supported Whisper model. Apply the source access and retention rules to search results.
 
 ### Video
 
-- Veo narrative — 7-8× 8-sec clips on 60-sec arc, cross-dissolves + AI VO.
-- Animated hero — Veo 3.1 8-sec loop (Sora retired 2026-09), `<picture>` static fallback.
-- AI testimonial reads — real testimonials by AI voices (consent in `_confirmations.json`).
+- Time the final edit against the approved runtime. Include synchronized captions and audio description of essential visuals absent from narration.
+- Pair an eight-second Veo 3.1 hero loop with a static `<picture>` fallback, reduced motion and a pause control.
+- Obtain explicit permission for synthetic readings of authentic testimonials. Record consent, disclose synthesis and preserve the original meaning.
 
 ### Maps + spatial
 
-- Interactive map: GPT Image 2 vision POI stories per pin.
-- WebXR AR preview — 360 photos → AR overlay.
-- Time-travel slider — Wayback + Google Street View before/after.
+- Ground map pins in verified data and provide equivalent details in an accessible list.
+- Use licensed spatial imagery and provide a nonimmersive alternative. Check source terms before reuse.
 
 ### Multimodal
 
-- Multimodal forms — photo + voice → AI extracts intent + autofills.
-- Chat-as-UI with CopilotKit tool-calls.
-- Smart semantic search via `@cf/baai/bge-large-en-v1.5` → Vectorize.
+- Offer editable photo or voice autofill alongside typed forms. Confirm consequential CopilotKit tool calls.
+- Pair `@cf/baai/bge-large-en-v1.5` with 1,024-dimensional Vectorize embeddings. Keep English inputs within 512 tokens.
 
 ### Personalization
 
-- Behavioral hero swap (referrer / time-of-day / locale).
-- Returning visitor — D1 cookie → "Welcome back — last time you looked at donation page."
-- Locale-aware copy per `i18n-by-demographics.md` auto-fire.
+- Adapt heroes to permitted referrer, time and locale signals. Localize copy per `i18n-by-demographics.md`.
+- Let returning visitors opt into resuming a prior page via an opaque cookie and D1. Keep sensitive history off shared screens.
 
 ### Generative
 
-- Live blog autoposts — weekly Workflow from research seeds.
-- Auto-generated case studies from D1 events.
-- Per-visitor PDF builder (name + city + interests).
+- Draft weekly posts from research seeds through Workflows. Publish verified content under existing authorization.
+- Use only approved, minimized data in case studies. Keep requested personalized PDFs private.
 
 ### Perf + UX
 
-- AI-narrated 404 — GPT Image 2 riffs → friendly redirect suggestions.
-- Smart redirects — Levenshtein + AI fuzzy-match for unknown URLs.
-- Predictive prefetch — tiny on-device model trained on session nav.
+- Return HTTP 404 for missing pages. Use fuzzy matching for suggested links alongside a homepage link. Redirect only verified replacements.
+- Use on-device navigation predictions to prefetch safe public pages within the visitor’s data budget.
 
 ### Delightful
 
-- Audio Easter eggs — Konami → 30-sec AI brand theme.
-- Style remix mode — visitor requests Wes Anderson / Mondrian / Ghibli → CSS theme swap.
-- Confetti on donation goal hit — real-time D1 watch.
-- Holiday hero variants (Christian holidays + Diwali / Eid / Lunar NY / Pride).
-
-Each candidate through `extra-mile.md` § Self-critique.
+- Keep audio opt-in. Let the Konami sequence trigger a 30-second AI brand theme after consent.
+- Offer visitor-selected CSS themes, seasonal hero variants and confetti when live D1 data confirms a donation goal. Honor reduced motion.
+- Consider Christian holidays, Diwali, Eid, Lunar New Year and Pride. Apply `extra-mile.md` self-critique to every candidate.
 
 ## Phase 5 — Agent Swarm Parallelism
 
-3-7 parallel `Agent` spawns per page in ONE multi-tool message per `monitor-orchestration.md`. Each: 100-300 word brief, ≤200 word summary back.
+Dispatch independent changes within capacity per `openspec-change-ownership.md`. Give each one owner. The following lenses guide review. Auditors report findings to the owner for fixes.
 
 - **Agent-A** content-writer → copy, FAQ, microcopy, alt
 - **Agent-B** visual-qa → screenshot + AI vision score
 - **Agent-C** seo-auditor → title/meta/JSON-LD/OG
 - **Agent-D** accessibility-auditor → axe 6bp + WCAG 2.2 manual
-- **Agent-E** performance-profiler → Lighthouse + bundle + LoAF INP
+- **Agent-E** performance-profiler → Lighthouse and bundle checks. Report field INP at the 75th percentile by device. Label lab diagnostics separately.
 - **Agent-F** media-orchestrator → images (Sharp triplets), video (Veo 3.1), audio (TTS)
 - **Agent-G** motion-choreographer → View Transitions + scroll-driven + `@starting-style`
 
 ## Phase 6 — Continuous "What Else" Loop
 
-- After each section/page/site/build: add next section, push template patterns, re-score competitors.
-- Loop terminates ONLY when ALL of:
-  - **(a) Competitor-beat gate** — per-dim score ≥ `_competitor_aggregate.json` MAX + 15pts on ALL 10 dims. Re-score every iteration.
-  - **(b) Directives shipped** — every `_competitor_directives.md` entry implemented; ≥3 `_competitor_gaps.md` entries shipped.
-  - **(c) AI-vision head-to-head** — our screenshot outscores every competitor same-route at 6 viewports.
-  - **(d)** `supreme-polish.md` 100-ideas audit returns zero implementable.
-  - **(e)** Self-critique rejects all remaining candidates.
-  - **(f)** Brian says "ship it."
-- (a)+(b)+(c) NON-NEGOTIABLE. Premature termination = build fail.
-- Write row to `_competitor_loop_log.ndjson` each iteration: per-dim scores (OUR build + competitor MAX) + gate verdict.
+- After each section, page, site and build, evaluate the next addition, return reusable patterns and rescore competitors.
+- Require every gate below. Never cap a target to claim a pass.
+  - **(a) Competitor-beat gate** — normalize each dimension to 0–100. Beat each `_competitor_aggregate.json` maximum by ≥15 points across all ten dimensions. A maximum above 85 makes the target impossible. Record the conflict and request a rubric decision before continuing that comparison.
+  - **(b) Directives shipped** — cite implementation for every `_competitor_directives.md` entry, match or surpass competitors’ AI features and ship ≥3 `_competitor_gaps.md` entries.
+  - **(c) AI-vision head-to-head** — score ≥9/10 and beat each competitor’s same-route screenshot at six viewports.
+  - **(d)** Resolve actionable quality findings, including any explicitly requested polish audit.
+  - **(e)** Record the disposition of remaining candidates and any unresolved blockers.
+  - **(f)** Verify release authority for the target and scope. Honor existing authorization without requiring another approval phrase.
+- Log every iteration in `_competitor_loop_log.ndjson` with our score, competitor maximum per dimension and gate verdict.
 
 ## Phase 7 — Token Discipline
 
-- Skill load order deterministic per `prompt-cache.md` — never reorder mid-session.
-- Subagent prompts 100-300 words MAX.
-- First-pass content → Workers AI Llama 4 Scout (`@cf/meta/llama-4-scout-17b-16e-instruct`, on free tier, multimodal, $0.27/$0.85 per MTok).
-- Opus 4.8 ONLY for: architecture, top-10 conversion-route polish, AI vision QA, completeness.
-- Sonnet 4.6 for build; Haiku 4.5 for changelog/format/simple review per `model-routing.md`.
-- Build cost: ~$0.50-$2.00 per Claude Code prompt, ~$5-$15 per full build. No speculative builds.
+- Preserve the deterministic skill order in `prompt-cache.md`. Give subagents 100–300 words per brief.
+- For site content drafts, check current Workers AI quota and pricing for multimodal `@cf/meta/llama-4-scout-17b-16e-instruct` before use.
+- Follow `agent-provider-policy.md` and `model-routing.md` for provider selection.
+- Estimate costs from current rates, usage and entitlements. Avoid speculative builds.
 
 ## Phase 8 — Christ-like Ethos
 
-- Build for served population, not engineering aesthetic.
-- Feature serving engineer's curiosity → defer; serving visitors (especially underserved) → prioritize.
-- Per `14-independent-idea-engine`: "employing disabled people, spiritual tech investigation, 99% wealth donation ethos."
-- Accessibility, multilingual per real demographics, dignity in content, no dark patterns.
-- Reference: `always.md` § Ethics + pre-ship harm scan.
+- Prioritize visitors, especially underserved communities. Defer features driven only by engineering curiosity.
+- Apply `14-independent-idea-engine` principles on disability employment, spiritual technology research and the 99% wealth donation ethos.
+- Check accessibility, language needs, dignity and freedom from dark patterns. Run the `always.md` ethics and harm review before shipping.
 
 ## Operational Invocation
 
-Monitor decomposes in order, fans out parallel within each:
+Run Phases -1 and -0.5 first. Apply Phases 7 and 8 throughout. Dispatch independent work in parallel within each stage.
 
-1. Phase 0 research (3-5 parallel agents)
-2. Phase 1 template clone + augment (1 agent)
-3. Phase 2-3 page enrichment + swap-out (5-7 agents per page)
-4. Phase 4 AI-native (3-5 agents from spiral catalog)
-5. Phase 5 verification (5+ audit agents per `verification-loop.md`)
-6. Phase 6 improvement loop (until exhausted)
-7. Phase 7-8 continuous overlays
+1. Parallelize permitted research. Assign one owner to the template change.
+2. Keep each change with its owner through implementation, review fixes and verification.
+3. Verify all Phase 5 lenses per `verification-loop.md`. Repeat Phase 6 for actionable findings. Report unresolved gates without claiming success.
 
-Before declaring done: run the full `website-completeness-checklist.md` (62 hard points) — every one must pass. Then ship per `verification-loop.md` deploy + prod-E2E mandate.
+Require all 62 checks in `website-completeness-checklist.md`. For authorized releases, deploy, purge and verify live journeys per `verification-loop.md` before declaring completion.

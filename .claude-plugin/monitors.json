@@ -1,7 +1,8 @@
 [
   {
     "name": "test-watch",
-    "description": "Watch test output for failures",
-    "command": "npx vitest --watch --reporter=json 2>&1 | grep -E '(FAIL|PASS|Tests:)'"
+    "description": "Watch the selected project with the installed Vitest binary",
+    "command": "node \"${CLAUDE_PLUGIN_ROOT}/monitors/watch.mjs\" test-watch",
+    "when": "on-skill-invoke:quality-and-verification"
   }
 ]

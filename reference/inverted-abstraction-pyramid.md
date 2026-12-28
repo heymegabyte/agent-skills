@@ -1,116 +1,54 @@
-# Inverted Abstraction Pyramid — implementation reference
+# Shared middleware and feature logic
 
-Sourced on demand by rules/inverted-abstraction-pyramid.md.
+Use this [architecture rule](../rules/inverted-abstraction-pyramid.md) to separate a verified request identity from resource-specific access checks.
 
----
+## Request boundary
 
-## Thin shared middleware examples
+- Use the application's established session verifier. Validate identity, tenant membership and the action grant on the server before constructing an actor.
+- A client-supplied tenant, role or header cannot establish a grant. When policy depends on the individual resource, enforce it in the scoped query as well.
+- Handle expected authentication failures at the authentication boundary. Keep the downstream handler outside that catch block.
+- Route dependency failures to the application error handler. Return a safe error and correlation ID. Exclude raw URLs, request bodies, credentials and stacks from ordinary logs.
 
-Auth middleware (~60 lines — this is the ceiling) and error handler (~30 lines).
+## Read-only feature example
+
+The example assumes tenant-wide read access and an already validated project identifier. The adapter must constrain the query by tenant and ID.
+A second check prevents an incorrectly scoped adapter from returning a different record. Return only the fields needed by this consumer.
 
 ```ts
-// worker/middleware/auth.ts (~60 lines — this is the ceiling)
-export const requireAuth = createMiddleware<{ Bindings: Env; Variables: { userId: string } }>(
-  async (c, next) => {
-    const token = c.req.header('Authorization')?.replace('Bearer ', '');
-    if (!token) return c.json({ error: 'Unauthorized' }, 401);
-    try {
-      const payload = await verify(token, c.env.CLERK_JWT_KEY);
-      c.set('userId', payload.sub);
-      await next();
-    } catch {
-      return c.json({ error: 'Invalid token' }, 401);
-    }
-  },
-);
+interface Actor {
+  tenant: string;
+  canRead: boolean;
+}
 
-// worker/middleware/error-handler.ts (~30 lines)
-export function registerErrorHandler(app: Hono) {
-  app.onError((err, c) => {
-    console.error({ error: err.message, stack: err.stack, url: c.req.url });
-    return c.json({ error: 'Internal server error' }, 500);
-  });
-  app.notFound((c) => c.json({ error: 'Not found' }, 404));
+interface Project {
+  id: string;
+  tenant: string;
+  title: string;
+}
+
+export async function readProject(
+  actor: Actor | null,
+  id: string,
+  lookup: (tenant: string, id: string) => Promise<Project | null>,
+) {
+  if (!actor) return { status: 401 };
+  if (!actor.canRead) return { status: 403 };
+  const project = await lookup(actor.tenant, id);
+  if (!project || project.tenant !== actor.tenant || project.id !== id) {
+    return { status: 404 };
+  }
+  return { status: 200, title: project.title };
 }
 ```
 
----
+- Validate external input at runtime with the project schema. TypeScript declarations alone do not check received values.
+- A Hono handler maps these results to the project's response contract. Include the applicable authentication challenge on a 401 response.
+- Test absent identity, denied access, valid reads, missing resources, mismatched tenants, wrong IDs and storage failures.
+- Run `node --test tests/practice-guidance.test.mjs` from the checkout. Fixtures use local data and never create a subscription.
 
-## Deep feature module example
+## Billing and webhook boundaries
 
-Schema + service class (300 lines is fine at the feature layer) + handler.
-
-```ts
-// worker/features/billing/schemas.ts
-export const CreateSubscriptionSchema = z.object({
-  planId: z.enum(['starter', 'growth', 'enterprise']),
-  billingCycle: z.enum(['monthly', 'annual']),
-  couponCode: z.string().max(20).optional(),
-  seats: z.number().int().min(1).max(500).optional(),
-});
-
-// worker/features/billing/billing-service.ts (~300 lines — totally fine here)
-export class BillingService {
-  constructor(private db: DrizzleD1Database, private stripe: Stripe, private kv: KVNamespace) {}
-
-  async createSubscription(userId: string, input: CreateSubscriptionInput): Promise<Subscription> {
-    const plan = PLAN_CONFIG[input.planId];
-    const coupon = input.couponCode ? await this.validateCoupon(input.couponCode) : null;
-    const stripeSub = await this.stripe.subscriptions.create({
-      customer: await this.getOrCreateStripeCustomer(userId),
-      items: [{ price: plan.priceId[input.billingCycle] }],
-      coupon: coupon?.stripeId,
-      quantity: input.seats ?? 1,
-    });
-    return this.persistAndReturn(userId, stripeSub, input);
-  }
-
-  private async validateCoupon(code: string): Promise<{ stripeId: string } | null> {
-    // 50 lines of coupon-specific business logic — belongs here, not in a generic "validateCode" util
-  }
-}
-
-// worker/features/billing/handlers.ts (~120 lines)
-billingRouter.post(
-  '/subscriptions',
-  requireAuth,
-  zValidator('json', CreateSubscriptionSchema),
-  async (c) => {
-    const svc = new BillingService(drizzle(c.env.DB), stripe, c.env.KV);
-    const sub = await svc.createSubscription(c.get('userId'), c.req.valid('json'));
-    return c.json(sub, 201);
-  },
-);
-```
-
----
-
-## Anti-pattern examples
-
-### Middleware with business logic
-
-```ts
-// BAD — auth.ts checking plan, seats, overages; sending email as side effect
-export const requireAuth = createMiddleware(async (c, next) => {
-  const user = await verifyAndFetchFullUser(c, token); // fetches billing plan, seats, overages
-  if (user.plan === 'free' && c.req.path.startsWith('/api/export')) {
-    return c.json({ error: 'Upgrade required' }, 403);
-  }
-  if (user.seats > user.subscription.maxSeats) {
-    await sendOverageEmail(c.env, user); // side effect in middleware — impossible to test
-  }
-});
-```
-
-### Generic abstraction from one use case
-
-```ts
-// BAD — "generic" webhook handler with only one active payment rail
-export function createWebhookHandler<T>(config: {
-  verifySignature: (req: Request, secret: string) => Promise<boolean>;
-  parsePayload: (body: string) => T;
-  route: (event: T) => Promise<void>;
-  dedupeTable: string;
-}) { ... }
-// Write stripe-webhooks.ts and square-webhooks.ts; extract shared verify-signature only after both exist.
-```
+- Keep plan eligibility, discounts, seat rules and customer mapping in the billing domain. Resolve approved prices on the server.
+- Authorize the exact operation, persist a stable operation key and reconcile uncertain provider results before retrying.
+- A created subscription can still require payment or customer action. Grant entitlements only after verifying the applicable state.
+- Keep provider-specific verification close to each adapter. Share durable delivery mechanics under [webhook guidance](../rules/webhook-receiver-architecture.md).

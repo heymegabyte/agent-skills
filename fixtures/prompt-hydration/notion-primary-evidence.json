@@ -1,40 +1,85 @@
 {
   "referenceProduct": "Notion",
-  "edition": "Current public SaaS help documentation; plan-specific differences recorded where documented",
-  "observedAt": "2026-11-15",
+  "edition": "Public Notion Help snapshot with plan-specific limits. No signed-in workspace observations.",
+  "observedAt": "2026-12-21",
   "findings": [
     {
-      "summary": "Page editing is block-based; the slash menu adds block types and invokes block actions.",
+      "summary": "In the page editor, typing / opens a menu for inserting blocks. Frequently and recently used choices appear first.",
       "source": "https://www.notion.com/help/writing-and-editing-basics",
       "status": "verified"
     },
     {
-      "summary": "Page sharing exposes member/group access, permission levels, links, web publishing, and access requests.",
+      "summary": "Compare direct, group and workspace permissions when checking access. The most permissive grant wins. Invitations to addresses on organization domains create members rather than guests.",
       "source": "https://www.notion.com/help/sharing-and-permissions",
       "status": "verified"
     },
     {
-      "summary": "Databases support multiple independently configured views, including table, board, timeline, calendar, list, gallery and chart.",
+      "summary": "Publishing includes subpages. After unpublishing a site, check and remove public link access separately if the page must become private.",
+      "source": "https://www.notion.com/help/public-pages-and-web-publishing",
+      "status": "verified"
+    },
+    {
+      "summary": "A database can have several layouts, including tables, boards, calendars and charts. Property visibility and page-opening behavior can vary by view.",
       "source": "https://www.notion.com/help/views-filters-and-sorts",
       "status": "verified"
     },
     {
-      "summary": "Changing the primary sign-in email adds and verifies a new address before making it primary; the old address is removed separately, and Enterprise policy may restrict aliases.",
+      "summary": "To change the primary address, add and verify the new email, then promote it. Removing the former address is a separate action.",
       "source": "https://www.notion.com/help/account-settings",
       "status": "verified"
     },
     {
-      "summary": "Pages can be moved or nested with sidebar drag-and-drop; moving shared content into Private removes others' access.",
+      "summary": "Enterprise administrators can restrict allowed domains for secondary addresses on managed accounts. Removing an educational address can end the Student plan discount.",
+      "source": "https://www.notion.com/help/secondary-emails",
+      "status": "verified"
+    },
+    {
+      "summary": "Dragging pages in the sidebar can change their parent. Moving a workspace page into Private removes access for other people.",
       "source": "https://www.notion.com/help/navigate-with-the-sidebar",
       "status": "verified"
     },
     {
-      "summary": "Deleted pages enter Trash, cannot be edited there, can be restored, and default to a 30-day Trash period with Enterprise customization.",
+      "summary": "A trashed page must be restored before editing. The default is 30 days in Trash followed by another 30 days of deleted-page retention. Enterprise owners can customize these periods.",
       "source": "https://www.notion.com/help/duplicate-delete-and-restore-content",
       "status": "verified"
     },
     {
-      "summary": "The exact pending-invitation revocation behavior was not established by the reviewed public Notion help pages and requires authorized interface observation or additional primary documentation.",
+      "summary": "A workspace export download link expires after 7 days. Other users’ private pages are excluded by default. Reimporting the archive does not recreate the original workspace automatically.",
+      "source": "https://www.notion.com/help/export-your-content",
+      "status": "verified"
+    },
+    {
+      "summary": "Database search checks titles and property values, excluding page bodies. Workspace search includes page content but omits select and multi-select values.",
+      "source": "https://www.notion.com/help/search",
+      "status": "verified"
+    },
+    {
+      "summary": "Repeating database templates create new copies automatically on a configured schedule.",
+      "source": "https://www.notion.com/help/database-templates",
+      "status": "verified"
+    },
+    {
+      "summary": "Resolving or reopening a discussion changes a single thread. A page comment stays open while any of its threads remain unresolved.",
+      "source": "https://www.notion.com/help/comments-mentions-and-reminders",
+      "status": "verified"
+    },
+    {
+      "summary": "Free plan uploads must be smaller than 5 MB per file. Paid plans allow up to 5 GB per file. Check workspace storage separately.",
+      "source": "https://www.notion.com/help/images-files-and-media",
+      "status": "verified"
+    },
+    {
+      "summary": "Leaving a workspace ends access to its contents. Consider exporting needed material before leaving if authorized.",
+      "source": "https://www.notion.com/help/create-delete-and-switch-workspaces",
+      "status": "verified"
+    },
+    {
+      "summary": "Consultant invitations remain pending until acceptance and are managed in member settings. This describes the consultant flow only.",
+      "source": "https://www.notion.com/help/add-members-admins-guests-and-groups",
+      "status": "verified"
+    },
+    {
+      "summary": "For an outstanding member or guest invitation, verify whether revocation invalidates an already delivered invite link and what the recipient sees. The reviewed help does not establish these outcomes.",
       "source": "research-gap:notion-pending-invitation-revocation",
       "status": "unverified"
     }

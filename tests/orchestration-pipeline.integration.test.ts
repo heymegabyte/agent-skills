@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { createHash } from 'node:crypto';
 
 import { RUN_PHASES, createRunState, transitionRun, verifyRunState } from '../bin/orchestration-run-state.ts';
 import { convergeArchitecture, evaluateSaturation, executeResearch, inventoryRepository, invokeIndependentBriefs } from '../bin/evidence-gated-deliberation.ts';
 import { compileAndFreezeContract, executeFrozenContract, issueArchitectAssignment, type CompiledArtifact, type ExecutionNode, type SchedulerAdapter } from '../bin/swarm-execution-kernel.ts';
 
-function repositoryFixture() {
+function repositoryFixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'orchestration-pipeline-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const directory of ['openspec/specs/capability', 'src', 'tests']) mkdirSync(join(root, directory), { recursive: true });
   writeFileSync(join(root, 'AGENTS.md'), 'Consume theme.tools.');
   writeFileSync(join(root, 'src/app.ts'), 'export const ready = true;');
@@ -27,8 +28,8 @@ function repositoryFixture() {
   return { root, files };
 }
 
-test('full fake-launcher pipeline preserves exact phase order and executes dependency waves', async () => {
-  const { root, files } = repositoryFixture();
+test('full fake-launcher pipeline preserves exact phase order and executes dependency waves', async (t) => {
+  const { root, files } = repositoryFixture(t);
   const inventory = inventoryRepository(root, 'source-1');
   const research = await executeResearch([
     { domain: 'primary-sources', query: 'official source', budget: 1 },
@@ -66,19 +67,48 @@ test('full fake-launcher pipeline preserves exact phase order and executes depen
     async preserveForRecovery() {},
   };
   const executions = await executeFrozenContract(contract, adapter);
-  assert.ok(executions.every((receipt) => receipt.status === 'integrated'));
+  assert.deepEqual(executions.map(row => [row.nodeId, row.status]), [['build', 'integrated'], ['review', 'integrated']]);
+  assert.ok(calls.includes('integrate:build'));
   assert.ok(calls.indexOf('integrate:build') < calls.indexOf('launch:gemini:review'));
 
   let state = createRunState('run', 'change');
-  const evidenceByPhase = { inventory, research, saturation, briefs: briefResult.receipts, conference: { participants: ['claude', 'codex', 'gemini'], highRisk: false, secondArchitect: false }, fixedPoint, assignment, contract, executions, reviews: ['independent-review'], complete: true };
-  for (const phase of RUN_PHASES.slice(1)) state = transitionRun(state, phase, evidenceByPhase);
+  const evidenceByPhase = { inventory, research, saturation, briefs: briefResult.receipts, conference: { participants: ['claude', 'codex', 'gemini'], highRisk: false, secondArchitect: false }, fixedPoint, assignment, contract, executions, reviews: [{ passed: true, reviewerFamily: 'gemini' }], complete: true };
+  for (const phase of RUN_PHASES.slice(1)) {
+    if (phase === 'swarm-execution') {
+      for (const invalid of [{ ...executions[0], integration: undefined }, { ...executions[0], sourceDigestAfter: 'wrong' }]) {
+        const missing = { executions: [invalid, executions[1]] };
+        const unverified = transitionRun(state, phase, missing);
+        assert.throws(() => transitionRun(unverified, 'integration', missing), /execution/);
+      }
+      const incomplete = { executions: [executions[0], { ...executions[1], status: 'failed' }] };
+      const failed = transitionRun(state, phase, incomplete);
+      assert.throws(() => transitionRun(failed, 'integration', { executions: [executions[0]], swarmEvidence: incomplete }), /execution/);
+    }
+    if (phase === 'integration') {
+      for (const subset of [[executions[0]], [executions[0], executions[0]]]) {
+        assert.throws(() => transitionRun(state, phase, { executions: subset, swarmEvidence: evidenceByPhase }), /execution/);
+      }
+      const partial = await executeFrozenContract(contract, {
+        ...adapter, async integrate() { return { sourceDigest: 'mismatch' }; },
+      });
+      assert.deepEqual(partial.map(row => row.status), ['failed', 'blocked']);
+      assert.throws(() => transitionRun(state, phase, { executions: partial }), /execution/);
+    }
+    if (phase === 'adversarial-verification') {
+      for (const reviews of [[{ passed: false }], [{ passed: 'true' }], [{}]]) {
+        assert.throws(() => transitionRun(state, phase, { reviews }), /review/);
+      }
+    }
+    state = transitionRun(state, phase, evidenceByPhase);
+  }
   verifyRunState(state);
   assert.deepEqual(state.receipts.map((receipt) => receipt.toPhase), RUN_PHASES.slice(1));
 });
 
-test('hostile input, symlink escape, cancellation, and partial integration fail closed', async () => {
-  const { root, files } = repositoryFixture();
+test('hostile input, symlink escape, and cancellation fail closed', async (t) => {
+  const { root, files } = repositoryFixture(t);
   const outside = mkdtempSync(join(tmpdir(), 'outside-estate-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
   writeFileSync(join(outside, 'secret.txt'), 'secret');
   symlinkSync(outside, join(root, 'src/escape'));
   const inventory = inventoryRepository(root);

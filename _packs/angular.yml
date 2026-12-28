@@ -1,4 +1,4 @@
 name: angular
-description: Angular 22 + Nx + Spartan UI + RxJS-first
+description: Authorized maintenance of existing Angular applications
 members:
   - rules/angular

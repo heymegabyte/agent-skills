@@ -1,261 +1,90 @@
 ---
 name: "CF Auto-Provision"
-description: "Single-function project bootstrap via Cloudflare MCP + cf CLI (~3000 API ops). One call provisions D1 database (global read replication), KV namespaces (cache + rate limit), R2 bucket, DNS records, Worker routes, Flagship project, and generates wrangler.jsonc with all bindings. Integrates Clerk, Stripe, PostHog, and Sentry project creation."
-updated: "2026-04-23"
+description: "Plan and reconcile Worker, storage, domain and integration resources with scoped credentials and verified rollback."
+updated: "2026-12-21"
 ---
 
 # CF Auto-Provision
 
-- One function bootstraps an entire project on Cloudflare
-- No manual dashboard clicking
-- Provisions all primitives, generates config, integrates third-party services
-- Use `cf` CLI (unified, ~3000 API ops) or CF MCP (Code Mode, 2 tools + <1K tokens)
+## Establish ownership
 
-## Function Signature
+- Start from the authorized ProjectSites.dev project and existing deployment configuration. Resolve the exact account, zone, environment, hostname and release owner.
+- Use authenticated Wrangler, the scoped REST API or an available Cloudflare MCP capability. Inspect its actual input schema before issuing a write.
+- Inventory all result pages. Match resource IDs to project records. A name match alone cannot authorize adoption, replacement or deletion.
+- Save a plan with current IDs, intended changes, dependencies, rollback owner and redacted evidence. Recheck drift under the release lock before applying it.
+- Derive a readable slug by replacing domain dots with hyphens. Check collisions such as `api.example.com` and `api-example.com`. Persist the chosen mapping.
 
-```typescript
-interface ProvisionResult {
-  d1DatabaseId: string;
-  kvCacheId: string;
-  kvRateLimitId: string;
-  r2BucketName: string;
-  workerName: string;
-  domain: string;
-  wranglerToml: string;
-  integrations: {
-    clerkAppId?: string;
-    stripeProductId?: string;
-    posthogProjectId?: string;
-    sentryProjectSlug?: string;
-  };
-}
+## Select resources by need
 
-async function bootstrapProject(
-  domain: string,
-  type: 'marketing' | 'saas' | 'api'
-): Promise<ProvisionResult>
+| Project | Starting point | Add when justified |
+| --- | --- | --- |
+| Marketing | Worker and built assets | D1 for submissions and R2 for uploaded media |
+| SaaS | Worker, auth and D1 | Durable Objects for coordination, KV for stale-tolerant reads |
+| API | Worker and per-location abuse controls | Durable quotas, queues and object storage per contract |
+
+Create schedules only for a defined job with a retry policy, owner and monitoring. Resolve feature flags through the shared registry and keep experimental features disabled initially.
+
+## Reconcile storage
+
+Run the repository’s pinned Wrangler in the intended account. These are independent create operations for confirmed missing resources. Inspect each result and persist its ID before continuing. On an ambiguous timeout, list and reconcile before retrying.
+
+```bash
+pnpm exec wrangler d1 create app-example-com
+pnpm exec wrangler kv namespace create CACHE
+pnpm exec wrangler r2 bucket create app-example-com-media
 ```
 
-## Provision Sequence
+- Bind `DB` in `d1_databases` with the returned database name and ID. Bind `CACHE` in `kv_namespaces` with its namespace ID and `MEDIA` in `r2_buckets` with its bucket name. Check each environment separately.
+- Generate and review migration SQL. Check `pnpm exec wrangler d1 migrations list DB --local`, then `pnpm exec wrangler d1 migrations apply DB --local`. Test before applying remotely.
+- For an authorized migration, confirm target, backup and compatibility with the previous release. Repeat list and apply with `--remote` replacing `--local`. Verify migration history and a scoped read.
+- Enable read replication only when needed. Use [D1 Sessions](https://developers.cloudflare.com/d1/best-practices/read-replication/) with bookmarks for sequential consistency.
+- [KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) tolerates stale reads. Keep strict admission in an authoritative store. Worker rate limit bindings count per location.
 
-### 1. D1 Database
+## Configure a Worker origin
 
-```
-MCP: d1_database_create
-Name: {project}-db (e.g. "megabyte-space-db")
-```
-
-After creation, run initial Drizzle migration with base schema:
-
-```typescript
-// Base schema varies by type:
-// marketing: contacts, form_submissions, page_views
-// saas: users, subscriptions, teams, invites, audit_log
-// api: api_keys, request_log, rate_limits
-```
-
-Push schema — `npx drizzle-kit push:sqlite --config=drizzle.config.ts`
-
-### 2. KV Namespaces
-
-```
-MCP: kv_namespace_create × 2
-1. {project}-cache   → binding: CACHE (page cache, API responses, TTL-based)
-2. {project}-ratelimit → binding: RATE_LIMIT (per-IP counters, sliding window)
-```
-
-### 3. R2 Bucket
-
-```
-MCP: r2_bucket_create
-Name: {project}-storage
-Binding: STORAGE
-```
-
-CORS config (set via API after creation):
-
-```json
-{
-  "cors_rules": [{
-    "allowed_origins": ["https://{domain}", "https://*.{domain}"],
-    "allowed_methods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
-    "allowed_headers": ["*"],
-    "max_age_seconds": 3600
-  }]
-}
-```
-
-### 4. DNS Records
-
-```
-MCP: CF API — POST /zones/{zoneId}/dns_records
-
-For root domain:
-  Type: CNAME, Name: {subdomain}, Content: {worker}.workers.dev, Proxied: true
-
-For wildcard (saas type):
-  Type: CNAME, Name: *.{subdomain}, Content: {worker}.workers.dev, Proxied: true
-```
-
-Zone ID lookup — `GET /zones?name={baseDomain}` → extract zone ID
-
-### 5. Worker Route
-
-```
-MCP: CF API — POST /zones/{zoneId}/workers/routes
-
-Pattern: {domain}/*
-Script: {project}-worker
-
-For saas type, add: *.{domain}/*
-```
-
-### 6. Wrangler.toml Generation
+Use this minimal `wrangler.jsonc` for a Worker serving as the origin of an owned hostname. Substitute verified values and the tested compatibility date. Add only reconciled bindings. Build the Vite output into the configured asset directory.
 
 ```jsonc
-// wrangler.jsonc (preferred over .toml since 2025)
 {
-  "name": "{project}-worker",
+  "name": "app-example-com",
   "main": "src/index.ts",
-  "compatibility_date": "2026-04-23",
-  "compatibility_flags": ["nodejs_compat"],
-  "vars": { "ENVIRONMENT": "production", "VERSION": "0.1.0" },
-  "d1_databases": [{ "binding": "DB", "database_name": "{project}-db", "database_id": "{d1-id}" }],
-  "kv_namespaces": [
-    { "binding": "CACHE", "id": "{cache-kv-id}" },
-    { "binding": "RATE_LIMIT", "id": "{ratelimit-kv-id}" }
-  ],
-  "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "{project}-storage" }],
-  "ai": { "binding": "AI" },
-  "triggers": { "crons": ["0 */6 * * *"] },
-  "assets": { "directory": "./public" }
-  // SaaS type adds: durable_objects, queues, vectorize bindings
-  // Agent type adds: agents SDK + Agent Memory bindings
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "app.example.com", "custom_domain": true }],
+  "assets": { "directory": "./public", "binding": "ASSETS" }
 }
 ```
 
-## Third-Party Integration
+A [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) manages DNS and certificates. Resolve existing records before cutover. Use a [Route](https://developers.cloudflare.com/workers/configuration/routing/routes/) on an existing proxied origin instead when the Worker intercepts requests. See `multi-tenant-subdomain-provisioning.md` for customer domains.
 
-### Clerk (saas type only)
+## Limit browser uploads
 
-```bash
-# Via Clerk Dashboard API or CLI
-curl -X POST https://api.clerk.com/v1/applications \
-  -H "Authorization: Bearer $CLERK_SECRET_KEY" \
-  -d '{"name": "{project}", "allowed_origins": ["https://{domain}"]}'
-```
+Keep the bucket private. For a direct browser PUT, the [R2 dashboard CORS editor](https://developers.cloudflare.com/r2/buckets/cors/) accepts this policy array. Check the selected CLI or API format separately.
 
-Extract `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from response. Add to wrangler secrets:
-
-```bash
-echo "$CLERK_SECRET_KEY" | wrangler secret put CLERK_SECRET_KEY
-echo "$CLERK_PUBLISHABLE_KEY" | wrangler secret put CLERK_PUBLISHABLE_KEY
-```
-
-### Stripe
-
-```bash
-# Via Stripe MCP: create_product
-# Product name: {project title}
-# Then create_price for each tier
-
-# Free tier: $0 (metadata only, no Stripe price)
-# Pro tier: $50/month
-# Enterprise: custom
-```
-
-Store `STRIPE_API_KEY` and `STRIPE_WEBHOOK_SECRET` as wrangler secrets.
-
-### PostHog
-
-```bash
-# Via PostHog API
-curl -X POST https://us.posthog.com/api/projects/ \
-  -H "Authorization: Bearer $POSTHOG_PERSONAL_API_KEY" \
-  -d '{"name": "{project}", "timezone": "America/New_York"}'
-```
-
-Extract project API key. Add to wrangler vars (not secret — it's public):
-
-```toml
-[vars]
-POSTHOG_API_KEY = "{key}"
-POSTHOG_HOST = "https://us.i.posthog.com"
-```
-
-### Sentry
-
-```bash
-# Via Sentry API
-curl -X POST https://sentry.megabyte.space/api/0/teams/{org}/{team}/projects/ \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-  -d '{"name": "{project}", "platform": "javascript"}'
-```
-
-Extract DSN. Add to wrangler vars:
-
-```toml
-[vars]
-SENTRY_DSN = "{dsn}"
-```
-
-## Orchestration
-
-```typescript
-async function bootstrapProject(
-  domain: string,
-  type: 'marketing' | 'saas' | 'api'
-): Promise<ProvisionResult> {
-  const project = domain.replace(/\./g, '-');
-
-  // Phase 1: Parallel CF provisioning (all independent)
-  const [d1, kvCache, kvRate, r2] = await Promise.all([
-    cfMcp.d1_database_create({ name: `${project}-db` }),
-    cfMcp.kv_namespace_create({ name: `${project}-cache` }),
-    cfMcp.kv_namespace_create({ name: `${project}-ratelimit` }),
-    cfMcp.r2_bucket_create({ name: `${project}-storage` }),
-  ]);
-
-  // Phase 2: DNS + routes (depend on zone lookup)
-  const zone = await cfApi.getZone(extractBaseDomain(domain));
-  await Promise.all([
-    cfApi.createDnsRecord(zone.id, { type: 'CNAME', name: domain, content: `${project}-worker.workers.dev`, proxied: true }),
-    cfApi.createWorkerRoute(zone.id, { pattern: `${domain}/*`, script: `${project}-worker` }),
-  ]);
-
-  // Phase 3: Third-party integrations (parallel, type-dependent)
-  const integrations: ProvisionResult['integrations'] = {};
-  const tasks: Promise<void>[] = [
-    createPosthogProject(project).then((id) => { integrations.posthogProjectId = id; }),
-    createSentryProject(project).then((slug) => { integrations.sentryProjectSlug = slug; }),
-  ];
-  if (type === 'saas') {
-    tasks.push(
-      createClerkApp(project, domain).then((id) => { integrations.clerkAppId = id; }),
-      createStripeProduct(project).then((id) => { integrations.stripeProductId = id; }),
-    );
+```json
+[
+  {
+    "AllowedOrigins": ["https://app.example.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "MaxAgeSeconds": 600
   }
-  await Promise.all(tasks);
-
-  // Phase 4: Generate wrangler.toml
-  const wranglerToml = generateWranglerToml({ project, type, d1, kvCache, kvRate, r2, domain });
-
-  // Phase 5: Initial Drizzle migration
-  await runInitialMigration(type, d1.database_id);
-
-  return { d1DatabaseId: d1.database_id, kvCacheId: kvCache.id, kvRateLimitId: kvRate.id, r2BucketName: r2.name, workerName: `${project}-worker`, domain, wranglerToml, integrations };
-}
+]
 ```
 
-## Type-Specific Defaults
+Authorize the uploader and derive a unique tenant-scoped object key server-side. Issue a short-lived [presigned URL](https://developers.cloudflare.com/r2/api/s3/presigned-urls/) for the exact method, key and signed content type. Treat the URL as a bearer credential. Check size and contents before publication. Test denied origins and expired signatures independently.
 
-| Resource | marketing | saas | api |
-|----------|-----------|------|-----|
-| D1 tables | contacts, forms, pages | users, subs, teams, audit | api_keys, requests, limits |
-| KV cache | Page HTML, meta | Sessions, feature flags | Response cache |
-| R2 | Images, PDFs | User uploads, exports | Generated files |
-| Durable Objects | No | Realtime rooms | No |
-| Queues | No | Email, webhooks | Webhook processing |
-| Clerk | No | Yes | No |
-| Stripe | No | Yes (3 tiers) | Optional (usage-based) |
-| Cron | Sitemap regen | Usage alerts, cleanup | Key rotation |
+## Reconcile integrations
+
+- Use Better Auth by default. For existing Clerk deployments, bind environment-specific keys and verify allowed redirect origins. Keep private keys server-side.
+- Reuse approved Stripe products and prices by stable IDs. Scope idempotency keys to a single operation and payload. Verify webhook signatures on raw bytes and deduplicate event processing.
+- Reuse the authorized PostHog Cloud project and region. Separate ingestion configuration from management credentials. Verify consent and one synthetic event.
+- Look up the Sentry project and its client keys separately. Verify a synthetic Worker event in the intended environment. Keep management credentials out of client builds.
+- Store secrets via the approved secret manager or Wrangler secret input. Check the deployment effects of changes before publishing. Never print secret values or commit local credential files.
+
+## Verify and recover
+
+Run `pnpm exec wrangler deploy --dry-run` and inspect the entry point, assets and binding names. Follow `06-build-and-slice-loop/domain-provisioning.md` for release verification. Record the version, resource IDs and outcomes without credentials.
+
+If verification fails, stop dependent writes. Restore compatible code and routing first. Reconcile migrations separately. Retain data and pre-existing resources. Remove only confirmed unused resources created by this run with deletion authority.

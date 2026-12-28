@@ -1,289 +1,183 @@
 ---
 skill: cf-websocket-do-pattern
-version: 1.0.0
+version: 2.0.0
 tags: [cloudflare, durable-objects, websocket, realtime, hibernation]
 cross-links: [cf-agents-do-pattern, hono-api]
 ---
 
-# CF WebSocket + Durable Objects Pattern
+# WebSocket rooms with Durable Objects
 
-## Hibernation API
+## Route one room per object
 
-- `acceptWebSocket(server)` inside `fetch()` — NOT `ws.accept()` (legacy keeps DO awake $)
-- DO handlers on the class: `webSocketMessage(ws, msg)`, `webSocketClose(ws, code, reason, wasClean)`, `webSocketError(ws, error)`
-- DO sleeps between messages, wakes on next — zero idle billing
-- `ctx.getWebSockets()` to enumerate all active sockets after cold wake
-- Tag sockets: `acceptWebSocket(server, ['room:xyz', 'user:abc'])` — query with `ctx.getWebSockets('room:xyz')`
-- Tags are durable across hibernation — stored by the runtime, not your code
+- Use a stable, globally scoped room identifier. Resolve membership and permission for the requested room in the application before calling `connectRoom`. The membership record supplies both IDs. Use short, opaque ASCII identifiers.
+- In a Hono handler pass `c.req.raw`, `c.env` and the approved membership record. Return the upgrade response unchanged. Keep the object endpoint internal to the binding.
+- The JavaScript example uses a single class with one handler per event. For a TypeScript project generate binding types with Wrangler and validate the membership and message schemas at the boundaries.
 
-```ts
+```js
 import { DurableObject } from 'cloudflare:workers';
 
-interface ConnMeta {
-  userId: string;
-  roomId: string;
-  joinedAt: number;
-  lastSeen: number;
-  windowStart: number;
-  msgCount: number;
+const identifier = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value);
+const upgrade = request => request.method === 'GET' &&
+  request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+
+export function connectRoom(request, env, approved) {
+  if (!upgrade(request)) return new Response('WebSocket required', { status: 426 });
+  if (!identifier(approved?.room) || !identifier(approved?.member))
+    return new Response('Membership required', { status: 403 });
+  const room = env.ROOM.getByName(approved.room);
+  return room.fetch(new Request('https://room.internal/connect', {
+    headers: { Upgrade: 'websocket', 'x-member': approved.member }
+  }));
 }
 
 export class RoomDO extends DurableObject {
-  async fetch(request: Request): Promise<Response> {
-    if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('Expected WebSocket', { status: 426 });
-    }
-    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
-    const userId = new URL(request.url).searchParams.get('userId') ?? 'anon';
-    const roomId = new URL(request.url).searchParams.get('roomId') ?? 'default';
-    this.ctx.acceptWebSocket(server, [`room:${roomId}`, `user:${userId}`]);
-    server.serializeAttachment({ userId, roomId, joinedAt: Date.now(), lastSeen: Date.now(), windowStart: Date.now(), msgCount: 0 });
-    this.broadcast({ type: 'presence:join', userId, ts: Date.now() }, server);
+  fetch(request) {
+    if (new URL(request.url).pathname !== '/connect') return new Response(null, { status: 404 });
+    if (!upgrade(request)) return new Response(null, { status: 426 });
+    const member = request.headers.get('x-member');
+    if (!identifier(member)) return new Response(null, { status: 403 });
+    if (this.ctx.getWebSockets().length >= 100) return new Response('Full', { status: 503 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ member, count: 0, since: Date.now() });
+    this.presence();
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
-    const meta = ws.deserializeAttachment() as ConnMeta;
+  members(exclude) {
+    const members = new Set();
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer === exclude || peer.readyState !== 1) continue;
+      const id = peer.deserializeAttachment()?.member;
+      if (identifier(id)) members.add(id);
+    }
+    return [...members].sort();
+  }
+
+  broadcast(event, exclude) {
+    const text = JSON.stringify(event);
+    let failed = 0;
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer === exclude || peer.readyState !== 1) continue;
+      try { peer.send(text); } catch { failed++; }
+    }
+    if (failed) console.warn('Room send failures', failed);
+  }
+
+  presence(exclude) {
+    this.broadcast({ type: 'presence', members: this.members(exclude) }, exclude);
+  }
+
+  webSocketMessage(socket, raw) {
+    const meta = socket.deserializeAttachment();
+    if (!identifier(meta?.member) || !Number.isSafeInteger(meta.count) || !Number.isFinite(meta.since))
+      return socket.close(1008, 'invalid membership');
     const now = Date.now();
-    if (now - meta.windowStart > 10_000) { meta.windowStart = now; meta.msgCount = 0; }
-    meta.lastSeen = now;
-    if (++meta.msgCount > 50) {
-      ws.send(JSON.stringify({ type: 'error', code: 'RATE_LIMITED' }));
-      ws.close(1008, 'rate limited');
-      return;
+    if (now - meta.since >= 10000) {
+      meta.count = 0;
+      meta.since = now;
     }
-    if (meta.msgCount > 40) ws.send(JSON.stringify({ type: 'warn', msg: 'approaching rate limit' }));
-    ws.serializeAttachment(meta);
-    let data: Record<string, unknown>;
-    try { data = JSON.parse(typeof message === 'string' ? message : new TextDecoder().decode(message)); }
-    catch { ws.send(JSON.stringify({ type: 'error', code: 'bad_json' })); return; }
-    if (data.type === 'ping') { ws.send(JSON.stringify({ type: 'pong', ts: Date.now() })); return; }
-    this.broadcast({ type: 'message', from: meta.userId, payload: data }, ws);
+    if (++meta.count > 50) return socket.close(1008, 'rate limit');
+    socket.serializeAttachment(meta);
+    if (meta.count === 40) socket.send(JSON.stringify({ type: 'warn', code: 'rate' }));
+    if (typeof raw !== 'string' || raw.length > 4096 || new TextEncoder().encode(raw).length > 4096) return;
+    let data;
+    try { data = JSON.parse(raw); } catch { return; }
+    if (data?.type !== 'chat' || typeof data.text !== 'string' || !data.text.trim()) return;
+    this.broadcast({ type: 'chat', from: meta.member, text: data.text }, socket);
   }
 
-  webSocketClose(ws: WebSocket, code: number, reason: string, wasClean: boolean): void {
-    const meta = ws.deserializeAttachment() as ConnMeta;
-    this.broadcast({ type: 'presence:leave', userId: meta.userId, ts: Date.now() });
+  webSocketClose(socket) {
+    if (socket.readyState !== 3) socket.close();
+    this.presence(socket);
   }
 
-  webSocketError(ws: WebSocket, error: unknown): void {
-    console.error('ws error', error); // webSocketClose fires after this
-  }
-
-  broadcast(message: unknown, exclude?: WebSocket): void {
-    const payload = JSON.stringify(message);
-    for (const ws of this.ctx.getWebSockets()) {
-      if (ws !== exclude) { try { ws.send(payload); } catch { /* already closed */ } }
-    }
+  webSocketError(socket) {
+    console.warn('Room connection error');
+    if (socket.readyState === 1) socket.close(1011, 'connection error');
+    this.presence(socket);
   }
 }
 ```
 
-## Connection Metadata (Attachment API)
+## Hibernation and presence
 
-- Never trust in-memory Map across hibernation — use `ws.serializeAttachment(meta)` / `ws.deserializeAttachment()`
-- Rebuild session info from attachment on each handler invocation
-- Attachment is JSON-serializable; store `{ userId, roomId, joinedAt, windowStart, msgCount }`
-- `ctx.getWebSockets()` returns live sockets even after DO hibernated and woke
-- Attachment size limit ~1 KB per socket — store IDs and timestamps, not payloads
-- For large per-user state: write to `this.ctx.storage` keyed by userId on each update
+- Use `acceptWebSocket` for an incoming hibernatable socket. Avoid ordinary `accept()` on that server endpoint. When eligible, the runtime can evict the object and keep its accepted connections. Duration billing pauses during hibernation. Requests and other charges can still apply.
+- Reconstruct presence from open sockets and validated attachments on each wake. A member with two devices appears once. A leave snapshot excludes the departing connection even if it still appears during the close callback.
+- Attach only compact connection state. Re-serialize mutations. Plan attachment compatibility across releases. Store durable messages, sequence numbers and recovery cursors in storage when delivery matters.
+- Respond to the close handshake on hibernatable sockets. Do not echo a reserved close code such as 1006. Treat close and error notifications as possibly overlapping. Repeated snapshots must be safe to apply.
+- Use a runtime auto-response for a fixed heartbeat if required. Avoid unnecessary polling timers. If presence expires by activity, use one object alarm, reconcile timestamps on wake and reschedule only while needed. Alarm delivery can repeat.
 
-```ts
-// Hydrate presence from all live sockets after cold wake
-async getPresence(): Promise<ConnMeta[]> {
-  return this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment() as ConnMeta);
-}
-```
+## Traffic and delivery
 
-## Broadcast Pattern
+- The example sets a local cap of 100 sockets and a 4,096-byte UTF-8 frame budget for text messages. Count invalid frames toward the same 50-message window. Warn at 40 and close at 51 within ten seconds. Measure actual application traffic before choosing thresholds.
+- This is a per-connection policy. Recheck membership changes, aggregate volume, queue depth and broadcast costs separately. Do not treat a successful send as delivery confirmation.
+- Chat goes to other open peers. Treat local echo as pending until acknowledged when confirmation matters. Use bounded queues and explicit recovery on gaps. Coalesce cursor updates and send a fresh snapshot after reconnecting. Collaborative editing needs its own merge semantics.
 
-Real TypeScript broadcast methods:
+## Browser reconnection
 
-```ts
-broadcast(message: unknown, exclude?: WebSocket) {
-  const payload = JSON.stringify(message);
-  for (const ws of this.ctx.getWebSockets()) {
-    if (ws !== exclude) {
-      try { ws.send(payload); } catch { /* already closed */ }
-    }
+The client owns exactly one connection at a time. Supply a factory that creates a browser WebSocket, an event consumer and optional timer dependencies. Dispose the watcher on navigation or room change.
+
+```js
+export function watchRoom(create, receive, {
+  later = setTimeout, clear = clearTimeout, random = Math.random
+} = {}) {
+  let stopped = false;
+  let socket;
+  let timer;
+  let attempts = 0;
+  function connect() {
+    if (stopped) return;
+    const current = create();
+    socket = current;
+    current.onmessage = event => {
+      if (stopped || current !== socket || typeof event.data !== 'string') return;
+      let value;
+      try { value = JSON.parse(event.data); } catch { return; }
+      if (!['presence','chat','warn'].includes(value?.type)) return;
+      if (value.type === 'presence') attempts = 0;
+      receive(value);
+    };
+    current.onclose = event => {
+      if (stopped || current !== socket) return;
+      socket = undefined;
+      if (![1001,1006,1011,1012,1013].includes(event.code) || attempts >= 8) {
+        receive({ type: 'stopped', code: event.code });
+        return;
+      }
+      const cap = Math.min(30000, 500 * 2 ** attempts++);
+      timer = later(connect, Math.floor(random() * cap));
+      receive({ type: 'retry', attempt: attempts });
+    };
   }
-}
-
-broadcastToRoom(roomId: string, message: unknown, exclude?: WebSocket) {
-  const payload = JSON.stringify(message);
-  for (const ws of this.ctx.getWebSockets(`room:${roomId}`)) {
-    if (ws !== exclude) {
-      try { ws.send(payload); } catch {}
-    }
-  }
-}
-```
-
-- Tag-scoped broadcast avoids iterating all sockets in multi-room DOs
-- Always wrap `ws.send()` in try/catch — sockets can close between `getWebSockets()` and send
-
-## Presence Tracking
-
-- JOIN: on `fetch()` → broadcast `{ type: 'presence:join', userId, ts }` to room tag after accepting
-- LEAVE: in `webSocketClose` → broadcast `{ type: 'presence:leave', userId, ts }`
-- Persist presence to DO Storage: `await this.ctx.storage.put('presence', serialized)`; restore on wake
-- Heartbeat: client sends `{ type: 'ping' }` every 30s; DO responds `{ type: 'pong', ts: Date.now() }`
-- Stale detection: Alarm every 60s, iterate `ctx.getWebSockets()`, check `deserializeAttachment().lastSeen`, force-close if > 90s
-- New joiners hydrate from storage snapshot, not by querying live sockets
-
-```ts
-async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
-  // ... after handling ping/pong, schedule stale sweep
-  if (!await this.ctx.storage.get('alarmSet')) {
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
-    await this.ctx.storage.put('alarmSet', true);
-  }
-}
-
-async alarm() {
-  const now = Date.now();
-  for (const ws of this.ctx.getWebSockets()) {
-    const meta = ws.deserializeAttachment() as ConnMeta;
-    if (now - meta.lastSeen > 90_000) ws.close(1001, 'idle timeout');
-  }
-  await this.ctx.storage.delete('alarmSet');
-  if (this.ctx.getWebSockets().length > 0) {
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
-    await this.ctx.storage.put('alarmSet', true);
-  }
-}
-```
-
-## Message Rate Limiting Per Connection
-
-Real TypeScript inside `webSocketMessage`:
-
-```ts
-webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
-  const meta = ws.deserializeAttachment() as ConnMeta;
-  const now = Date.now();
-  if (now - meta.windowStart > 10_000) {
-    meta.windowStart = now;
-    meta.msgCount = 0;
-  }
-  meta.lastSeen = now;
-  if (++meta.msgCount > 50) {
-    ws.send(JSON.stringify({ type: 'error', code: 'RATE_LIMITED' }));
-    ws.close(1008, 'rate limited');
-    return;
-  }
-  if (meta.msgCount > 40) {
-    ws.send(JSON.stringify({ type: 'warn', msg: 'approaching rate limit' }));
-  }
-  ws.serializeAttachment(meta);
-  // handle message...
-}
-```
-
-- 50 msgs / 10s window per connection; soft warn at 40; hard close + 1008 at 51
-- Per-connection window, not global DO-level
-- Tune per use-case: cursor sync 120/s, chat 10/s, commands 5/s
-
-## Client-Side Reconnection Backoff
-
-Real TypeScript:
-
-```ts
-let attempt = 0;
-function connect(url: string) {
-  const ws = new WebSocket(url);
-  ws.onopen = () => { attempt = 0; };
-  ws.onclose = (e) => {
-    if (e.code === 1008 || e.code === 4001) return; // no retry
-    const delay = Math.min(30_000, 500 * 2 ** attempt + Math.random() * 500);
-    attempt++;
-    setTimeout(() => connect(url), delay);
+  connect();
+  return () => {
+    stopped = true;
+    if (timer !== undefined) clear(timer);
+    if (socket && socket.readyState < 2) socket.close(1000, 'leaving');
   };
-  ws.onmessage = (e) => {
-    const msg = JSON.parse(e.data);
-    if (msg.type === 'pong') return;
-    handleMessage(msg);
-  };
-  return ws;
 }
 ```
 
-- Jittered exponential: 500ms → 1s → 2s → ... → 30s cap
-- Hard stop on 1008 (rate limited), 4001 (auth failed), 4003 (banned)
-- Client sends ping every 30s to keep connection alive through proxies
-- Show "Reconnecting…" in UI after attempt 2, "Check connection" after attempt 5
+- Retry only the listed transient codes. Normal closure, policy errors and private application codes stop automatic attempts. Show progress and allow a deliberate retry after the underlying issue is resolved.
+- Validate incoming frame shapes before displaying them. Monitor client `bufferedAmount` before accepting further sends. A fresh presence snapshot resets the consecutive failure budget. Recover durable content independently.
 
-## Hono Entry Point Wiring
+## Configure and verify
 
-```ts
-// worker entry
-app.get('/ws/:roomId', async (c) => {
-  const upgrade = c.req.header('Upgrade');
-  if (upgrade !== 'websocket') return c.text('Expected websocket', 426);
-  const roomId = c.req.param('roomId');
-  const id = c.env.ROOM.idFromName(roomId);
-  const stub = c.env.ROOM.get(id);
-  return stub.fetch(c.req.raw);
-});
+For a new Worker using declarative [class exports](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/), export `RoomDO` from the entry module and merge these fields into its Wrangler configuration.
 
-// inside DO fetch()
-async fetch(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  if (url.pathname === '/connect') {
-    const pair = new WebSocketPair();
-    const [client, server] = Object.values(pair);
-    const userId = await this.authenticate(request);
-    if (!userId) return new Response('Unauthorized', { status: 401 });
-    this.ctx.acceptWebSocket(server, [`room:${this.roomId}`, `user:${userId}`]);
-    server.serializeAttachment({ userId, roomId: this.roomId, joinedAt: Date.now(), windowStart: Date.now(), msgCount: 0, lastSeen: Date.now() });
-    this.broadcast({ type: 'presence:join', userId }, server);
-    return new Response(null, { status: 101, webSocket: client });
+```json
+{
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "RoomDO" }]
+  },
+  "exports": {
+    "RoomDO": { "type": "durable-object", "storage": "sqlite" }
   }
-  return new Response('Not found', { status: 404 });
 }
 ```
 
-- `idFromName(roomId)` = deterministic DO per room — never `newUniqueId()` for shared resources
-- Auth in the Worker before forwarding — DO trusts the stub, not the raw client
-- Pass userId in URL params so DO can extract without re-parsing auth headers
-
-## wrangler.toml Config
-
-```toml
-[[durable_objects.bindings]]
-name = "ROOM"
-class_name = "RoomDO"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["RoomDO"]
-```
-
-- `new_sqlite_classes` required for hibernation + built-in SQLite storage
-- Set `max_hibernatable_event_time_ms = 10000` in DO options if heavy per-message compute
-- Export the DO class from the worker entry file: `export { RoomDO }`
-- `[[migrations]]` tag must be unique per entry — increment tag on schema changes
-
-## Use Cases
-
-- **Chat**: DO name = room ID; circular buffer last 100 msgs in Storage (`storage.put('msgs', ring)`)
-- **Live cursors**: client throttles to 30fps before sending; DO broadcasts position diffs (not absolute coords)
-- **Multiplayer state**: last-write-wins for simple state; for text use Yjs updates over WS, DO as relay only
-- **Real-time collab**: operational transforms in a separate Worker; DO handles transport only
-- **Live presence feeds**: `getWebSockets().map(ws => ws.deserializeAttachment())` → users online list
-
-## Production Checklist
-
-- Never store `WebSocket` refs in class properties — they don't survive hibernation
-- Always wrap `ws.send()` in try/catch — socket may close between `getWebSockets()` and send
-- Use `idFromName(roomId)` not `idFromString()` — deterministic, no storage overhead
-- Cap rooms: enforce max 1000 connections per DO (check `ctx.getWebSockets().length` on join)
-- Alarm for cleanup: purge stale presence + emit analytics event per room
-- Test hibernation locally: `wrangler dev` does NOT simulate hibernation — test on deployed preview
-- `webSocketError` must be implemented — missing it causes unhandled rejection
-- Auth validated in Worker BEFORE forwarding to DO — never in DO unless also in Worker
-- `[[migrations]]` entry present — omitting silently skips storage provisioning on deploy
-
----
-
-See `[[cf-agents-do-pattern]]` for AI agent + DO integration. See `[[hono-api]]` for Hono routing patterns.
+- Existing Workers using the legacy `migrations` array must retain that history until an intentional migration. Choose one provisioning flow per Worker. Keep table changes separate from class provisioning.
+- Confirm the deployed compatibility date and [WebSocket behavior](https://developers.cloudflare.com/workers/runtime-apis/websockets/). Test a two-client exchange, simultaneous rooms, second devices, malformed messages, slow clients, disposal and the final close.
+- Run a local Worker fixture and confirm class exports and upgrade handling. A reconstruction test only exercises the application logic. Verify actual hibernation, wake behavior and billing on an authorized running deployment before making operational claims.
+- For agent-backed workflows see [the Agents guide](cf-agents-do-pattern.md). Keep transport separate from durable domain state.

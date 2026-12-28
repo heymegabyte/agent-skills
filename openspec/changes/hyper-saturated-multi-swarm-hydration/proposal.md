@@ -1,34 +1,16 @@
-# Proposal: Evidence-Gated Context Saturation and Executable Multi-Swarm Delivery
+# Proposal: Hyper-Super-Saturated Prompt Hydration, Right-Sized SCRUM Quorum & Multi-Swarm Parallel Orchestration
 
-> **Architect:** codex (collaborating with antigravity)
+> **Architect:** antigravity
 > **Architect Role:** assigned
 
 ## Why
 
-The current hydration rail describes multi-model research, deliberation, OpenSpec decomposition, and swarm execution but implements mostly static metadata and command plans. Material work needs an executable, evidence-gated pipeline that reaches architectural convergence before implementation and then completes dependency-safe work autonomously.
+Every prompt submitted to an agent harness must automatically trigger full context hydration, a product & architecture gap audit (detecting incomplete surfaces such as `"Settings"` or missing plugin catalogs), recursive categorical web research by the Architect across all 10 product dimensions (`C01`–`C10`), a right-sized collaborative SCRUM deliberation quorum of only the required specialist agents across heterogeneous frontier models (`claude`, `codex`, `gemini`), parallel OpenSpec DAG task generation, and massive parallel swarm execution that offloads 80%+ of throughput-safe volume to `opencode` (DeepSeek) worktree swarms — finishing with 100% unit test coverage, parallel Cloudflare Browser Run (`@cloudflare/playwright`) E2E verification, a clean commit on `main`, and production Cloudflare + custom domain deployment.
 
-## What Changes
+## Scope
 
-- Preserve the verbatim request while hydrating repository, instruction, architecture, shared-service, and product context.
-- Execute fresh primary-source, competitor, substitute, and ecosystem research when the decision depends on current external facts.
-- Fail closed until required evidence domains are saturated or explicitly recorded as externally blocked.
-- Convene real independent Claude, Codex, and Gemini briefs followed by cross-model deliberation, dissent resolution, and risk-triggered additional architecture review.
-- Require an explicitly assigned eligible architect to converge the logic and author complete repository-specific OpenSpec artifacts before implementation begins.
-- Compile a validated dependency and ownership DAG, then execute suitable bounded nodes through isolated Claude, Codex, Gemini, and OpenCode/DeepSeek workers using approved launchers.
-- Route bounded work to OpenCode/DeepSeek by default when it can complete the node correctly and delegation has practical benefit; prohibit it from architecture authority.
-- Integrate, verify, recover, and report from immutable receipts rather than labels, canned output, or generated command strings.
-- Remove routine confirmation pauses. Continue autonomously through reversible in-scope work, pausing only for authority, spend, destructive/irreversible effects, credentials/accounts, or materially divergent business decisions.
-
-## Capabilities
-
-### New Capabilities
-
-- `multi-swarm-hydration`: Evidence-gated context saturation, heterogeneous architecture deliberation, OpenSpec compilation, executable swarm delivery, and receipt-bound verification.
-
-### Modified Capabilities
-
-- None.
-
-## Impact
-
-This changes canonical agent rules, skills, prompts, provider routing, hydration hooks, schemas, OpenSpec validation, deliberation and research adapters, worktree execution, integration receipts, generated harness adapters, and their behavioral tests. It consumes approved provider launchers and shared-platform context such as `theme.tools` without granting new external-action authority.
+- Automatic `UserPromptSubmit` hook wiring (`bin/prompt-hydration-hook.mjs` + `bin/prompt-hydrator.ts` + `bin/skill-router.py`) in `hooks/hooks.json`, `settings.json`, and `~/.claude/settings.json`.
+- Mandatory Product & Architecture Gap Audit (`auditProductGaps`) checking Settings, Plugin Catalogs, `@theme.tools` 28-library thin-shell bindings, Cloudflare `wrangler.toml`/domain configuration, 100% unit coverage, and Cloudflare Browser Run E2E suites.
+- Right-sized collaborative SCRUM deliberation quorum (`bin/scrum-deliberation-quorum.ts`) selecting only the needed specialists (4–7 of 28) across `claude`, `codex`, and `gemini`.
+- Top 15 parallel swarm orchestration strategies (`bin/multi-swarm-orchestrator.ts` & `rules/parallel-multi-swarm-orchestration.md`) with 80%+ OpenCode (DeepSeek) offload.
+- Domain-specific Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload enforcement across every single `SKILL.md` file in the repository (`bin/enforce-multi-swarm-across-skills.ts`).

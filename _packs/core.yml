@@ -1,5 +1,6 @@
 name: core
-description: Always-loaded essentials. Tier-1 priority. ~12k tokens.
+description: Common policies, foundational skills and release checks
+# Naming core expands guidance candidates. Run the bin/ checks separately during validation.
 members:
   - 01-operating-system
   - 04-preference-and-memory
@@ -8,26 +9,48 @@ members:
   - 24-functional
   - rules/brian-preferences
   - rules/always
+  - rules/repo-freshness-before-work
   - rules/full-autonomy
   - rules/autonomous-engineering
   - rules/autonomous-mission-policy
+  - rules/effort-budget-not-a-stop-condition
+  - rules/pivot-not-idle-hold-when-gated
+  - rules/autonomous-ceo-fleet-operations
+  - rules/autonomous-ceo-always-on-project-progression
+  - rules/agent-durable-memory-mem0
+  - rules/agent-task-cost-governance
+  - rules/approval-gate-routing-matrix
+  - rules/fleet-kill-switch
+  - rules/agent-org-chart-registry
+  - rules/ceo-roi-portfolio-loop
+  - rules/agent-context-budget
+  - rules/paperclip-config-completeness
+  - rules/evidence-gated-autonomous-orchestration
   - rules/verification-loop
-  - rules/evidence-based-visual-inspection
+  - rules/promptfoo-eval-harness
   - rules/monitor-orchestration
   - rules/split-work-into-ledger
+  - rules/goal-hook-unsatisfiable-terminus
+  - rules/credential-automation
   - rules/prompt-as-training-signal
   - rules/openspec-operating-contract
+  - rules/openspec-change-ownership
   - rules/total-convergence-and-openspec-handoff
+  - rules/production-delivery-closure
+  - rules/universal-competitor-api-backwards-compatibility
   - rules/solo-builder-doctrine
   - rules/main-only-branch
+  - rules/github-actions-manual-only
   - rules/no-staging-doctrine
   - rules/code-style
+  - rules/iac-pulumi-typescript
   - rules/instruction-compression-playbook
   - rules/error-recovery
   - rules/background-process-watchdog
   - rules/parallel-subagent-economy
   - rules/feature-flags
   - rules/drift-detection
+  - rules/structural-code-tools-mastery
   - rules/domain-named-project-dns
   - rules/repo-folder-hygiene
   - rules/extra-mile
@@ -41,6 +64,7 @@ members:
   - rules/solo-rituals-eliminated
   - rules/todos-are-roadmap
   - rules/lint-doctrine
+  - rules/semgrep-continuous-custom-rules
   - rules/uniform-json-output
   - rules/audit-arc-maturity-ladder
   - rules/agent-resilience-discipline
@@ -93,9 +117,13 @@ members:
   - rules/feature-expansion-mandate
   - rules/ideal-architecture-loop
   - rules/intent-complete-delivery
+  - rules/complete-saas-before-first-review
   - rules/context-hydration
-  - rules/production-delivery-closure
-  - rules/evidence-gated-autonomous-orchestration
   - rules/greenfield-saas-prompt-hydration
-  - rules/parallel-multi-swarm-orchestration
   - rules/theme-tools-skill-integration
+  - rules/theme-tools-first-storage
+  - rules/theme-tools-consumer-shell-and-json-render
+  - rules/theme-tools-json-render-site-flow
+  - rules/theme-tools-compact-json
+  - rules/portfolio-controller-default
+  - rules/album-release-press-and-promo

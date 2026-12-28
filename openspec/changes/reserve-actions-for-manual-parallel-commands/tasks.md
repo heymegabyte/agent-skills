@@ -1,0 +1,3 @@
+- [x] Register the manual-only exception in the core rules and main branch guidance.
+- [x] Replace standing Actions dependencies in delivery, test and monitoring examples while retaining checks.
+- [x] Verify the portable guidance, package wiring, OpenSpec and patch replay.

@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "email-deliverability"
 priority: 3
@@ -18,53 +18,38 @@ paths:
 
 # Email Deliverability
 
-Email that bounces is a feature that silently doesn't work. Since Feb 2024 (Google + Yahoo) and May 2025 (Microsoft), any domain sending bulk mail to Gmail/Yahoo/Outlook MUST authenticate and offer one-click unsubscribe or messages get **rejected at SMTP** — not spam-foldered, bounced. Gmail's permanent 550 rejections fully enforced since Nov 2025; Microsoft hard-rejects since Apr 2026, fully active May 2026. A broken signup confirmation, receipt, or digest is invisible until a user reports it. This gate is non-negotiable on every project that sends mail (Resend / Listmonk / SendGrid).
+Apply these checks before enabling a sender or changing its domain, templates or transport. Use Amazon SES for transactional mail and Listmonk through SES for bulk campaigns.
 
-## When this fires
+## Identify the recipient network
 
-- Any project that sends transactional OR marketing email
-- Before first deploy of any send path (signup, receipt, reset, digest, newsletter)
+- Personal Gmail counts roughly 5,000 messages within 24 hours across the same primary domain. Once classified as bulk, the sender retains that status.
+- Yahoo sets no public numeric bulk threshold. Treat its bulk requirements as the baseline for subscribed mail.
+- Microsoft’s high-volume requirements apply above 5,000 messages a day to consumer Outlook addresses including Hotmail and Live.
+- Delivery failures can include temporary deferrals, spam placement and permanent rejection. Inspect the actual SMTP response and message authentication results.
 
-## The bulk-sender bar (≥5,000 msgs/day to a provider)
+## Authenticate every sending path
 
-- Gmail classifies a domain a **bulk sender permanently at ≥5,000/day** — it never un-classifies even if volume drops. Build to the bar from day one.
-- The 5,000/day threshold counts **per provider family** — 5K to Outlook alone triggers it; 3K + 3K split across providers does not.
-- Microsoft enforces the same three pillars since May 2025; Google + Yahoo since Feb 2024.
+- Apply the bulk baseline from launch. Require passing SPF and DKIM, a DMARC policy and alignment of at least one passing identifier with the visible From domain.
+- Prefer SES Easy DKIM. Use identity-specific records for each region. Verify custom MAIL FROM when used.
+- Begin with DMARC monitoring and progress to enforcement after verifying legitimate senders. See `[[email-deliverability-implementation]]`.
 
-## Pillar 1 — Authentication (SPF + DKIM + DMARC)
+## Separate subscribed mail from transactional mail
 
-- **All three required.** DMARC minimum policy `p=none` is accepted; `p=quarantine`/`p=reject` is stronger. Microsoft now penalizes domains that linger at `p=none` (inbox placement) — plan the move to `p=quarantine` → `p=reject`; stricter PTR checks in 2026.
-- **Alignment** — the `From:` domain must align with SPF OR DKIM. Set up both; align at least one. Google has signaled full SPF+DKIM alignment will become required — align both now.
-- **Yahoo** additionally requires **DKIM key ≥1024 bits**.
-- Auto-provision sending-domain DNS via the provider API → push records to CF zone API per `secret-provisioning` (Resend `POST /domains` returns the records).
+- Classify every template. Keep receipts and password resets transactional. Treat promotional content as marketing even when mixed into an operational message.
+- For every marketing or subscription send include a visible unsubscribe link and exactly one each of `List-Unsubscribe` and `List-Unsubscribe-Post`.
+- Verify that one passing DKIM signature covers both headers. Honor opt-outs immediately, within 48 hours at the latest under this policy.
+- For US commercial mail keep the mechanism available for at least 30 days after sending. Preserve opt-outs across imports and retries.
+- Monitor complaints by provider. Aim below 0.1% in Google Postmaster Tools and avoid 0.3% or more. Yahoo requires below 0.3% and uses inbox deliveries.
 
-## Pillar 2 — One-click unsubscribe (RFC 8058) — marketing only
+## Release evidence
 
-- Marketing/subscription mail MUST send **`List-Unsubscribe` AND `List-Unsubscribe-Post`** headers (RFC 8058). A link to a landing page does NOT comply.
-- **Honor within 2 days.**
-- **Transactional mail is exempt** — password reset, receipts, reservation/form confirmations don't need it. Tag every send `transactional | marketing` so the header logic is correct.
-
-## Pillar 3 — Spam rate < 0.3%
-
-- **0.3% is the enforcement line, not a target.** Keep Postmaster-reported spam rate **< 0.1%**.
-- Yahoo's denominator is inbox-delivered only (stricter) — the same complaints read higher on Yahoo.
-- Monitor via Google Postmaster Tools; alert before 0.1%.
-
-## Failure mode (why this is a build gate, not a nicety)
-
-- Non-compliant mail is **rejected at SMTP**: Google `550 5.7.26`, Yahoo `550 5.7.9`, Microsoft `550 5.7.515`. It never reaches inbox or spam.
-- Once spam rate >0.3% or auth/unsubscribe is missing, provider remediation is unavailable — you're stuck until fixed.
-- Enforcement is tightening, not relaxing — "good enough" partial setups that worked in 2024 bounce in 2026.
-
-## Build gate
-
-- `validate-email-auth.mjs` — pre-deploy: query DNS for SPF + DKIM selector + DMARC on the sending domain; fail if any missing or DMARC `p=` absent.
-- Every marketing template asserts `List-Unsubscribe` + `List-Unsubscribe-Post` headers in test; every transactional send is tagged and exempt.
-- iOS Safari push: pair with **Declarative Web Push** where in-app notification is the better channel per `notifications-email-webhooks-supervisor`.
+- Run the scoped DNS check and verify provider identity status. Test each send path with an authorized seed inbox.
+- Record redacted authentication results, header coverage, opt-out persistence and proof that the next campaign skips the suppressed address.
+- Fail the release on missing evidence. Check bounces and complaints after rollout and pause affected sends on anomalies.
 
 ## See
 
-- `notifications-email-webhooks-supervisor` — psnotify backbone; Amazon SES as the sole email rail behind it
-- `secret-provisioning` — sending-domain DNS auto-provision (provider API → CF zone)
-- `website-page-and-site-gates` § Every form — Turnstile + Zod + Amazon SES; this rule gates the send path those forms trigger
-- `13-observability-and-growth` — Listmonk-on-Coolify newsletters via SES SMTP relay
+- `[[notifications-email-webhooks-supervisor]]` for transactional delivery and provider events
+- `[[secret-provisioning]]` for scoped provisioning
+- `[[website-page-and-site-gates]]` for form delivery
+- `13-observability-and-growth` for Listmonk campaigns

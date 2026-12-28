@@ -1,25 +1,18 @@
 # SKILL.md Authoring Spec
 
-Pattern from anthropics/skills (`spec/agent-skills-spec.md`). Authoritative reference for contributors.
-
----
+Use the [Agent Skills specification](https://agentskills.io/specification) for portable skills. This repository adds catalog fields and client-specific projections.
 
 ## Frontmatter fields
 
+Start a portable `review-links/SKILL.md` with this example. Keep the opening delimiter on the first line.
+
 ```yaml
 ---
-name: my-skill                      # REQUIRED. Lowercase a-z, 0-9, hyphens. Max 64 chars.
-                                    # Must match parent directory name exactly.
-description: |                      # REQUIRED. Max 1024 chars.
-  What it does. When to invoke it.  # Lead with trigger condition for agent discovery.
-  Include specific keywords.
-license: MIT                        # OPTIONAL. License name or bundled file reference.
-compatibility: Requires Node 24+    # OPTIONAL. Max 500 chars. Env constraints (wrangler, CF, Python).
-metadata:                           # OPTIONAL. Arbitrary KV map.
-  internal: true                    # Hides from /menu picker + skills find. See rules/internal-skill-discovery.md.
+name: review-links
+description: "Use when checking relative Markdown links before publishing a guide. Report missing local files and the referring lines."
+compatibility: "Requires read access to the documentation checkout."
+metadata:
   version: "1.0"
-  author: example-org
-allowed-tools: Read Grep Bash(git:*) # OPTIONAL. Space-separated pre-approved tools. Experimental.
 ---
 ```
 
@@ -27,101 +20,79 @@ allowed-tools: Read Grep Bash(git:*) # OPTIONAL. Space-separated pre-approved to
 
 | Field | Required | Constraints |
 |---|---|---|
-| `name` | Yes | `^[a-z0-9][a-z0-9-]*[a-z0-9]$`, max 64, matches dir name |
-| `description` | Yes | max 1024, non-empty, trigger-first |
-| `license` | No | license name (MIT, Apache-2.0, Rutgers) |
-| `compatibility` | No | max 500, e.g. "Requires wrangler 3.90+" |
-| `metadata` | No | KV map; use `internal: true` for infra skills |
-| `allowed-tools` | No | space-separated; supports `Bash(cmd:*)` glob form |
+| `name` | Yes | 1–64 lowercase ASCII letters, digits or single separating hyphens. Match the portable parent directory. |
+| `description` | Yes | 1–1024 characters. State the trigger, task and expected result. |
+| `license` | No | State the applicable license or refer to a bundled license file. Verify redistribution rights. |
+| `compatibility` | No | Up to 500 characters. Include only relevant environment constraints. |
+| `metadata` | No | Map strings to strings. Quote values such as `"true"` and `"1.0"` to keep their YAML types. |
+| `allowed-tools` | No | Experimental space-separated list. Confirm client support before relying on it. |
 
----
+Use `^[a-z0-9]+(?:-[a-z0-9]+)*$` plus the length check for portable names. A single letter is valid. Consecutive hyphens are invalid.
 
-## `allowed-tools` glob format
+### Repository extensions
+
+- Numbered category sources use a local prefix, for example `01-operating-system/SKILL.md` declares `operating-system`. Retain the prefix in the checkout.
+- The numbered category checks require `priority` and `pack` alongside `name` and `description`. Match the relevant pack and list local Markdown submodules when applicable.
+- Review `bin/lib/skill-catalog.mjs` for included roots. Adding an arbitrary directory under `skills/` alone does not enroll it in every generated catalog.
+- Use `metadata.internal: "true"` as a nested metadata entry where appropriate. Verify visibility using `rules/internal-skill-discovery.md`. A discovery filter grants no access control.
+
+## Tool scope
 
 ```yaml
-allowed-tools: Read Glob Grep Bash(git:*) Bash(npm:audit) mcp__playwright__*
+allowed-tools: Read Glob Grep
 ```
 
-- Space-separated, no quotes
-- `Bash(cmd:*)` scopes to commands starting with `cmd`
-- `mcp__server__*` covers all tools from that MCP server
-- Experimental — support varies by agent and version
-
----
+- Omit unused tools. Follow the [Claude Code skill settings](https://code.claude.com/docs/en/skills) for that client.
+- Check the active [permission rules](https://code.claude.com/docs/en/permissions) before using shell patterns or MCP tools. Syntax and matching differ across clients.
+- Test an allowed operation and a denied operation with harmless fixtures. Never infer authorization from skill discovery.
 
 ## Body conventions
 
-- **≤500 lines** total. Move bulk reference material to `references/REFERENCE.md`.
-- **≤200 lines recommended** for skill body. Under 100 lines = zero cognitive overhead.
-- **Progressive disclosure** (3 tiers):
-  1. Metadata (~100 tokens) — `name` + `description` loaded at startup for all skills
-  2. Instructions (<5000 tokens) — full body loaded on invocation
-  3. Resources — `scripts/`, `references/`, `assets/` loaded on demand
+Keep the main file under 500 lines when practical. Aim for a short procedure that names the inputs, intended output, failure handling and verification.
 
-- **Trigger-first description** — first sentence must answer "when do I invoke this?" not "what does this do?"
-  - BAD: "This skill processes PDF documents using Python."
-  - GOOD: "Use when reading, extracting, or merging PDF files."
+1. Put discovery cues in the description. Use the body for operational steps.
+2. Link directly to each required reference from `SKILL.md` and say when to load it.
+3. Document script prerequisites, arguments, side effects and exit behavior. Resolve bundled resources relative to the skill directory.
+4. Reference shared policy once. Make essential instructions accessible even if the client cannot resolve wiki links.
 
-- **Cross-link siblings** with `[[rule-name]]` or `[[skill-name]]` backlinks, never copy-paste.
-
-- **No duplicated doctrine** — if CLAUDE.md already defines the behavior, reference it, don't repeat it.
-
----
+For the link review example, ask for a Markdown file and its checkout root. Resolve relative paths from the referring file. Report missing targets with file and line, and list unchecked external links separately.
 
 ## Naming conventions
 
 | Context | Convention |
 |---|---|
-| Skill directory | `kebab-case`, matches `name` frontmatter |
-| File inside skill | `kebab-case.md`, `kebab-case.py`, `kebab-case.sh` |
-| Sub-resource files | `references/REFERENCE.md`, `scripts/extract.py` |
-| Agent definition | `agents/kebab-case.md` |
-| Command definition | `commands/kebab-case.md` |
-
----
+| Portable skill | `review-links/SKILL.md` |
+| Helper | `scripts/check-links.py` |
+| Supporting guide | `references/link-rules.md` |
+| Agent definition in this checkout | `agents/kebab-case.md` |
+| Command definition in this checkout | `commands/kebab-case.md` |
 
 ## Optional directory structure
 
-```
-my-skill/
-├── SKILL.md              # Required — frontmatter + body
-├── scripts/              # Python/Bash/JS helpers invoked by the skill
-│   └── extract.py
-├── references/           # Long reference docs, domain tables, forms
-│   └── REFERENCE.md
-└── assets/               # Templates, images, static data
+```text
+review-links/
+├── SKILL.md
+├── scripts/check-links.py
+├── references/link-rules.md
+└── assets/report-template.md
 ```
 
-Keep references ONE level deep. Never chain: `references/sub/deep/file.md`.
+Only `SKILL.md` is required by the portable format. Include each referenced resource in the distributed artifact and test it from the installed location.
 
----
+## Subagent behavior
 
-## `<SUBAGENT-STOP>` guard
+For a coordination skill, state which role can launch workers and how a worker should return results. Treat `<SUBAGENT-STOP/>` as a local convention. A comment or marker alone cannot enforce a runtime restriction.
 
-Meta-skills (session-recap, self-improve, drift-check, dashboard-cockpit) MUST include at the very top of their body:
-
-```markdown
-<!-- <SUBAGENT-STOP>: skip this skill when running inside a subagent. -->
-<SUBAGENT-STOP/>
-```
-
-Source: obra/superpowers `using-superpowers` skill. Prevents meta-skill activation in spawned subagent contexts.
-
----
+Use supported [subagent controls](https://code.claude.com/docs/en/sub-agents) where available. Test direct and delegated invocation to verify that a worker cannot start an unintended recursive workflow.
 
 ## Quality bar
 
-- Description must be trigger-first and keyword-rich (agents discover by description, not name).
-- Body under 500 lines — if longer, extract to `references/`.
-- Every agent-facing skill must have at least one example invocation or output format.
-- No TODO/FIXME/placeholder in body (allowed in source code per `todos-allowed` rule, not skill docs).
-- Cite source repos for patterns borrowed (`Source: obra/superpowers`).
+- Try a realistic request, a similar request outside the skill's scope and a missing-input case. Check both selection and output against [evaluation guidance](https://agentskills.io/skill-creation/evaluating-skills).
+- Supply an example result. For link review, `guide.md:17 → missing ./install.md` identifies a file, line and failed target.
+- Remove unfinished instructions. Attribute borrowed procedures and verify license terms before bundling third-party material.
+- Run the [contributor checks](../CONTRIBUTING.md). Inspect generated metadata and check the target client's own discovery path.
 
----
+## See also
 
-## See
-
-- `template/SKILL.md.example` — starter scaffold for new skills
-- `rules/internal-skill-discovery.md` — `metadata.internal` pattern
-- `rules/repo-folder-hygiene.md` — ≤10 items per folder
-- anthropics/skills `spec/agent-skills-spec.md` — official upstream spec
+- `template/SKILL.md.example` provides a starting structure. Replace all sample values, review optional fields and follow the string metadata rules above.
+- [Authoring practices](https://agentskills.io/skill-creation/best-practices) and [script guidance](https://agentskills.io/skill-creation/using-scripts) cover examples and helper design.

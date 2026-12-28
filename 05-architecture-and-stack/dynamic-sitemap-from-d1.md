@@ -1,260 +1,112 @@
 ---
 skill: dynamic-sitemap-from-d1
-version: 1.0.0
+version: 2.0.0
 tags: [cloudflare, d1, seo, sitemap, workers, hono]
 cross-links: [pseo-templates, hono-api, cf-d1-patterns]
 ---
 
-# Dynamic Sitemap from D1
+# Build a sitemap from a D1 release
 
-## Why Split Sitemaps
+## Choose the public inventory
 
-- Google hard limit: 50k URLs / 50MB per sitemap file — split by content type, never alphabetically
-- Sitemap index (`sitemap.xml`) references child sitemaps; Googlebot fetches each independently
-- Split pattern: `sitemap-static.xml` (hand-authored routes), `sitemap-blog.xml`, `sitemap-products.xml`, `sitemap-pseo.xml`, `sitemap-locales.xml`
-- `<lastmod>` from D1 `updated_at` column — do NOT fake with today's date (misleads Googlebot crawl budget)
+- Include only published, indexable canonical pages on the selected origin. Verify routes and rendered content separately. Reconcile static pages, articles, products, [programmatic pages](../15-site-generation/pseo-templates.md) and locales.
+- Use a single URL set for a small release. For larger sites use a [sitemap index](https://developers.google.com/search/docs/crawling-indexing/sitemaps/large-sitemaps) pointing to child files. Keep each file at or below 50,000 entries and 52,428,800 uncompressed UTF-8 bytes.
+- Emit `lastmod` for significant content changes when the timestamp is known. A date or a full timestamp with zone works. Omit unknown values. Google ignores `priority` and `changefreq`.
 
-## D1 Schema Requirements
+## Freeze the release
+
+Create a new projection with a reviewed migration. On existing sites backfill a separate revision and verify counts before promotion. Adding unique columns or expression defaults to populated tables needs a migration plan.
 
 ```sql
--- every content table needs these columns for sitemap generation
-ALTER TABLE blog_posts ADD COLUMN slug TEXT UNIQUE NOT NULL;
-ALTER TABLE blog_posts ADD COLUMN updated_at INTEGER NOT NULL DEFAULT (unixepoch());
-ALTER TABLE blog_posts ADD COLUMN sitemap_priority REAL DEFAULT 0.7;
-ALTER TABLE blog_posts ADD COLUMN sitemap_changefreq TEXT DEFAULT 'weekly';
-ALTER TABLE blog_posts ADD COLUMN published INTEGER DEFAULT 0;
-
--- same pattern for products, pseo_pages, locales
+CREATE TABLE sitemap_entries (
+  revision TEXT NOT NULL CHECK (length(revision) BETWEEN 1 AND 64),
+  path TEXT NOT NULL CHECK (substr(path,1,1) = '/' AND substr(path,2,1) <> '/'),
+  content_modified INTEGER CHECK (content_modified IS NULL OR content_modified >= 0),
+  PRIMARY KEY (revision,path)
+) STRICT;
 ```
 
-- Index on `(published, updated_at DESC)` — every sitemap query filters + sorts on both
-- `updated_at` is Unix epoch integer, not ISO string — multiply by 1000 for JS `Date`
+- Materialize one reviewed set of paths under an immutable release ID. Include approved static pages and locale variants exactly once. Use Unix seconds for verified changes. Finalize all writes before reading.
+- Validate inputs with the shared schema. Store canonical URL pathnames, including required percent encoding. This example uses root-relative paths without fragments or query variants and stable lowercase release IDs.
+- Confirm the composite key supports the range query with `EXPLAIN QUERY PLAN`. A fresh D1 session starting at `first-primary` can see completed writes. Keep the revision immutable throughout generation.
 
-## Sitemap Index Route
+## Write children before the index
 
-```ts
-import { Hono } from 'hono';
+Run the following JavaScript in the authorized release process. Supply the D1 session, a canonical HTTPS origin without trailing slash, the completed revision and an awaited writer for a separate release directory or R2 prefix. Use a new prefix for each retry.
 
-type Env = { DB: D1Database; CACHE: Cache; SITE_URL: string };
+```js
+export async function publishSitemap(db, origin, revision, put, limit = 50000, budget = 52428800) {
+  if (new URL(origin).origin !== origin || !origin.startsWith('https://')) throw Error('Invalid origin');
+  if (!/^[a-z0-9-]{1,64}$/.test(revision)) throw Error('Invalid revision');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50000 ||
+      !Number.isInteger(budget) || budget < 1 || budget > 52428800) throw Error('Invalid limits');
+  const encoder = new TextEncoder();
+  const bytes = value => encoder.encode(value).byteLength;
+  const open = name => '<?xml version="1.0" encoding="UTF-8"?>\n<' + name +
+    ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+  const header = open('urlset');
+  const footer = '</urlset>\n';
+  const overhead = bytes(header + footer);
+  const children = [];
+  let cursor = '';
+  let entries = [];
+  let size = overhead;
 
-const app = new Hono<{ Bindings: Env }>();
+  async function flush() {
+    if (children.length === 50000) throw Error('Use multiple top-level indexes');
+    const name = 'sitemap-' + revision + '-' + (children.length + 1) + '.xml';
+    await put(name, header + entries.join('') + footer);
+    children.push('<sitemap><loc>' + origin + '/' + name + '</loc></sitemap>\n');
+    entries = [];
+    size = overhead;
+  }
 
-const SITEMAP_NAMES = ['static', 'blog', 'products', 'pseo', 'locales'] as const;
-
-app.get('/sitemap.xml', async (c) => {
-  const cacheKey = new Request(`${c.env.SITE_URL}/sitemap.xml`);
-  const cached = await caches.default.match(cacheKey);
-  if (cached) return cached;
-
-  const lastmods = await Promise.all(
-    SITEMAP_NAMES.map(async (name) => {
-      const row = await c.env.DB.prepare(
-        `SELECT MAX(updated_at) as lm FROM sitemap_meta WHERE name = ?`
-      ).bind(name).first<{ lm: number | null }>();
-      return {
-        name,
-        lastmod: row?.lm
-          ? new Date(row.lm * 1000).toISOString().split('T')[0]
-          : new Date().toISOString().split('T')[0],
-      };
-    })
+  const query = db.prepare(
+    'SELECT path, content_modified FROM sitemap_entries WHERE revision = ? AND path > ? ORDER BY path LIMIT 500'
   );
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${lastmods.map(({ name, lastmod }) => `  <sitemap>
-    <loc>${c.env.SITE_URL}/sitemap-${name}.xml</loc>
-    <lastmod>${lastmod}</lastmod>
-  </sitemap>`).join('\n')}
-</sitemapindex>`;
-
-  const response = new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600',
-      'Content-Encoding': 'identity',
-    },
-  });
-  c.executionCtx.waitUntil(caches.default.put(cacheKey, response.clone()));
-  return response;
-});
-```
-
-## Child Sitemap Route (Paginated from D1)
-
-```ts
-app.get('/sitemap-blog.xml', async (c) => {
-  const cacheKey = new Request(`${c.env.SITE_URL}/sitemap-blog.xml`);
-  const cached = await caches.default.match(cacheKey);
-  if (cached) return cached;
-
-  // D1 cursor-based pagination for >1000 rows
-  const rows: { slug: string; updated_at: number; priority: number; changefreq: string }[] = [];
-  let offset = 0;
-  const PAGE = 500;
   while (true) {
-    const page = await c.env.DB.prepare(
-      `SELECT slug, updated_at, sitemap_priority as priority, sitemap_changefreq as changefreq
-       FROM blog_posts WHERE published = 1
-       ORDER BY updated_at DESC LIMIT ? OFFSET ?`
-    ).bind(PAGE, offset).all<typeof rows[0]>();
-    rows.push(...page.results);
-    if (page.results.length < PAGE) break;
-    offset += PAGE;
+    const { results } = await query.bind(revision, cursor).all();
+    if (!results.length) break;
+    for (const { path, content_modified: stamp } of results) {
+      const url = new URL(path, origin);
+      if (url.origin !== origin || url.pathname !== path || url.href.length >= 2048 ||
+          /[\u0000-\u0020\\?#]|%(?![0-9a-fA-F]{2})/.test(path)) throw Error('Invalid pathname');
+      if (stamp !== null && (!Number.isSafeInteger(stamp) || stamp < 0 || stamp > 253402300799))
+        throw Error('Invalid lastmod');
+      const date = stamp === null ? '' : '<lastmod>' + new Date(stamp * 1000).toISOString() + '</lastmod>';
+      const entry = '<url><loc>' + url.href.replaceAll('&', '&amp;') + '</loc>' + date + '</url>\n';
+      const length = bytes(entry);
+      if (overhead + length > budget) throw Error('Entry exceeds file budget');
+      if (entries.length === limit || size + length > budget) await flush();
+      entries.push(entry);
+      size += length;
+      cursor = path;
+    }
   }
-
-  const urlTags = rows.map(({ slug, updated_at, priority, changefreq }) => `  <url>
-    <loc>${c.env.SITE_URL}/blog/${slug}</loc>
-    <lastmod>${new Date(updated_at * 1000).toISOString().split('T')[0]}</lastmod>
-    <changefreq>${changefreq}</changefreq>
-    <priority>${priority}</priority>
-  </url>`).join('\n');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urlTags}
-</urlset>`;
-
-  const response = new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600',
-    },
-  });
-  c.executionCtx.waitUntil(caches.default.put(cacheKey, response.clone()));
-  return response;
-});
+  if (!entries.length) throw Error('Empty release');
+  await flush();
+  const xml = open('sitemapindex') + children.join('') + '</sitemapindex>\n';
+  if (bytes(xml) > 52428800) throw Error('Index exceeds protocol limit');
+  await put('sitemap.xml', xml);
+}
 ```
 
-- Reuse this pattern for `sitemap-products.xml`, `sitemap-pseo.xml`, `sitemap-locales.xml` — change the table + slug path
-- PAGE=500 keeps each D1 round-trip under the 100ms time budget; loop adds round-trips only when needed
+- `limit` and `budget` can lower the child limits for tests or memory constraints. The index retains its protocol limits. Multiple indexes must be submitted separately. Avoid nesting indexes.
+- Keyset pagination advances by unique path within the fixed revision. Tune batch size to observed query limits. The writer must reject failed writes. Discard incomplete releases.
+- This buffered example belongs in a release job with adequate memory. For large catalogs use smaller children and checkpoint completed batches outside visitor requests. Measure peak memory, query count and execution time.
 
-## Cache Invalidation
+## Serve the release
 
-- On content publish: `await caches.default.delete(new Request(\`${SITE_URL}/sitemap-blog.xml\`))` — invalidate child only
-- Also delete the sitemap index so `<lastmod>` reflects the new publish timestamp
-- Pattern: fire invalidation in the same write handler via `ctx.waitUntil` — non-blocking, no extra latency
-- CF Cache API is per-datacenter, not global CDN purge — for zone-wide purge use `fetch('https://api.cloudflare.com/client/v4/zones/{ZONE_ID}/purge_cache', { method: 'POST', body: JSON.stringify({ files: [...] }) })`
+- Expose `GET` and `HEAD` at `/sitemap.xml` and each listed root-level child filename. Return `application/xml; charset=utf-8` with the exact bytes for GET. HEAD returns headers only. Missing files return 404 before SPA fallback.
+- Use the site's existing Worker route or custom domain. For example, a zone route such as `www.example.org/sitemap*` includes the hostname and ends in a wildcard. Register `/robots.txt` separately if outside that route. Check static asset precedence.
+- Use immutable child filenames only when retention permits. Verify children before switching the active index. Keep the prior release for rollback and expire obsolete files under the site's publication policy.
+- Set explicit cache behavior for the mutable index. Cache API deletion affects the local data center. Invalidate the actual index and affected keys through the authorized zone process and verify the served revision.
+- Let the delivery layer negotiate compression. Test identity and compressed responses and verify the decompressed XML and size. Do not attach an encoding header to plain bytes.
 
-## Static Sitemap Segment
+## Discovery and verification
 
-```ts
-const STATIC_URLS = [
-  { loc: '/', priority: '1.0', changefreq: 'daily' },
-  { loc: '/about', priority: '0.9', changefreq: 'monthly' },
-  { loc: '/pricing', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/blog', priority: '0.8', changefreq: 'daily' },
-  { loc: '/contact', priority: '0.7', changefreq: 'yearly' },
-];
-
-app.get('/sitemap-static.xml', (c) => {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${STATIC_URLS.map(({ loc, priority, changefreq }) => `  <url>
-    <loc>${c.env.SITE_URL}${loc}</loc>
-    <changefreq>${changefreq}</changefreq>
-    <priority>${priority}</priority>
-  </url>`).join('\n')}
-</urlset>`;
-  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
-});
-```
-
-- Priority scale: 1.0 homepage, 0.9 top-level marketing, 0.8 feature pages, 0.7 content, 0.5 utility
-- No D1 query, no cache API needed — inline constant, cached by CF edge automatically via `Cache-Control`
-
-## Gzip Encoding
-
-```ts
-// only apply when payload > 1MB; check Accept-Encoding first
-app.get('/sitemap-pseo.xml', async (c) => {
-  // ... build xml string ...
-  const acceptsGzip = c.req.header('Accept-Encoding')?.includes('gzip') ?? false;
-  if (acceptsGzip && xml.length > 1_000_000) {
-    const encoder = new TextEncoderStream();
-    const compressor = new CompressionStream('gzip');
-    const stream = encoder.readable.pipeThrough(compressor);
-    const writer = encoder.writable.getWriter();
-    writer.write(xml);
-    writer.close();
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'application/xml',
-        'Content-Encoding': 'gzip',
-        'Cache-Control': 'public, max-age=3600',
-      },
-    });
-  }
-  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
-});
-```
-
-- `CompressionStream('gzip')` is available in Workers runtime — no npm dep needed
-- Under 1MB: compression overhead isn't worth it; Googlebot handles plaintext fine
-
-## wrangler.toml Routes
-
-```toml
-[[routes]]
-pattern = "/sitemap*.xml"
-zone_name = "yourdomain.com"
-
-[[routes]]
-pattern = "/robots.txt"
-zone_name = "yourdomain.com"
-```
-
-- Single `sitemap*.xml` wildcard catches index + all children — no per-child route entry needed
-- No KV binding required — CF Cache API is available to all Workers by default
-
-## Robots.txt Integration
-
-```ts
-app.get('/robots.txt', (c) => {
-  return c.text(`User-agent: *\nAllow: /\nSitemap: ${c.env.SITE_URL}/sitemap.xml\n`);
-});
-```
-
-- Point `Sitemap:` at the index URL only — never individual children; GSC discovers children via the index
-- Submit only `sitemap.xml` in Google Search Console → Indexing → Sitemaps
-
-## Nightly Regeneration Cron
-
-```ts
-// wrangler.toml: [triggers] crons = ["0 2 * * *"]
-export default {
-  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    const SITEMAPS = ['static', 'blog', 'products', 'pseo', 'locales'];
-    await Promise.all(
-      SITEMAPS.map((name) =>
-        caches.default.delete(new Request(`${env.SITE_URL}/sitemap-${name}.xml`))
-      )
-    );
-    await caches.default.delete(new Request(`${env.SITE_URL}/sitemap.xml`));
-    // warm the cache immediately after purge
-    await Promise.all(
-      SITEMAPS.map((name) => fetch(`${env.SITE_URL}/sitemap-${name}.xml`))
-    );
-    await fetch(`${env.SITE_URL}/sitemap.xml`);
-    // ping Google
-    await fetch(`https://www.google.com/ping?sitemap=${encodeURIComponent(env.SITE_URL + '/sitemap.xml')}`);
-  },
-};
-```
-
-- Run at 2am UTC — low-traffic window, D1 queries won't contend with user requests
-- Warm cache immediately after purge so first Googlebot hit is already cached
-
-## Production Checklist
-
-- D1 query must filter `published = 1` — never leak draft URLs into sitemaps
-- `<lastmod>` must be ISO 8601 date only (`YYYY-MM-DD`), not datetime — Googlebot prefers date-only
-- Validate with `https://www.xml-sitemaps.com/validate-xml-sitemap.html` before going live
-- Confirm no duplicate `<loc>` values across child sitemaps — Googlebot deduplicates but it wastes crawl budget
-- Monitor errors in Google Search Console → Indexing → Sitemaps after first submission
-
-## See Also
-
-- `[[pseo-templates]]` — pSEO pages slot into `sitemap-pseo.xml` using the same paginated D1 pattern
-- `[[hono-api]]` — Hono routing conventions and middleware patterns
-- `[[cf-d1-patterns]]` — D1 pagination, cursor patterns, and index design
+- Include `Sitemap: https://www.example.org/sitemap.xml` with the real origin in the existing robots file. Preserve existing crawler directives. Submit the index through Search Console. The old Google ping endpoint is retired.
+- Regenerate on authorized release changes. Monitor last successful revision, child counts, status, freshness and Search Console errors. A scheduled check must report drift without publishing.
+- The catalog supports one URL set or one index of plain root-level XML files on the same origin. Use simple child filenames beginning with an alphanumeric, hyphen or underscore and ending in `.xml`. Other layouts require separate verification.
+- Run `node 15-site-generation/validate-page-count.mjs <project>` for static output. Compare the complete planned public set separately. Missing HTML fails even if the page appears in a child file.
+- For classified sites run `node 15-site-generation/validate-page-set-completeness.mjs --dir <project> --deployed-url <origin>`. Also inspect redirects, response content, canonical links and translations on the running release.

@@ -1,153 +1,61 @@
-# PII Handling Discipline — implementation reference
+# Audit data implementation
 
-Sourced on demand by rules/pii-handling-discipline.md.
+Use the [audit policy](../rules/pii-handling-discipline.md) to decide whether any identifier is needed. Treat linkable digests and event references as restricted data.
 
-## D1 Schema Definitions
+## D1 examples
 
-Column naming spec — use exactly these names in audit/event tables:
-
-```sql
--- CORRECT
-email_sha256  TEXT NOT NULL   -- SHA-256 hex of lowercase email
-ip_sha256     TEXT            -- SHA-256 hex of remote IP; nullable when not captured
-
--- WRONG — never use these column names in audit/event tables
-email         TEXT            -- plaintext PII in a log table
-user_email    TEXT            -- same problem
-customer_email TEXT           -- same problem
-```
-
-### login\_attempts table
+Use these examples for new tables after review. For existing tables, inventory readers, exports and retention jobs before migration. Keep direct identifiers and free-form metadata out of these rows.
 
 ```sql
-CREATE TABLE IF NOT EXISTS login_attempts (
-  id            TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
-  email_sha256  TEXT NOT NULL,          -- SHA-256(lowercase(email)) — NOT the email
-  ip_sha256     TEXT,                   -- SHA-256(remote IP) — NOT the IP
-  outcome       TEXT NOT NULL,          -- 'success' | 'wrong_password' | 'not_found' | 'rate_limited'
-  user_agent    TEXT,                   -- browser UA string is not PII per GDPR
-  attempted_at  TEXT NOT NULL DEFAULT (datetime('now'))
+CREATE TABLE login_attempts (
+  id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+  email_sha256 TEXT CHECK (email_sha256 IS NULL OR
+    (length(email_sha256) = 64 AND email_sha256 NOT GLOB '*[^0-9a-f]*')),
+  ip_sha256 TEXT CHECK (ip_sha256 IS NULL OR
+    (length(ip_sha256) = 64 AND ip_sha256 NOT GLOB '*[^0-9a-f]*')),
+  outcome TEXT NOT NULL CHECK (outcome IN ('success','wrong_password','not_found','rate_limited')),
+  attempted_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
--- DO NOT add an `email` column. The hash is the only link to the identity.
-```
-
-### payment\_events table
-
-```sql
-CREATE TABLE IF NOT EXISTS payment_events (
-  id              TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
-  email_sha256    TEXT NOT NULL,        -- hashed; not the billing email
-  provider        TEXT NOT NULL,        -- 'stripe' | 'square'
-  event_type      TEXT NOT NULL,        -- 'charge.succeeded' | 'refund.created' etc.
-  amount_cents    INTEGER,
-  currency        TEXT,
-  card_last4      TEXT,                 -- last 4 digits are NOT PII (PCI-DSS allows)
-  provider_event_id TEXT,               -- idempotency / dispute lookup
-  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+CREATE TABLE payment_events (
+  provider TEXT NOT NULL CHECK (provider IN ('stripe','square')),
+  provider_event_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  PRIMARY KEY (provider, provider_event_id)
+);
+CREATE TABLE security_events (
+  id TEXT PRIMARY KEY NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN ('api_key_created','mfa_disabled','password_reset')),
+  severity TEXT NOT NULL CHECK (severity IN ('info','warn','critical')),
+  created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 ```
 
-### security\_events table
+## Login outcome
+
+Use the shipped [scrub-pii utility](../template/utils/scrub-pii.ts). Copy the template into the consuming project beside this adapter or compile it with the project build. [Node 24](https://nodejs.org/docs/latest-v24.x/api/typescript.html) does not strip types inside `node_modules`. The following adapter assumes validated inputs, a trusted outcome and an approved need for both digests.
+
+```ts
+import { scrubPii } from './scrub-pii.ts'
+
+export async function recordLogin(db: D1Database, email: string, ip: string | null,
+  outcome: 'success' | 'wrong_password' | 'not_found' | 'rate_limited') {
+  const row = await scrubPii({ email, ip }, ['email', 'ip'])
+  await db.prepare(
+    'INSERT INTO login_attempts (email_sha256, ip_sha256, outcome) VALUES (?, ?, ?)'
+  ).bind(row.email_sha256, row.ip_sha256 ?? null, outcome).run()
+}
+```
+
+- Select only known fields from a validated event. Never log the source row on an exception. Exclude raw headers, tokens, names, addresses, phone numbers and user content.
+- The helper hashes selected strings and omits nullish values. It does not recursively filter metadata. Use a separate schema with explicit permitted values for any extra fields.
+- A matching digest can correlate events. It does not prove identity or anonymize a record. See [Recital 26](https://gdpr-info.eu/recitals/no-26/).
+
+## Retention review
+
+- Set reviewed cutoffs for each table. Use UTC epoch seconds with this schema. Restrict deletion jobs to eligible records and exclude documented holds.
+- Preview candidate counts with [bound parameters](https://developers.cloudflare.com/d1/worker-api/prepared-statements/). Recheck eligibility before deleting in bounded batches and verify the result.
+- Test equality at the cutoff, exceptions and restoration from backups. For deletion requests use the [separate request ledger](right-to-deletion.md).
 
 ```sql
-CREATE TABLE IF NOT EXISTS security_events (
-  id            TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
-  event_type    TEXT NOT NULL,          -- 'api_key_created' | 'mfa_disabled' | 'password_reset' etc.
-  email_sha256  TEXT NOT NULL,
-  ip_sha256     TEXT,
-  metadata      TEXT,                   -- JSON blob; MUST NOT contain PII — scrub before insert
-  severity      TEXT NOT NULL DEFAULT 'info', -- 'info' | 'warn' | 'critical'
-  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
-);
-```
-
-## Hashing Utility — `src/worker/lib/pii.ts`
-
-Place this module at `src/worker/lib/pii.ts`. Import it at every audit insert site — never inline hash logic.
-
-```typescript
-// src/worker/lib/pii.ts
-
-/**
- * Hash an email for audit log storage.
- * Input is lowercased before hashing — 'User@Example.com' and 'user@example.com'
- * produce the same hash, preventing duplicate audit rows for the same identity.
- *
- * Uses Web Crypto API (available in CF Workers) — no Node.js import needed.
- */
-export async function hashEmail(email: string): Promise<string> {
-  const normalized = email.toLowerCase().trim()
-  const encoded = new TextEncoder().encode(normalized)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', encoded)
-  return Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
-/**
- * Hash an IP address for audit log storage.
- * IPv4 and IPv6 are hashed as-is (after trimming).
- */
-export async function hashIp(ip: string): Promise<string> {
-  const encoded = new TextEncoder().encode(ip.trim())
-  const hashBuffer = await crypto.subtle.digest('SHA-256', encoded)
-  return Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
-/**
- * Scrub a metadata object of known PII fields before JSON-stringifying
- * for storage in `metadata` columns.
- */
-const PII_KEYS = new Set(['email', 'user_email', 'customer_email', 'phone', 'address',
-  'ip', 'ip_address', 'remote_ip', 'name', 'full_name', 'ssn', 'dob'])
-
-export function scrubPii(obj: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(obj).filter(([k]) => !PII_KEYS.has(k.toLowerCase()))
-  )
-}
-```
-
-## Usage Example — login attempt handler
-
-```typescript
-// src/worker/routes/auth/login.ts
-import { hashEmail, hashIp } from '../../lib/pii'
-
-app.post('/auth/login', async (c) => {
-  const { email, password } = await c.req.json()
-  const remoteIp = c.req.header('CF-Connecting-IP') ?? ''
-
-  // ... auth logic ...
-
-  const outcome = verified ? 'success' : 'wrong_password'
-
-  // Audit log — hashed, never plaintext
-  await c.env.DB.prepare(
-    `INSERT INTO login_attempts (email_sha256, ip_sha256, outcome, user_agent)
-     VALUES (?, ?, ?, ?)`
-  ).bind(
-    await hashEmail(email),
-    remoteIp ? await hashIp(remoteIp) : null,
-    outcome,
-    c.req.header('User-Agent') ?? null,
-  ).run()
-
-  if (!verified) return c.json({ error: 'Invalid credentials' }, 401)
-  // ... issue session ...
-})
-```
-
-## Audit Log Retention Cron
-
-Retain hashed audit rows for **3 years** per GDPR Art. 5(2) and EU privacy claim statute of limitations. Wire as a CF Cron Trigger running monthly.
-
-```sql
--- Cron: delete audit rows older than 3 years (safe — hashed only)
-DELETE FROM login_attempts    WHERE attempted_at < datetime('now', '-3 years');
-DELETE FROM security_events   WHERE created_at   < datetime('now', '-3 years');
-DELETE FROM payment_events    WHERE created_at   < datetime('now', '-3 years');
-DELETE FROM deletion_audit    WHERE requested_at < datetime('now', '-3 years');
+SELECT count(*) FROM login_attempts WHERE attempted_at < ?;
 ```

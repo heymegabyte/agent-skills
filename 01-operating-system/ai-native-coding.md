@@ -1,116 +1,56 @@
 ---
 name: "AI-Native Coding"
-description: "Code patterns optimized for AI agents, not human habits. Explicit over implicit, flat over nested, self-documenting names, co-located context. AI should build complete full-stack systems with tight integration across all docs (CLAUDE.md, MEMORY.md, skills). Pushes beyond human coding patterns that limit AI capability."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Design reviewable changes with explicit boundaries, verified behavior, current documentation and measured resource costs."
+version: "2.1.0"
+updated: "2026-12-21"
 ---
 
 # AI-Native Coding
 
 ## Principles
 
-### 1. Explicit Over Implicit
+- Use names that expose meaning and units. Keep the reason for a limit beside its definition.
+- Validate untrusted input at entry. Check authorization before reading tenant data. Use early returns to narrow types and handle absent values.
+- Keep failure paths observable. Distinguish missing records from a storage outage and redact sensitive diagnostics.
+- Verify assumptions about the backing service. Eventually consistent [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) alone cannot enforce an exact concurrent quota.
 
 ```typescript
-// BAD: const u = await db.get(id);
-// GOOD: const user = await database.getUserById(userId);
+/** Product policy for form submissions. The enforcing service owns the counter. */
+const submissionWindowSeconds = 60
+const maxSubmissionsPerWindow = 10
 ```
 
-- Everything needed to understand code is IN the code
-- Not in heads, Slack, or meetings
+## Full-stack integration
 
-### 2. Flat Over Nested
+1. Read the acceptance criteria and establish a failing test. Plan compatible schema changes and data recovery before migration.
+2. Validate requests with shared Zod schemas. Enforce permissions in the Hono handler and scope queries to the authorized tenant.
+3. Compose React screens from shared components. Verify empty, loading, permission denied, error and success states with realistic data.
+4. Exercise the full journey and a negative control. Check accessible interaction, accurate public metadata and approved telemetry.
+5. Update the decision record and affected instructions. Follow [release guidance](../08-deploy-and-runtime-verification/SKILL.md) for authorized deployments.
 
-- Early returns, flat structure
-- AI reads linearly
-- `if (!user) return notFound();` not nested ifs
+## Documentation as code
 
-### 3. Co-Located Context
+- Use OpenSpec for requirements, the README for onboarding and source comments for reasoning that the implementation cannot express.
+- Confirm which instructions the active client discovered. Follow [agent neutrality](../rules/agent-neutrality.md) for native filenames, permissions and session checks.
+- Keep private preferences in the approved memory scope. Check links and remove obsolete examples when moving code.
 
-```typescript
-// BAD: const LIMIT = 10;
-// GOOD: /** Max form submissions per IP per 60s (CF KV rate limiter) */ const RATE_LIMIT_MAX_REQUESTS = 10;
-```
+## File structure
 
-### 4. Complete Over Incremental
+- Group code by capability and split at an independently testable boundary. Follow the project’s file budgets, formatter and import rules.
+- Use descriptive names such as `checkout-session.ts`. Use type-only imports for types erased at runtime.
 
-- AI writes 500 lines in one pass
-- Every function: all error cases, edge cases, types, validation, docs
+## AI cost management
 
-### 5. Connected Over Isolated
+- Compare deterministic formatting, shared icons and CSS with generated assets. Use feature queries and a tested fallback for optional CSS.
+- Estimate volume, model, billable units, retries and output size using the active plan. Record the rate source, currency and date.
+- Check [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and actual usage. Report unknown costs when plan data is absent.
+- Keep development subscriptions separate from paid product inference. Follow [provider policy](../rules/agent-provider-policy.md).
 
-- **CLAUDE.md** — describes system
-- **README** — describes product
-- **Code comments** — link related code
-- **JSDoc `@see`** — link to API docs
-- **Skills** — reference each other
+## Context window management
 
-## Full-Stack Integration (one pass per feature)
-
-1. Schema (D1)
-2. Validation (Zod shared)
-3. API (Hono + JSDoc)
-4. UI (component)
-5. Test (E2E)
-6. SEO (meta + structured data)
-7. Analytics (PostHog event)
-8. Docs (CLAUDE.md)
-9. Deploy (wrangler)
-
-## Documentation as Code
-
-- **CLAUDE.md** — update on every architecture change. Remove stale refs on delete/move.
-- **MEMORY.md** — preferences, patterns, corrections, project decisions.
-- **Skills** — new capability → update skill. Deprecated → remove + note why.
-
-## File Structure
-
-- Source files: <300 lines (split at 200)
-- Test files: <200 lines
-- Names for scanability: `api-checkout.ts`, `stripe-service.ts`, `queries-users.ts`
-- Imports order:
-  1. External packages
-  2. Internal modules
-  3. Type-only imports
-
-## AI Cost Management
-
-| Use Case | API | Cost |
-|----------|-----|------|
-| Image gen | GPT Image 2 | ~$0.04 |
-| Logo | Ideogram v3 | ~$0.03 |
-| Video | Sora 2 | ~$0.10 |
-| Alt text, translations, meta, keywords, a11y | Workers AI / Claude | $0 |
-
-**Avoid:**
-
-- AI background patterns (use CSS)
-- AI icons (use Lucide)
-- AI for simple text formatting
-
-## Context Window Management
-
-1. Use `_router.md` FIRST — load only needed skills
-2. Reference `CONVENTIONS.md` (breakpoints, CSP, brand tokens, JSON-LD) — never duplicate
-3. Prefer `file:line` pointers over pasting code blocks
-4. Offload project decisions to `MEMORY.md`
-5. **ToolSearch deferred tools** — bulk-load ALL at once (`query:"computer-use", max_results:30`); never one-by-one (each `select:` costs one full round-trip)
-
-### Deduplication (canonical locations)
-
-- Breakpoints, CSP, Hono starter, error envelope, Turnstile, deploy command, JSON-LD templates → `CONVENTIONS.md`
-- Form test matrix, SEO audit, visual checklist → skill 07
-
-## Research-Backed Patterns (2026)
-
-- **AI-Native Development (InfoQ)** — Producer→Manager (review, don't write), Implementation→Intent (specs in markdown), Delivery→Discovery (multiple variants via worktrees), Content→Knowledge (knowledge bases from incidents)
-- **CLAUDE.md Best Practices (HumanLayer)** — <200 lines (60 ideal). WHAT → WHY → HOW. Use `file:line` not snippets. Layer: global > team > personal.
-- **Spec-Driven (Addy Osmani)** — Create `spec.md` before coding. Small single-purpose files. Commit after each task.
-- **Code Comments for Agents** — Comment WHY not WHAT. Include gold standard reference. Show correct + incorrect examples.
-- **Modern CSS (2026)** — `corner-shape: squircle`, Temporal API (replaces Moment.js), CSS scroll-driven animations (zero JS, 60fps)
-- **llms.txt** — Add `/llms.txt` to every site with Quick Start + Architecture summary for AI discovery
+- Start with the [router](../_router.md) and [conventions](../CONVENTIONS.md). Load relevant modules and tool definitions on demand.
+- Cite file, revision and line for evidence. Reopen current source after edits and handoffs. See [context engineering](context-engineering.md).
 
 ## Ownership
 
-- **Owns** — AI-native patterns, full-stack integration, docs-as-code, AI-optimized structure, creative AI cost management, context window strategy. See `STYLE_GUIDES.md` for Google TS + Node.js rules.
-- **Never owns** — Implementation (→06), testing (→07), deployment (→08), design (→10), SEO (→28)
+This guide covers reviewable coding practice. Route implementation to skill 06, testing to 07, deployment to 08, design to 10 and SEO to 23.

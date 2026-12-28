@@ -1,26 +1,16 @@
 #!/usr/bin/env node
 // check-description-sdo.mjs — advisory linter for skill-description quality.
 //
-// Enforces the Skill Discovery Optimization contract from [[skill-authoring-contract]]:
-// - description starts with "Use when…" (NOT a workflow summary)
-// - description contains ≥3 trigger phrases (symptoms, error strings, file names)
-// - description is third person, ≤1024 chars
-// - description names the primary artifact or domain
-//
-// Advisory only — NOT a blocking gate. Same promotion pathway as check-skill-length.
-//
+// Local heuristics for the opening phrase, trigger vocabulary and workflow prose.
+// Uses the shared Python release parser for YAML and field validation.
 // Usage:
 //   node bin/check-description-sdo.mjs           # human-readable
 //   node bin/check-description-sdo.mjs --json     # { meta, violations[], summary }
 //   node bin/check-description-sdo.mjs --ci        # exit 1 on any violation
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-
-const ROOT = new URL('..', import.meta.url).pathname;
-const args = new Set(process.argv.slice(2));
-const json = args.has('--json');
-const ci = args.has('--ci');
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { inventory, report, root } from './lib/skill-advisories.mjs';
 
 // Workflow-summary red flags — if ANY of these appear in the description, it's
 // summarizing WHAT the skill does instead of WHEN to use it.
@@ -33,73 +23,50 @@ const WORKFLOW_MARKERS = [
   'how to', 'guide to', 'workflow for',
 ];
 
-function parseFrontmatter(text) {
-  const lines = text.split('\n');
-  if (lines[0]?.trim() !== '---') return null;
-  const end = lines.indexOf('---', 1);
-  if (end === -1) return null;
-  const fm = {};
-  for (const line of lines.slice(1, end)) {
-    const m = line.match(/^(\w[\w-]*):\s*(.+)/);
-    if (m) fm[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
-  }
-  return fm;
+const scan = inventory();
+const violations = [];
+let rows = [];
+try {
+  const parser = fileURLToPath(new URL('./lib/advisory_descriptions.py', import.meta.url));
+  rows = JSON.parse(execFileSync('python3', ['-B', parser, ...scan.documents.keys()], {
+    cwd: root, timeout: 15000, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  if (rows.length !== scan.documents.size) throw new Error('incomplete projection');
+} catch {
+  scan.errors.push('Unable to parse descriptions. Check Python 3, PyYAML and the release parser.');
+  rows = [];
 }
 
-const violations = [];
-const skillDirs = readdirSync(ROOT).filter((n) => /^\d{2}-/.test(n));
-
-for (const dir of skillDirs) {
-  const skillMd = join(ROOT, dir, 'SKILL.md');
-  let text;
-  try { text = readFileSync(skillMd, 'utf8'); } catch { continue; }
-
-  const fm = parseFrontmatter(text);
-  if (!fm) continue;
-
-  const desc = fm.description || '';
-  if (!desc) {
-    violations.push({ file: `${dir}/SKILL.md`, kind: 'missing-description', detail: 'no description field' });
+for (const { file, description, invalid } of rows) {
+  if (invalid) {
+    violations.push({ file, kind: 'invalid-frontmatter', detail: 'invalid skill metadata' });
     continue;
   }
-
-  const short = `${dir}/SKILL.md`;
-
-  if (desc.length > 1024) {
-    violations.push({ file: short, kind: 'description-too-long', detail: `${desc.length} chars (max 1024)` });
+  const desc = description.trim();
+  if (!desc) {
+    violations.push({ file, kind: 'missing-description', detail: 'missing or blank description' });
+    continue;
   }
-
-  // Check for workflow summary
-  const descLower = desc.toLowerCase();
-  const workflowHits = WORKFLOW_MARKERS.filter((m) => descLower.includes(m.toLowerCase()));
-  if (workflowHits.length > 0) {
-    violations.push({ file: short, kind: 'workflow-summary', detail: `description contains workflow: ${workflowHits.slice(0, 3).join(', ')}` });
+  const size = [...description].length;
+  if (size > 1024) {
+    violations.push({ file, kind: 'description-too-long', detail: size + ' characters (max 1024)' });
   }
-
-  // Does it start with "Use when"?
-  if (!descLower.startsWith('use when')) {
-    violations.push({ file: short, kind: 'no-use-when', detail: `description should start with "Use when…": "${desc.slice(0, 60)}…"` });
+  const lower = desc.toLowerCase().replace(/\s+/g, ' ');
+  const hits = WORKFLOW_MARKERS.filter(marker => lower.includes(marker.toLowerCase()));
+  if (hits.length) {
+    violations.push({ file, kind: 'workflow-summary', detail: hits.slice(0, 3).join(', ') });
   }
-
-  // Trigger count — rough heuristic: count significant words/phrases after "Use when"
-  const triggers = desc.match(/`[^`]+`|[\w-]+/g) || [];
-  if (triggers.length < 8) {
-    violations.push({ file: short, kind: 'few-triggers', detail: `~${triggers.length} trigger words (aim ≥8 distinct symptoms/contexts)` });
+  const opening = /^use when\b/;
+  if (!opening.test(lower)) {
+    violations.push({ file, kind: 'no-use-when', detail: 'start with “Use when”' });
+  }
+  const terms = new Set(lower.replace(opening, '').match(/`[^`]+`|[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*/gu));
+  if (terms.size < 8) {
+    violations.push({ file, kind: 'few-triggers', detail: terms.size + ' distinct terms (aim for 8)' });
   }
 }
 
 violations.sort((a, b) => a.file.localeCompare(b.file));
-
-if (json) {
-  console.log(JSON.stringify({ meta: { kind: 'advisory' }, violations, summary: { count: violations.length, exit: ci && violations.length ? 1 : 0 } }, null, 2));
-} else if (violations.length === 0) {
-  console.log('✓ all skill descriptions follow SDO (Use when, no workflow, ≥8 triggers)');
-} else {
-  console.log(`Description-SDO linter — ${violations.length} issues:\n`);
-  for (const v of violations) {
-    console.log(`  ${(v.kind || '').padEnd(20)} ${v.file}: ${v.detail}`);
-  }
-  console.log('\n  Fix: description = "Use when {trigger conditions only}", no workflow summary, third person.');
-}
-
-process.exit(ci && violations.length ? 1 : 0);
+report(scan, violations, '✓ description checks passed', 'Description guidance',
+  v => '  ' + v.kind.padEnd(20) + ' ' + v.file + ' — ' + v.detail);

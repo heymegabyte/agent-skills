@@ -8,33 +8,35 @@ when_to_use: When the business has a defined local service area (city/county) an
 
 ## Goal
 
-Convert local searchers into bookings and calls. Competes against Yelp, Google Maps, and mediocre competitors — must rank, answer fast, and make booking a 1-tap action.
+Help local searchers reach a real booking flow or call the right location. Test conversion paths and track actual outcomes.
 
 ## Above the fold (mandatory)
 
-- Headline: `{service} in {city}` exactly (load-bearing for SEO)
+- Describe the service and city naturally. Use `{service} in {city}` when accurate.
 - Subhead: one differentiator (years in business, license number, response-time guarantee, family-owned-since)
 - Primary CTA: `Book Now` OR `Call Now` (whichever the trade actually closes on — emergency plumbers → call; salons → book)
-- Status pill: `Available today` / `Booked through Friday` / `Open until 8pm`
+- Show current status only with verified hours, timezone and holiday exceptions. Hide stale availability.
 - Hero: photo of the actual owner / shop / signage, NEVER stock
 
 ## Required pages
 
 - `/` home
-- `/services` index + `/services/{service-slug}` (one per service offered, minimum 8)
+- `/services` and a separate page for each distinct service with useful information.
 - `/about` + `/team` (with real headshots — never AI-generated)
-- `/service-area` with shaded coverage map + `/c/{city}` page per city served
+- `/service-area` with coverage list, optional map and pages for areas with distinct customer needs.
 - `/pricing` (transparent ranges when possible; "free estimate" CTA otherwise)
 - `/gallery` (before/after for trades, portfolio for visual services)
-- `/reviews` (pulled from Google + Yelp + Facebook)
-- `/booking` + provider-specific embed (Square / Calendly / Schedulista / Vagaro)
-- `/faq` with 20+ real People-Also-Ask Q&A entries
-- `/contact` with `tel:` + `mailto:` + `https://maps.app.goo.gl/…` directions
+- `/reviews` with permitted, attributed reviews or a link to the source.
+- `/booking` with the verified booking provider and a working fallback.
+- `/faq` with original answers to actual inquiries.
+- `/contact` with public phone, email and directions to staffed premises only.
 - `/insurance` + `/financing` when applicable
 - `/blog/{post}` — 5+ evergreen posts (warning signs, how-to-prepare, what-to-expect)
 - `/emergency` for trades that handle emergencies — hero is just the phone number, big
 
 ## Trust scaffolding (mandatory)
+
+Verify applicability, currency and display permission for each claim. Omit unsupported claims.
 
 - State license number + link to the licensing board's lookup tool
 - Insurance carrier name + COI available on request
@@ -47,23 +49,23 @@ Convert local searchers into bookings and calls. Competes against Yelp, Google M
 
 ## Local SEO (mandatory)
 
-- `LocalBusiness` JSON-LD on home with full NAP + `geo` + `openingHoursSpecification`
+- For public premises, verify visible name, address, phone, coordinates and hours before adding `LocalBusiness`. For service-area businesses, exclude the private address from maps, metadata, images and HTML.
 - One `LocalBusiness` block per location if multi-location
 - `Service` schema for every service
 - `OfferCatalog` for service menu
-- `FAQPage` with real Q&A (mined from People-Also-Ask via SerpAPI)
-- `Review` + `AggregateRating` (real reviews only)
+- Mark up only visible, verified questions. Do not promise search enhancements.
+- Avoid self-serving review markup and third-party rating aggregation. Follow [local SEO](../local-seo.md).
 - `BreadcrumbList` on every nested route
 - Google Business Profile link in footer
-- City × service pSEO matrix: every {city} × every {service} = a route (cap 200/axis)
+- Reject doorway pages that vary only city or service names. Consolidate duplicates.
 
 ## Conversion rules
 
 - `data-bcl-phone-click` attr on every `tel:` link (analytics fires)
 - `data-bcl-booking-click` on every booking CTA
 - `data-bcl-direction-click` on every map link
-- Sticky `Call` button on mobile (always visible)
-- Web form posts to `/api/contact-form/{slug}` with Turnstile invisible widget
+- Keep mobile contact controls usable without obscuring focused content.
+- Verify Turnstile server-side before accepting a lead. Test expired and duplicate tokens.
 - "Got a question?" chat widget bottom-right — answers basic FAQ, escalates to phone
 
 ## Anti-patterns

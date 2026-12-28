@@ -1,323 +1,129 @@
 ---
 name: "Activation Funnel"
-description: "PostHog event taxonomy for PLG SaaS funnels: first-magic-moment definition, 5-stage activation funnel (visit→signup→core-action→second-session→paid), cohort SQL, milestone tracking, in-app upgrade prompts without dark patterns."
-updated: "2026-06-18"
+description: "Measure first value, return visits and payments by mature signup cohort. Includes executable SQLite examples, retry-safe milestones and upgrade prompt controls."
+updated: "2026-12-14"
 always-load: false
 ---
 
 # Activation Funnel
 
-Define ONE north-star activation metric — the moment a user experiences undeniable value — then instrument everything upstream and downstream of it.
+Pick one successful action that demonstrates value to the user. Record the definition, eligible population, clock, time window and event version before examining outcomes.
 
-## Magic-Moment Definition
+## Choosing activation
 
-The magic moment = the single action after which paid conversion probability jumps >3× above baseline. Pick it empirically:
+- Start with observed user needs. For a publishing tool, a successful first publication is a candidate. Clicking Publish alone cannot establish success.
+- Compare all eligible signups, including those who never paid. Check how often the action occurs and whether it precedes later paid use or retention.
+- Validate on another cohort. Report association and uncertainty. Test any proposed onboarding change in a separate [controlled experiment](feature-flags-and-experiments.md).
 
-1. Pull cohorts of users who converted to paid in the last 90 days.
-2. Run `correlation_score` across every `feature_activated` event against `subscription_started` within 14 days.
-3. The event with highest correlation AND >30% frequency IS your magic moment (e.g. `project_first_published`, `integration_connected`, `report_generated`).
-4. Hard-code as `MAGIC_MOMENT_EVENT = 'your_event'` in `worker/activation.ts`; never change without repeating this analysis.
+## Funnel contract
 
-## 5-Stage Funnel
+| Stage | Evidence | Reporting population |
+|---|---|---|
+| Acquisition | A permitted marketing view followed by signup within the chosen window | Distinct linkable visitors |
+| Signup | First `signup:complete` for the account | Distinct organization and actor pairs |
+| Activation | `project_first_published` within 24 hours of signup | Mature signups |
+| Return | A new `session_started` after activation and at least 24 hours after signup | Activated pairs |
+| Paid | First qualifying `payment_confirmed` after that return | Returning pairs |
 
-```
-visit → signup → core_action → second_session → paid
-```
+- Track acquisition separately when anonymous identities cannot be linked. Report the missing linkage rate. Never infer identity from a shared device.
+- Use [the event dictionary](analytics-configuration.md). Keep sign-in, registration and payment distinct. Attribute only verified actor-level outcomes to an actor.
+- If billing belongs to a workspace, redesign the funnel around workspaces. Never assign a shared payment to every member.
+- A payment before a return belongs in a separate signup-to-paid view. Ordered stages answer a narrower question than total revenue.
 
-| Stage | Definition | Target Conversion |
-|-------|-----------|------------------|
-| `visit` | `page_viewed` on any marketing page | — |
-| `signup` | `signup_completed` (account created) | ≥3% visit→signup |
-| `core_action` | Magic-moment event fired ≤24h after signup | ≥40% signup→core |
-| `second_session` | Session started ≥24h after signup | ≥30% core→second |
-| `paid` | `subscription_started` or `purchase_completed` | ≥8% second→paid |
+## Ordered D1 cohort query
 
-If any stage is below target, that stage owns the sprint — not the one after it.
+Use an authorized analytical projection named `events` with non-null `org_id`, `actor_id`, `event_name` and `occurred_at` in integer UTC seconds.
+Store one event for each true session start. Exclude internal accounts, test traffic and invalid records upstream.
+Keep authoritative first-signup history even when raw event retention is shorter.
 
-## PostHog Event Taxonomy
-
-### Acquisition Events
-
-```typescript
-// Every marketing page load
-posthog.capture('page_viewed', {
-  path: window.location.pathname,
-  title: document.title,
-  referrer: document.referrer,
-  utm_source: params.get('utm_source'),
-  utm_campaign: params.get('utm_campaign'),
-})
-
-// CTA engagement
-posthog.capture('cta_clicked', {
-  cta_text: el.innerText,
-  cta_location: 'hero' | 'pricing' | 'nav' | 'footer',
-  destination: el.href,
-})
-```
-
-### Activation Events
-
-```typescript
-// Account created
-posthog.capture('signup_completed', {
-  method: 'google' | 'email' | 'github',
-  plan: 'free',
-  referral_code: code ?? null,
-})
-
-// First-run milestone (fire once, idempotently)
-posthog.capture('onboarding_step_completed', {
-  step: 'profile' | 'invite' | 'integration' | 'first_action',
-  step_index: 1 | 2 | 3 | 4,
-  time_since_signup_s: Math.floor((Date.now() - signupTs) / 1000),
-})
-
-// Magic moment
-posthog.capture(MAGIC_MOMENT_EVENT, {
-  context: 'onboarding' | 'organic',
-  time_since_signup_s: elapsed,
-})
-
-// Identify at signup + enrich on magic moment
-posthog.identify(userId, {
-  email: user.email,
-  plan: 'free',
-  signup_method: method,
-})
-posthog.group('company', orgId, { name: org.name, plan: org.plan })
-```
-
-### Engagement Events
-
-```typescript
-posthog.capture('feature_activated', { feature_name: 'csv_export', context: 'dashboard' })
-posthog.capture('session_started', { session_number: n, days_since_signup: d })
-posthog.capture('search_performed', { query_length: q.length, results_count: n })
-posthog.capture('error_displayed', { error_type: 'validation' | 'server', page: path })
-```
-
-### Revenue Events
-
-```typescript
-posthog.capture('upgrade_prompt_shown', { trigger: 'feature_gate' | 'usage_limit' | 'milestone', plan_suggested: 'pro' })
-posthog.capture('pricing_page_viewed', { source: 'nav' | 'upgrade_prompt' | 'direct' })
-posthog.capture('checkout_started', { plan: 'pro', billing: 'monthly' | 'annual' })
-posthog.capture('subscription_started', { plan: 'pro', billing: 'annual', mrr: 29 })
-posthog.capture('subscription_cancelled', { plan: 'pro', reason: surveyAnswer, days_active: n })
-```
-
-## PostHog Funnel Queries
-
-### Full Activation Funnel (HogQL)
+Bind organization, inclusive signup start, exclusive signup end and observation cutoff as `?1` through `?4`.
+The query includes only signups observed for 30 full days. All qualifying follow-up events must occur within those 30 days.
 
 ```sql
-SELECT
-  countIf(event = 'page_viewed')                              AS visits,
-  countIf(event = 'signup_completed')                         AS signups,
-  countIf(event = 'project_first_published')                  AS magic_moment,
-  countIf(event = 'session_started' AND properties.session_number >= 2) AS second_session,
-  countIf(event = 'subscription_started')                     AS paid,
-  round(countIf(event = 'signup_completed') * 100.0
-        / nullIf(countIf(event = 'page_viewed'), 0), 2)      AS visit_to_signup_pct,
-  round(countIf(event = 'project_first_published') * 100.0
-        / nullIf(countIf(event = 'signup_completed'), 0), 2) AS signup_to_magic_pct,
-  round(countIf(event = 'subscription_started') * 100.0
-        / nullIf(countIf(event = 'session_started'
-          AND properties.session_number >= 2), 0), 2)        AS second_to_paid_pct
-FROM events
-WHERE timestamp >= now() - interval 30 day
+WITH signups AS (
+  SELECT org_id, actor_id, MIN(occurred_at) AS joined
+  FROM events
+  WHERE org_id = ?1 AND event_name = 'signup:complete'
+  GROUP BY org_id, actor_id
+  HAVING MIN(occurred_at) >= ?2 AND MIN(occurred_at) < ?3
+     AND MIN(occurred_at) + 2592000 <= ?4
+), activated AS (
+  SELECT s.*, (
+    SELECT MIN(e.occurred_at) FROM events AS e
+    WHERE e.org_id = s.org_id AND e.actor_id = s.actor_id
+      AND e.event_name = 'project_first_published'
+      AND e.occurred_at BETWEEN s.joined AND s.joined + 86400
+  ) AS published
+  FROM signups AS s
+), returning_users AS (
+  SELECT a.*, (
+    SELECT MIN(e.occurred_at) FROM events AS e
+    WHERE e.org_id = a.org_id AND e.actor_id = a.actor_id
+      AND e.event_name = 'session_started'
+      AND e.occurred_at > a.published
+      AND e.occurred_at BETWEEN a.joined + 86400 AND a.joined + 2592000
+  ) AS came_back
+  FROM activated AS a
+), outcomes AS (
+  SELECT r.*, (
+    SELECT MIN(e.occurred_at) FROM events AS e
+    WHERE e.org_id = r.org_id AND e.actor_id = r.actor_id
+      AND e.event_name = 'payment_confirmed'
+      AND e.occurred_at > r.came_back
+      AND e.occurred_at <= r.joined + 2592000
+  ) AS paid_at
+  FROM returning_users AS r
+)
+SELECT COUNT(*) AS signups, COUNT(published) AS activated,
+       COUNT(came_back) AS returned, COUNT(paid_at) AS paid,
+       ROUND(100.0 * COUNT(published) / NULLIF(COUNT(*), 0), 2) AS activation_pct
+FROM outcomes;
 ```
 
-### Time-to-Activation Cohort (HogQL)
+- Equal-second events cannot establish strict order. Return and payment use strict ordering. For higher resolution, change all timestamps and interval constants together.
+- Check the plan with indexes on `(org_id, event_name, actor_id, occurred_at)`. Measure rows read before running at scale. Materialize first milestones for recurring large reports.
+- Verify totals on a small known cohort. Recent signups enter only once their observation window closes. Record the ingestion watermark and rerun after late arrivals.
+
+## Weekly trends and retention
+
+- For a weekly trend replace the final projection with signup-week groups from `outcomes`. Use the signup timestamp for every stage. Suppress partially mature weeks.
+- For time to value, compute `(published - joined) / 60.0` per activated pair. Report p50, p90, activated count and total eligible pairs.
+- For day-seven retention classify activation at hour 24, then count a qualifying return in hours 168 through 192, excluding the upper bound. Include only mature users in both groups.
+- For day 30 require 31 days of observation. Expand the query horizon accordingly. Compare activated and unactivated cohorts with the same cutoff.
+- In PostHog choose the same counting unit, event order and conversion window. Extend the report date range to include follow-up events. Reconcile stage-specific windows against the cohort query.
+
+## Onboarding milestones
+
+Use verified completion of the underlying action. Store one milestone per tenant, actor and step. Derive the tenant and actor from trusted request context and validate the step.
 
 ```sql
--- Distribution of minutes to magic moment, segmented by signup method
-SELECT
-  person.properties.signup_method AS method,
-  histogram(
-    toUInt32(dateDiff('minute',
-      minIf(timestamp, event = 'signup_completed'),
-      minIf(timestamp, event = 'project_first_published')
-    )),
-    10
-  ) AS activation_time_histogram
-FROM events
-WHERE event IN ('signup_completed', 'project_first_published')
-  AND timestamp >= now() - interval 90 day
-GROUP BY method
+CREATE TABLE onboarding_completions (
+  org_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  step TEXT NOT NULL,
+  completed_at INTEGER NOT NULL,
+  PRIMARY KEY (org_id, actor_id, step)
+) STRICT;
 ```
-
-### Weekly Activation Rate Trend
 
 ```sql
-SELECT
-  toMonday(timestamp)                                          AS week,
-  countIf(event = 'signup_completed')                         AS new_signups,
-  countIf(event = 'project_first_published')                  AS activated,
-  round(countIf(event = 'project_first_published') * 100.0
-        / nullIf(countIf(event = 'signup_completed'), 0), 1) AS activation_rate_pct
-FROM events
-WHERE timestamp >= now() - interval 12 week
-GROUP BY week
-ORDER BY week
+INSERT INTO onboarding_completions (org_id, actor_id, step, completed_at)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (org_id, actor_id, step) DO NOTHING;
 ```
 
-### Users Who Signed Up But Never Hit Magic Moment (D1 equivalent for Workers)
+- A retry leaves the existing completion intact. Use the inserted row count for local UI feedback. If a notification must survive crashes, persist an outbox entry in the same transaction and deduplicate retries.
+- Keep mandatory and optional steps separate. Show a real completion count and the next available action using existing shared components. Preserve progress across sessions.
 
-```sql
--- D1 query — find stale free users for nudge campaign
-SELECT u.id, u.email, u.created_at,
-       MAX(e.occurred_at) AS last_event,
-       julianday('now') - julianday(u.created_at) AS days_since_signup
-FROM users u
-LEFT JOIN events e ON e.user_id = u.id
-WHERE u.plan = 'free'
-  AND u.magic_moment_at IS NULL
-  AND julianday('now') - julianday(u.created_at) BETWEEN 1 AND 7
-GROUP BY u.id
-ORDER BY days_since_signup DESC
-LIMIT 500
-```
+## Upgrade prompts
 
-## Cohort Analysis: Retention by Activation Status
+- Show a relevant explanation when the user encounters a real limit. Include current usage, pricing, an accessible dismissal and a way to continue existing work.
+- Suppress promotional interruptions during essential tasks, after payment errors and before first value. Honor an explicit opt-out independently of cooldown.
+- A 48-hour per-trigger cooldown is an example product choice. Enforce eligibility and reserve the display atomically by tenant, actor and trigger to prevent competing tabs.
+- Track a confirmed display separately from reservation, dismissal, acceptance and verified payment. Expire abandoned reservations. Do not turn a missing milestone into automatic outreach.
 
-In PostHog UI: Retention → breakdown by `$feature/activated` (custom property set on magic-moment). Workers-side:
+## Dashboard checks
 
-```typescript
-await posthog.groupIdentify({ groupType: 'company', groupKey: orgId,
-  properties: { activated: true, activated_at: new Date().toISOString() } })
-```
-
-Target: activated cohort retains 2× better at 7-day / 30-day.
-
-## First-Run Experience (FRE) Patterns
-
-### Onboarding Checklist (Worker-backed, D1-persisted)
-
-```typescript
-// worker/onboarding.ts
-const STEPS: OnboardingStep[] = [
-  { key: 'profile',      label: 'Complete your profile',     required: true  },
-  { key: 'integration',  label: 'Connect your first tool',   required: true  },
-  { key: 'first_action', label: 'Create your first project', required: true  },
-  { key: 'invite',       label: 'Invite a teammate',         required: false },
-]
-
-// Persist completion to D1 + fire PostHog event
-export async function markStep(env: Env, userId: string, step: string) {
-  await env.DB.prepare(
-    `INSERT OR IGNORE INTO onboarding_completions (user_id, step, completed_at)
-     VALUES (?, ?, datetime('now'))`
-  ).bind(userId, step).run()
-  await posthog.capture({ distinctId: userId, event: 'onboarding_step_completed',
-    properties: { step, completed_all: await allStepsDone(env, userId) } })
-}
-```
-
-### Empty States as Action Prompts
-
-Every empty state is an activation hook — never "No data yet".
-
-```tsx
-// ✅
-<EmptyState
-  icon={<FolderIcon />}
-  title="Create your first project"
-  body="Projects are where your work lives. Most teams activate in under 2 minutes."
-  cta={<Button onClick={createProject}>Create project</Button>}
-/>
-// ❌ never:
-<p>No projects yet.</p>
-```
-
-### Progress Indicator
-
-Show milestone language: "2 of 4 steps to full access." Not a percentage bar (users abandon bars).
-
-## In-App Upgrade Prompts (Anti-Dark-Pattern)
-
-### Triggers (when to show)
-
-| Trigger | Event | Condition |
-|---------|-------|-----------|
-| Feature gate | `feature_gate_hit` | User clicks locked feature |
-| Usage limit | `usage_limit_approached` | ≥80% of free quota consumed |
-| Milestone | `team_member_invited` | Free plan hits seat limit |
-| Value moment | Magic-moment event | User just hit the magic moment (positive state) |
-
-Never show:
-
-- On first session before magic moment
-- More than once per 48h per trigger type
-- After a payment error
-- In the middle of a user flow
-
-### Prompt Shape
-
-```tsx
-<UpgradePrompt
-  trigger="feature_gate"           // logged to PostHog
-  feature="csv_export"
-  headline="Export your data"      // value-forward, not fear
-  body="CSV export is on Pro. All your data, your way."
-  cta="Upgrade to Pro"
-  dismissible                      // ALWAYS dismissible
-  onUpgrade={() => posthog.capture('upgrade_prompt_accepted', { trigger, feature })}
-  onDismiss={() => posthog.capture('upgrade_prompt_dismissed', { trigger, feature })}
-/>
-```
-
-### Suppression Logic (Worker-side)
-
-```typescript
-async function shouldShowUpgradePrompt(env: Env, userId: string, trigger: string): Promise<boolean> {
-  const row = await env.DB.prepare(
-    `SELECT shown_at FROM upgrade_prompts_shown
-     WHERE user_id = ? AND trigger = ?
-     ORDER BY shown_at DESC LIMIT 1`
-  ).bind(userId, trigger).first<{ shown_at: string }>()
-  if (!row) return true
-  const hoursSince = (Date.now() - new Date(row.shown_at).getTime()) / 3_600_000
-  return hoursSince >= 48
-}
-```
-
-## Milestone Tracking (D1 Schema)
-
-```sql
-CREATE TABLE IF NOT EXISTS user_milestones (
-  user_id       TEXT NOT NULL,
-  milestone     TEXT NOT NULL,  -- 'signup','magic_moment','second_session','paid','churned'
-  achieved_at   TEXT NOT NULL DEFAULT (datetime('now')),
-  metadata      TEXT,           -- JSON blob
-  PRIMARY KEY (user_id, milestone)
-);
-
-CREATE TABLE IF NOT EXISTS upgrade_prompts_shown (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id    TEXT NOT NULL,
-  trigger    TEXT NOT NULL,
-  feature    TEXT,
-  shown_at   TEXT NOT NULL DEFAULT (datetime('now')),
-  dismissed  INTEGER NOT NULL DEFAULT 0,
-  converted  INTEGER NOT NULL DEFAULT 0
-);
-```
-
-## Activation Dashboard (PostHog)
-
-Build one insight per funnel stage + pin to "Activation" dashboard:
-
-1. **Funnel chart** — 5 stages, weekly trend, segment by signup method
-2. **Retention table** — activated vs. not, 7/14/30 day columns
-3. **Time-to-activation histogram** — p50/p90 in minutes
-4. **Upgrade prompt conversion rate** — by trigger type
-5. **Magic-moment correlation heatmap** — which events precede paid conversion
-
-## See
-
-- `analytics-configuration` — PostHog init + standard events
-- `feature-flags-and-experiments` — A/B test upgrade prompts
-- `conversion-optimization` — landing page + CTA patterns
-- `stripe-billing` / `square-payments` — subscription_started → revenue
+- Show counts, adjacent-stage rates, time to activation, retention and payment outcomes. Mark an empty denominator unavailable.
+- Compare the same acquisition method and cohort window. Investigate instrumentation and rollout changes before treating a drop as a product issue.
+- Verify payment ownership in [Stripe billing](stripe-billing.md) or [Square payments](square-payments.md) when requested.

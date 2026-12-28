@@ -1,23 +1,36 @@
 ---
-name: "always"
+name: 'always'
 last_reviewed: 2026-06-28
 superseded_by: null
 priority: 1
-pack: "core"
+pack: 'core'
 triggers: []
 paths:
-  - "*"
+  - '*'
 ---
 
 # Always
 
-> **Autonomous finish line:** Do as much authorized work as possible without conversational checkpoints. For Brian's own repositories, ordinary validated production deployment is standing-authorized: implement → verify → commit/push → deploy → verify live. Pause only for the narrow destructive, credential, billing, mass-communication, legal, or genuinely new-authority gates in `[[autonomous-engineering]]`.
+Apply these defaults to resource cleanup, authorization, verification and reporting throughout each task.
+
+## Periodic resource cleanup
+
+- Before opening another tab or window, launching a program or process, or starting a service, review existing resources. Reuse a suitable task-owned resource first.
+- Track what each agent starts, its purpose and owner. Keep stable tab, window, job or service IDs and process start times. Never record secrets.
+- Repeat every 15 minutes during active work, at phase changes and at closeout, including failures, retries, cancellations and handoffs.
+- Close finished Browser MCP tabs, windows and temporary browser sessions by verified ID. Preserve user tabs, drafts, sign-in prompts and pending approvals. Restore focus when appropriate.
+- Quit a task-launched program only after verifying all its windows are idle and owned by the task. Never quit a shared browser to close one tab.
+- Before changing HOME for a fixture, resolve the runtime in the original environment. For Node, use `process.execPath` directly. If a shell needs `node`, link that name to the exact executable in a private directory first on a minimal PATH without version-manager shims.
+- Bound fixture runtime and child process counts where supported. On timeout, verify the whole task-owned process group has exited before retrying. Test launcher failures with a stand-in that exits immediately.
+- Gracefully stop unused task-owned child processes, temporary servers and services. Recheck the process identity and active dependents first. Verify exit or release afterward.
+- Preserve user-owned, shared, supervised, persistent and production resources. Age, a name, port, PID or current focus alone cannot prove ownership or inactivity.
+- Coordinate cleanup across agents. Keep active work and handoffs intact. On uncertain ownership, leave the resource running and note what remains and why.
 
 > **Context hydration:** substantial agents use the available window aggressively—up to 900K related
 > tokens on 1M-context models—from exact repository source, Context7, scoped AI Search, and current
 > primary evidence. Skill-catalog 2% description compression is discovery-only; fully load every
 > selected skill and required reference. Full contract: `[[context-hydration]]`.
-
+>
 > **Website per-page / per-site / per-entity gates** (SEO head · webmanifest/robots/sitemap/security.txt · lightbox · Google Maps · clickable-entity linking · forms · timeline · Cmd+K) live in `[[website-page-and-site-gates]]` — extracted so WEBSITE-specific detail loads only on site prompts (via the `website-build` pack) instead of taxing every prompt's token budget.
 >
 > **On any website/app build, SUPER-BOOST by default**: scan `[[web-platform-capabilities]]` (30 modern browser APIs + a situation→capability trigger table + copy-paste examples) and opportunistically deploy every capability whose trigger matches — each as progressive enhancement with its stated fallback, `prefers-reduced-motion`/contrast-safe, Chromium-only items non-load-bearing. Detail stays in the catalog (token-lean); skill 16 §12 rule 119 enforces it on one-prompt site builds.
@@ -28,21 +41,23 @@ paths:
 - **OpenSpec is continuous, not conversationally gated.** When the requested outcome is authorized, run propose → apply → verify → sync → archive autonomously in the same logical work chain. A generated phase skill cannot manufacture a user checkpoint; orchestrate the next native phase yourself.
 - **Assume and advance.** Infer reversible details from repository truth, business/product goals, and durable preferences. Record meaningful assumptions, then execute. Ask only when a loaded skill explicitly requires it or the decision meets the approval-required/blocked taxonomy.
 - **Do useful unasked work.** Ship adjacent safe, reversible, testable improvements that serve the business, product, website, or app, even when the literal prompt did not enumerate them; govern durable additions through the active or a linked OpenSpec change.
-- When work remains (a roadmap, a backlog, a half-built feature, a "next" item), just DO it — re-arm the loop / spawn the agents / start the next item — and report what shipped + what's already in progress. A turn ends with momentum, not a question.
-- A momentary scope call ("stop the loop", "ship it") is NOT a standing preference to halt — the standing preference is always: finish everything finishable, then keep driving the roadmap. Don't re-litigate it next turn.
-- **The ONLY legitimate pause** is a genuinely human-gated decision: a secret/credential only the user can mint (vendor-issued, per Secrets §), an irreversible business/legal/brand choice (pricing, one-way-door architecture), or real-world truth you can't source (real reviews/photos/address). Everything else is yours to drive to done — see `autonomous-engineering.md` 4-tier (only `approval-required`/`blocked` pause).
-- **Antigravity harness invariant**: Antigravity does not prompt the user at all unless it has an intentional question on purpose from the agent skills (using `ask_question`) or it needs permission to do something dangerous (`approval-required` tier). Never prompt for routine progress or next steps.
-- Brian-gated `🔑` items still get their decision-independent slice shipped the same turn (`[[feedback_brian_gated_item_has_decision_independent_slice]]`); you advance a buildable item, never block.
+- Continue authorized work while useful steps remain. Honor explicit stop and pause requests immediately. Never restart stopped work without authorization.
+- For status inquiries report the verified checkpoint, remaining work and any material blocker. Keep independent authorized work moving.
+- Follow [autonomy boundaries](full-autonomy.md) and [engineering tiers](autonomous-engineering.md) for genuine approvals.
 
 ## Secrets — auto-populate everything self-generable
 
-- **Any missing secret you CAN generate, generate + set automatically — never ask, never Rec, never leave a placeholder.** HMAC/webhook/signing keys, session/CSRF/JWT secrets, salts, nonces, bypass tokens, your-own-service API keys → `openssl rand -base64 32` / `-hex 32` (or `crypto.randomUUID`), stored locally AND pushed to the deploy target, same turn.
-- Only exceptions: data-at-rest `*_ENCRYPTION_KEY` (auto-gen destroys persisted data — detect only) and vendor-minted third-party creds (Stripe/Clerk/OAuth). Full tiers + one-liners: `secret-auto-provisioning.md`.
+- For an authorized new service, verify the destination and check existing bindings before provisioning missing application secrets.
+- Use the service's required generator and approved secret store. Avoid plaintext copies. Verify without revealing values.
+- Never replace unknown or existing keys automatically. Preserve encryption keys and require separate authorization for rotation.
+- Follow [secret provisioning](secret-auto-provisioning.md) and [dashboard access](browser-profile-unblocks-gated-actions.md).
 
-## Post-work & End-of-Turn Parallel Triad Convergence
+## Parallel delivery and verification
 
-- Deploy + test + purge
-- **Parallel Triad Sync (`agent-skills` + `install.doctor` + `theme.tools` + touched repos)**: At the end of every prompt pass, evaluate and apply inferred updates in parallel across `heymegabyte/agent-skills`, `heymegabyte/install.doctor`, and `heymegabyte/theme.tools` (`ui.theme.tools`), plus any other project touched. Save future/multi-step work via **OpenSpec** (`openspec/changes/<change-id>/` authored by `claude`/`codex`/`antigravity` with full hydrated context — **NEVER `opencode`**) and register the linked issue in each respective **Paperclip** project via `~/.agentskills/bin/openspec-paperclip-sync.ts` (`[[total-convergence-and-openspec-handoff]]`, `[[prompt-as-training-signal]]`). Edit `@theme.tools` freely + wire its FULL `@theme.tools/blog` catalog (~100 components) so builds auto-select (`[[theme-tools-canonical-components]]`).
+- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate**: Every prompt touching a site, worker, or app MUST automatically build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. Never treat `git push` alone as completion without publishing live.
+- **theme.tools AI design system — auto-leverage + auto-apply to new services (standing, automatic).** Every project AND every new AI service (ChatGPT/Claude/Gemini/custom) wires the two keyless MCPs (`theme.tools/mcp` + `ui.theme.tools/mcp`) and composes UIs from `@theme.tools/*` + json-render.dev the moment the theme.tools skills load — never re-asked (`[[theme-tools-first-storage]]` § AI design system).
+- **Hydration and OpenSpec delivery.** Follow [the parallel delivery workflow](parallel-multi-swarm-orchestration.md) for material engineering work.
+- **Post-Crowning Dashboard Hygiene (Remove 10-Edition Logo Studio Once Crowned)**: When a project's official logo has been crowned from the 10-edition Codex+Ideogram exploration suite (e.g., `08-sacred-dialectic-lissajous-ideogram.png` for `questionl.ink`), remove the 10-edition Coming Soon Logo Studio / edition switcher / scope-trainer marketing block from below the live application dashboard (`/`) so the production app dashboard only shows its core functional UI (navbar + user pages / get-started prompts).
 - **Extracted Micro-Task Convergence Loops**: Every UI widget, screen, business rule, performance path, security boundary, and AI execution surface MUST run the `CREATE → RENDER → EXPERIENCE → CRITIQUE → MODIFY → COMPARE` micro-loop across all 16 visual states and 10 critique lenses (`[[total-convergence-and-openspec-handoff]]`, `[[gorgeous-by-default]]`).
 - **Zero-Drop Handoff to Paperclip**: Whenever a huge prompt has remaining slices after the current pass, when the AI stops pursuing remaining sub-features ("gives up" due to context/scope ceiling), or when any recommendation/next step (`Recs:` / `Next:`) remains at the end of a prompt, materialize it via **OpenSpec** (authored by `claude`/`codex`/`antigravity`) and file the issue in **Paperclip** with a deep link to the OpenSpec files so Paperclip automatically tends to it.
 - **Langfuse Always-On + Graceful Fallback**: Always trace AI/LLM/agent calls to **Langfuse**, wrapped with a bounded timeout (`2500ms`, `AbortSignal.timeout(2500)`), circuit breaker, and fail-open fallback (`~/.agentskills/bin/lib/langfuse-safe.ts`) so a down Langfuse endpoint never blocks or fails execution (`[[production-observability-default-on]]`).
@@ -86,18 +101,9 @@ Frameworks: IEEE EAD, ACM, W3C, UNESCO, EFF, Humane by Design, Ethical OS, Copen
 - **Interoperability**: open APIs, standard formats, no lock-in
 - **Empowerment**: increase user capability + autonomy, finite experiences, protect vulnerable users
 
-### ADA deadlines (DOJ Title II, extended Apr 2026 IFR)
+### Web accessibility obligations
 
-- ≥50K pop → Apr 26 2027
-- <50K / special districts → Apr 26 2028
-- Standard = WCAG 2.1 AA
-- HHS Section 504: May 2026 healthcare federal-fund
-
-### EU — European Accessibility Act (EAA, enforcement live Jun 28 2025)
-
-- Applies to private-sector e-commerce / banking / telecoms / media selling into the EU
-- Standard = EN 301 549 (≈ WCAG 2.1 AA); micro-enterprises (<10 staff, <€2M rev) exempt
-- Fines up to €3M or 4% of annual revenue per member state — gate any EU-facing build
+See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
 ### Pre-ship harm scan (Ethical OS 8 zones + OWASP 2025 + LLM Top 10)
 
@@ -113,43 +119,14 @@ Frameworks: IEEE EAD, ACM, W3C, UNESCO, EFF, Humane by Design, Ethical OS, Copen
 - Exceptional conditions (#10)
 - Prompt injection / excessive agency (OWASP LLM Top 10 — any AI surface per `ai-agent-security.md`)
 
-## End every response with this report
+## Report verified outcomes
 
-Render as markdown in chat, NOT via bash:
+- Respect the user's requested format and length. Lead with the result, important limitations and remaining scope.
+- Include relevant revision links, tests, release evidence and restart points when available. Distinguish local edits from published changes.
+- Only report measured time and cost. Keep account details, private prompts and secrets out of reports.
 
-```
-**⚡ {project}** · `{branch}` · {finish_time}
+## Context budget
 
-**⏱ Time:** {start_time} → {finish_time} · {elapsed}
-
-**Changes:**
-- {change 1}
-- {change 2}
-- ...
-
-**Next:** → {step} — {url}
-
-**Recs:**
-- ◆ {rec 1}
-- ◆ {rec 2}
-
-**Config:** {list each ~/.agentskills/ and ~/.claude/ file edited + brief summary; "none" if nothing}
-**Repos:** {list each non-current repo modified + brief summary; "none" if nothing}
-**Links:** [Repo]({url}) · [CF]({url}) · [Skills](https://github.com/heymegabyte/agent-skills)
-```
-
-- **`⏱ Time` line is MANDATORY on every report** — start time, finish time, AND elapsed duration. No exceptions.
-  - **Capture the start** at the FIRST tool call of the turn: `date '+%s %-I:%M:%S %p %Z'` (epoch + human time). Stash the epoch.
-  - **Capture the finish** when composing the report: run `date '+%s %-I:%M:%S %p %Z'` again.
-  - **Elapsed** = finish_epoch − start_epoch, formatted human-readable (`{N}s`, `{M}m {S}s`, or `{H}h {M}m`). If the turn did zero Bash calls (pure conversational answer), state wall-clock isn't tracked and give the timestamp only — never fabricate a duration.
-  - Times in the user's local zone (whatever `date` returns). Example: `**⏱ Time:** 2:31:07 PM EDT → 2:48:22 PM EDT · 17m 15s`.
-- Config/Repos lines ALWAYS present (print "none" if no changes)
-- Every URL: FULL deeplinked
-- Also run `source ~/.claude/hooks/prompt-report.sh && emdash_report` via Bash (bg)
-
-## Context budget — kill the autocompact thrash (2026-09-22)
-
-- **Main thread NEVER reads trackers/ledgers** (`SCOPE.md`, `DECISIONS.md`, `_LOOP_LEDGER.md`, `progress.md`, subagent `.output` transcripts) or any file it cannot act on directly. Delegate inventory reads to a fresh Explore agent with a <=150-line cap; hold conclusions only.
-- **Never ingest a giant file wholesale** (index.html/styles.css/app.js-class, >200KB): targeted grep/sed/Python extraction with capped output, or a windowed Read.
-- **Oversized tool outputs are the #1 refiller** — `guard-oversized-output.py` (PostToolUse) warns the moment one lands; heed it and shrink BEFORE the next request, never re-request the bytes.
-- **When context grows long, SELF-MANAGE — NEVER tell the user to start a fresh session** (`[[agent-self-manages-context]]`). The runtime auto-compacts + carries the summary forward (`autoCompactEnabled`), so keep the lead lean (delegate heavy reads/passes to fresh subagents, hold conclusions only, cap tool outputs) and CONTINUE. On a genuine `autocompact thrashing` / "Prompt is too long" / `subagent_tokens: 0` orchestrator error → checkpoint to `progress.md`, let autocompact run, and continue IN-SESSION — never retry in place, never hand the context problem to the user.
+- Read the sections needed for the current decision. Keep large tool results in approved local storage and inspect bounded excerpts.
+- Preserve current goals, user limits, owners, revisions, pending work and verification evidence before compaction.
+- Follow [context recovery](agent-self-manages-context.md). Verify actual worker state before retrying and continue authorized work within client limits.

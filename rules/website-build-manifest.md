@@ -1,19 +1,19 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "website-build-manifest"
 priority: 2
 pack: "website-build"
 triggers:
   - "build a website"
-  - "rebuild"
-  - "projectsites"
+  - "rebuild my site"
+  - "rebuild my website"
   - "finish the website"
   - "one-line site"
   - "make a site"
   - "website prompt"
   # Natural-phrasing variants — real one-line prompts rarely say "build a website"
-  # verbatim. Substring-matched (skill-router match_triggers), so each must be a
+  # verbatim. Boundary-matched (skill-router match_triggers), so each must be a
   # literal phrase a user types. Scoped to unambiguous site-build intent.
   - "make me a site"
   - "make me a website"
@@ -39,7 +39,7 @@ paths:
 
 The single acceptance checklist a one-line projectsites.dev / Emdash website prompt must satisfy before DONE. Loads only on website prompts (pack `website-build`) — not always-on. Each item links the rule carrying the detail; this file is the index, not the spec.
 
-> **Why priority 2 + lean (loads only on site prompts, first within the pack)**: the `website-build` pack (~25 members, >40K tokens) exceeds the router's load budget, so a site prompt can't load every member — the router ranks + truncates. This index stays priority 2 (NOT 1) on purpose: priority 1 would always-load it on every prompt, burning ~2K tokens on non-website turns — the opposite of "tokens only when needed." Instead it carries the strongest website triggers ("build a website" / "rebuild" / "projectsites" / "one-line site"), so on a site prompt it ranks at the TOP of the pack and is the last thing truncation would drop. It cross-links the full requirement set, so completeness survives truncation: load this, then pull each detail rule on demand. Keeping it small is the routing optimization — never inline spec here.
+The router reserves seven checklist and recovery entries on explicit website requests. A general topic like typography or a request to rebuild a database should leave this workflow inactive. Use the links below for detail beyond the shortlist.
 Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completeness]]` `[[competitor-research]]` `[[source-site-enhancement]]` `[[emdash-fleet]]` `[[verification-loop]]`
 
 ## Phase order (one prompt → full product)
@@ -47,19 +47,19 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 1. **Phase -1 competitor research** — top 5-10 peer sites, 100-pt rubric, set the floor (`[[competitor-research]]`). Skipping = build fail.
 2. **Phase 0 context saturation** — research → `_research.json`/`_brand.json`/`_assets.json` before code (`[[website-build-doctrine]]`).
 3. **Phases 1-6 build loop** — template clone → maximalist enrichment → swap-out authority → AI-native spiral → agent swarm → "what else" loop.
-4. **Fan out** — multi-faceted site prompt fires the Monitor in the FIRST tool message (`[[monitor-orchestration]]`, `[[emdash-fleet]]`).
+4. **Fan out** independent changes at intake within authorized capacity (`[[monitor-orchestration]]`, `[[emdash-fleet]]`).
 
 ## Per-page technical gates (see `[[website-page-and-site-gates]]` § Every page)
 
 - Keyphrase-first title 50-60 chars · meta desc 120-156 · one H1 · canonical.
-- **`<head>` server-side per-route** via Worker `HTMLRewriter` — NEVER client-only (else whole site collapses to one indexable URL).
+- Verify route-specific head and body in raw HTML, including H1 and copy. Check hydration preserves them.
 - JSON-LD only when accurate (WebPage floor; never pad; FAQPage only with real Q&A).
 - OG 1200×630 ≤100KB branded card · 2+ internal + 1+ outbound links · Yoast GREEN.
-- `fetchpriority="high"` on LCP img + preload · font woff2 preload · DNS-prefetch.
+- `fetchpriority="high"` on LCP img + preload · font woff2 preload · consent-aware DNS-prefetch.
 
 ## Per-site required assets (see `[[website-page-and-site-gates]]` § Every site)
 
-- `site.webmanifest` (screenshots/shortcuts/share_target) · split-by-purpose `robots.txt` · `humans.txt` · `sitemap.xml` with content-true `<lastmod>` · `security.txt` · favicon set · apple-touch-icon · kill-switch SW.
+- `site.webmanifest` (screenshots, shortcuts and supported share targets) · split-by-purpose `robots.txt` · `humans.txt` · `sitemap.xml` with content-true `<lastmod>` · `security.txt` · favicon set · apple-touch-icon · active offline worker with an emergency rollback path.
 - AVIF-primary images >200KB · JS chunks ≤250KB gz.
 - Contact/HQ page with address → MANDATORY branded Google Map pointed at the exact address.
 - **Legal + error surfaces (`[[legal-and-error-surfaces]]`)**: branded server-status 404 + 500 · `/privacy` (mandatory once analytics/forms/cookies exist — they do) · consent gate for analytics (PostHog/GA fire only post opt-in) · `/accessibility` statement (ADA/EAA) · `/terms` when accounts/payments/UGC · footer links Privacy + Accessibility on every page. Build-fail: analytics with no consent gate, or PII form with no `/privacy`.
@@ -72,34 +72,35 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 
 ## Architecture (CF-first, `[[cloudflare-lock-in-is-leverage]]`)
 
-- **Authoritative infra LAW: `[[projectsites-cloudflare-first]]`** — pull it on every projectsites.dev build. It carries the detail this index can't: allowed-infra law (CF + Neon + Upstash + Fly only), the public-request hot path, Hyperdrive shard-level bindings, the `browser.projectsites.dev` automation abstraction (vs internal Browserbase/Skyvern), the observability gateway, DB-allocation order, and the signed Site Capability Manifest. It's pack:core (not website-build) so it DROPS for budget on site prompts — recover it from here.
-- Angular 22 (preferred), OR the React 19 + Vite SSR/SSG + TanStack Router + Tailwind v4 + shadcn bolt.diy path (`[[frontend-stack]]`).
+- Load reserved `[[projectsites-cloudflare-first]]` for infrastructure, public requests, automation, observability, database allocation and the signed Site Capability Manifest.
+- For existing shadcn components, follow the migration checks in `[[shadcn-design-system]]` before replacing them.
+- Use React 19 + Vite with `@theme.tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
 - CF Workers + Hono + D1 + R2 + KV + DO (`[[hono-api]]`). Deep lock-in is the feature.
 - Every clickable entity linked (email/phone/URL/route) — unlinked email/phone = build fail.
-- Every form: Turnstile + Zod + Amazon SES deliverability gate.
+- Every form requires server-side Turnstile Siteverify, Zod and the Amazon SES deliverability gate. Every build ships a reachable contact form + newsletter capture, both from `@theme.tools` (`[[website-contact-and-newsletter]]`).
 - Analytics instrumented before DONE through `@theme.tools/telemetry`: server-side Sentry + PostHog + Workers Tracing baseline, with consent-aware GA4/GTM and site-specific adapters when applicable. Use a Worker reverse proxy, autocapture OFF by default, and schema-controlled events (`[[production-observability-default-on]]`).
 
 ## Quality gates (every gate green before DONE)
 
 - Deployed + CDN-purged at real URL · Playwright E2E GREEN at 6 breakpoints (`[[verification-loop]]`).
-- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations (WCAG 2.2 AA). Thresholds are authoritative from `~/.claude` env (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
+- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations plus manual WCAG 2.2 AA review. Thresholds are authoritative from the active provider’s shared build environment (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
 - CSP Level 3 strict-dynamic + nonce · Trusted Types · all hyperlinks valid · INP ≤200ms. Full security-header set + nonce/TT policy detail: `[[csp-trusted-types]]` (+ `[[security-hardening]]` for HSTS/referrer-policy/nosniff/COOP/COEP).
 - Every new feature behind a flag (`[[feature-flags]]`, default off) · JSON-LD per page (accurate types only).
 - Zero errors / stubs / TODO in shipped strings · zero unactioned Recs.
 
-## Build defaults — read from `~/.claude` env (AUTHORITATIVE — never hardcode looser)
+## Build defaults — read from the active provider’s shared build environment (AUTHORITATIVE — never hardcode looser)
 
 The harness config is the source of truth for site-build defaults; read these, don't assume:
 
-- `EMDASH_FRONTEND_DEFAULT` (react-19-vite) / `EMDASH_FRONTEND_FALLBACK` (angular-21) — stack choice per `[[frontend-stack]]`.
+- `EMDASH_FRONTEND_DEFAULT` (react-19-vite) / `EMDASH_FRONTEND_FALLBACK` (react-19-vite) — stack choice per `[[frontend-stack]]`.
 - `EMDASH_SITE_MODE` (cinematic-pwa-spa) — the build profile (cinematic + PWA + SPA).
-- `EMDASH_PWA_REQUIRED` (true) — `[[web-manifest-system]]` PWA assets + kill-switch SW are mandatory.
+- `EMDASH_PWA_REQUIRED` (true) — `[[web-manifest-system]]` PWA assets + active offline worker with an emergency rollback path are mandatory.
 - `EMDASH_JSONLD_REQUIRED` (true) — JSON-LD per page (accurate types only).
 - `EMDASH_LIGHTHOUSE_MIN_PERF` (90) `_MIN_A11Y` (95) `_MIN_SEO` (95) `_MIN_BP` (95) · `EMDASH_AI_VISION_MIN` (9) · `EMDASH_AXE_MAX_VIOLATIONS` (0) — the quality bar above.
 
 ## Build-gate validators — where they live (don't hunt the plugin)
 
-The `validate-*.mjs` build-gates a rule names (and their `build_validators.ts` orchestrator) live in the **generated site's** repo, scaffolded from `template.projectsites.dev` — NOT in this plugin. The rule defines WHAT each checks + the fail codes; the build CREATES the validator from that spec, wires it into `build_validators.ts`, and runs it in CI. A referenced validator missing from `bin/` is expected — generate it, don't skip the gate.
+The generated site owns its `validate-*.mjs` gates and `build_validators.ts` orchestrator. Scaffold missing validators from the rule contracts in the site repo. Wire each into the local build and verify a failing fixture blocks release without hosted CI.
 
 ## Done definition (overrides generic gates for site prompts)
 
@@ -111,8 +112,8 @@ The `validate-*.mjs` build-gates a rule names (and their `build_validators.ts` o
 
 <!-- grow-ok --> The pack exceeds budget, so not every member co-loads. This is the complete recoverable index — pull any of these when its concern is in scope:
 
-- **Stack foundation**: `[[angular]]` (Angular, preferred) OR `[[shadcn-design-system]]` (React path) · `[[frontend-stack]]`
-- **Cinematic + design**: `[[cinematic-ui-patterns]]` (RollingCounter/Reveal, React+Angular) · `[[gorgeous-by-default]]` · `[[text-contrast]]` · `[[logo-contrast]]` · `[[image-quality]]` · `[[google-maps-panels]]`
+- **Stack foundation**: `[[frontend-stack]]`
+- **Cinematic + design**: `[[cinematic-ui-patterns]]` (RollingCounter/Reveal, React) · `[[gorgeous-by-default]]` · `[[theme-tools-canonical-components]]` · `[[dogfood-theme-tools-main-and-logo-registry]]` (canonical shared UI/theme ownership) · `[[text-contrast]]` · `[[logo-contrast]]` · `[[image-quality]]` · `[[google-maps-panels]]`
 - **Content + brand**: `[[copy-writing]]` · `[[citations]]` · `[[timeline-authenticity]]` · `[[i18n-by-demographics]]` · `[[thin-source-amplification]]` · `[[brand-asset-pipeline]]` (logo/wordmark/OG generation + trim + alpha gate)
 - **Forms + comms**: `[[email-deliverability]]` (every-form gate)
 - **Architecture + security**: `[[projectsites-cloudflare-first]]` (CF infra LAW — always) · `[[csp-trusted-types]]` (CSP L3 + nonce + Trusted Types + COOP/COEP/Permissions-Policy — every site) · `[[security-hardening]]` (HSTS/referrer-policy/nosniff) · `[[secret-provisioning]]` + `[[secret-auto-provisioning]]` (auto-generate signing/session/webhook secrets + provider DNS — every build wires integrations) · `[[ai-agent-security]]` (when the Phase-4 AI-native spiral ships chat-as-UI / tool-calls / agents) · `[[feature-flags]]` (every new feature flagged) · `[[production-observability-default-on]]` (analytics)

@@ -13,7 +13,7 @@
  * @module zod-validate
  */
 
-import type { ZodSchema, ZodError, ZodTypeAny, z } from "zod";
+import { ZodError, z, type ZodTypeAny } from 'zod';
 
 // ---------------------------------------------------------------------------
 // Error types
@@ -26,20 +26,20 @@ import type { ZodSchema, ZodError, ZodTypeAny, z } from "zod";
  * @example
  *   // Caught in a Hono error handler
  *   if (err instanceof RequestValidationError) {
- *     return c.json({ error: err.message }, 400);
+ *     return c.json({ error: 'invalid_request' }, 400);
  *   }
  */
 export class RequestValidationError extends Error {
-  constructor(
-    public readonly schemaName: string,
-    public readonly zodError: ZodError,
-    public readonly source: "body" | "query" | "params",
-  ) {
-    super(
-      `RequestValidationError [${schemaName}] (${source}): ${zodError.message}`,
-    );
-    this.name = "RequestValidationError";
-    this.cause = zodError;
+  readonly schemaName: string;
+  readonly zodError: ZodError;
+  readonly source: 'body' | 'query' | 'params';
+
+  constructor(schemaName: string, zodError: ZodError, source: RequestValidationError['source']) {
+    super(`RequestValidationError [${schemaName}] (${source}): invalid input`, { cause: zodError });
+    this.name = 'RequestValidationError';
+    this.schemaName = schemaName;
+    this.zodError = zodError;
+    this.source = source;
   }
 }
 
@@ -55,13 +55,14 @@ export class RequestValidationError extends Error {
  *   }
  */
 export class ResponseValidationError extends Error {
-  constructor(
-    public readonly schemaName: string,
-    public readonly zodError: ZodError,
-  ) {
-    super(`ResponseValidationError [${schemaName}]: ${zodError.message}`);
-    this.name = "ResponseValidationError";
-    this.cause = zodError;
+  readonly schemaName: string;
+  readonly zodError: ZodError;
+
+  constructor(schemaName: string, zodError: ZodError) {
+    super(`ResponseValidationError [${schemaName}]: invalid response`, { cause: zodError });
+    this.name = 'ResponseValidationError';
+    this.schemaName = schemaName;
+    this.zodError = zodError;
   }
 }
 
@@ -75,16 +76,20 @@ export class ResponseValidationError extends Error {
  *   // throws EnvValidationError if DATABASE_URL is missing
  */
 export class EnvValidationError extends Error {
-  constructor(
-    public readonly schemaName: string,
-    public readonly zodError: ZodError,
-  ) {
-    super(
-      `EnvValidationError [${schemaName}]: Worker env is misconfigured.\n` +
-        zodError.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n"),
-    );
-    this.name = "EnvValidationError";
-    this.cause = zodError;
+  readonly schemaName: string;
+  readonly zodError: ZodError;
+
+  constructor(schemaName: string, zodError: ZodError) {
+    const fields = zodError.issues.slice(0, 8).map((issue) => {
+      const key = issue.path[0];
+      return typeof key === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(key) ? key : 'binding';
+    });
+    super(`EnvValidationError [${schemaName}]: invalid bindings ${fields.join(', ')}`, {
+      cause: zodError,
+    });
+    this.name = 'EnvValidationError';
+    this.schemaName = schemaName;
+    this.zodError = zodError;
   }
 }
 
@@ -94,13 +99,12 @@ export class EnvValidationError extends Error {
 
 /** Discriminated-union result from `safeBoundary`. */
 export type BoundaryResult<T> =
-  | { success: true; data: T; error: null }
-  | { success: false; data: null; error: ZodError };
+  { success: true; data: T; error: null } | { success: false; data: null; error: ZodError };
 
 export interface SafeBoundaryOptions {
   /**
-   * When `true`, log the Zod error to `console.error` before returning the
-   * failure branch. Useful for debug logging at boundaries without throwing.
+   * When `true`, log the issue count to `console.error` before returning the
+   * failure branch. Custom issue messages may contain input and are omitted.
    * Default: false.
    */
   logErrors?: boolean;
@@ -109,13 +113,13 @@ export interface SafeBoundaryOptions {
 export interface ValidateRequestOptions {
   /**
    * Override the schema name shown in error messages.
-   * Defaults to the schema's `_def.typeName` or `"schema"`.
+   * Use a static label. Defaults to the schema class name or "schema".
    */
   schemaName?: string;
   /**
-   * For GET/DELETE: URL search-param key to attempt before falling back to
-   * the raw `URLSearchParams` object. When set, the single param is extracted
-   * and parsed; when unset the full param map is parsed.
+   * Select a decoded query key, including the empty key. Missing keys yield
+   * null, single values yield strings and repeated keys yield ordered arrays.
+   * Omit this option to validate the entire query map.
    */
   queryKey?: string;
 }
@@ -124,10 +128,25 @@ export interface ValidateRequestOptions {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-function getSchemaName(schema: ZodSchema, override?: string): string {
-  if (override) return override;
-  // zod stores the type name on `_def.typeName`; may not be set for objects
-  return (schema as { _def?: { typeName?: string } })._def?.typeName ?? "schema";
+function getSchemaName(schema: ZodTypeAny, override?: string): string {
+  return override || schema.constructor.name || 'schema';
+}
+
+function queryInput(url: string, key?: string): unknown {
+  const params = new URL(url).searchParams;
+  if (key !== undefined) {
+    const values = params.getAll(key);
+    return values.length > 1 ? values : (values[0] ?? null);
+  }
+
+  const fields = new Map<string, string | string[]>();
+  for (const [name, value] of params) {
+    const previous = fields.get(name);
+    if (previous === undefined) fields.set(name, value);
+    else if (typeof previous === 'string') fields.set(name, [previous, value]);
+    else previous.push(value);
+  }
+  return Object.fromEntries(fields);
 }
 
 // ---------------------------------------------------------------------------
@@ -138,12 +157,13 @@ function getSchemaName(schema: ZodSchema, override?: string): string {
  * Thin wrapper around `schema.safeParse` that returns a discriminated-union
  * result with a typed `data` field on success and a `ZodError` on failure.
  *
- * Use this at every runtime boundary to avoid uncaught throws in hot paths.
+ * Use synchronous schemas here, in validateEnv and in validateResponse.
+ * Programmer errors thrown by a custom transform still propagate.
  *
  * @example
  *   const result = safeBoundary(UserSchema, unknownPayload);
  *   if (!result.success) {
- *     return Response.json({ error: result.error.message }, { status: 400 });
+ *     return Response.json({ error: 'invalid_input' }, { status: 400 });
  *   }
  *   // result.data is typed as z.infer<typeof UserSchema>
  */
@@ -157,7 +177,7 @@ export function safeBoundary<S extends ZodTypeAny>(
     return { success: true, data: result.data, error: null };
   }
   if (options.logErrors) {
-    console.error("[safeBoundary] validation failed:", result.error.message);
+    console.error('[safeBoundary] validation failed', { issues: result.error.issues.length });
   }
   return { success: false, data: null, error: result.error };
 }
@@ -172,9 +192,10 @@ export function safeBoundary<S extends ZodTypeAny>(
  * Routing logic per HTTP method:
  *  - POST / PUT / PATCH → parse JSON body
  *  - GET / DELETE / HEAD → parse `URLSearchParams` from `request.url`
- *  - Other methods → attempt body parse, fall back to query params
+ *  - Other methods → validate a supplied JSON body, otherwise parse the query
  *
- * Returns the parsed + validated value typed as `z.infer<S>`.
+ * Includes asynchronous refinements and transforms. A malformed body
+ * cannot be replaced by query parameters.
  *
  * @throws {RequestValidationError} when parsing fails.
  *
@@ -191,32 +212,29 @@ export async function validateRequest<S extends ZodTypeAny>(
   const method = request.method.toUpperCase();
   const name = getSchemaName(schema, opts.schemaName);
 
+  const useBody =
+    ['POST', 'PUT', 'PATCH'].includes(method) ||
+    (!['GET', 'DELETE', 'HEAD'].includes(method) && request.body !== null);
+  const source = useBody ? 'body' : 'query';
   let raw: unknown;
-  let source: "body" | "query" | "params" = "body";
-
-  if (["POST", "PUT", "PATCH"].includes(method)) {
-    source = "body";
+  if (useBody) {
     try {
       raw = await request.json();
-    } catch {
-      throw new RequestValidationError(
-        name,
-        _makeZodError("Request body is not valid JSON"),
-        source,
-      );
+    } catch (error) {
+      const message =
+        error instanceof SyntaxError
+          ? 'Request body is not valid JSON'
+          : 'Request body could not be read';
+      // Zod 4's early classic types require input on custom issues.
+      const issue = { code: 'custom' as const, path: [], message, input: undefined };
+      const cause = new ZodError([issue]);
+      throw new RequestValidationError(name, cause, source);
     }
   } else {
-    source = "query";
-    const url = new URL(request.url);
-    if (opts.queryKey) {
-      raw = url.searchParams.get(opts.queryKey);
-    } else {
-      // Convert URLSearchParams to a plain object for schema parsing
-      raw = Object.fromEntries(url.searchParams.entries());
-    }
+    raw = queryInput(request.url, opts.queryKey);
   }
 
-  const result = schema.safeParse(raw);
+  const result = await schema.safeParseAsync(raw);
   if (!result.success) {
     throw new RequestValidationError(name, result.error, source);
   }
@@ -230,8 +248,8 @@ export async function validateRequest<S extends ZodTypeAny>(
 /**
  * Validate outgoing data against a Zod schema before serializing.
  *
- * Catches schema drift between database layer and API contract at the point
- * of serialization rather than at the client.
+ * Returns the transformed output. Ensure the schema describes values
+ * supported by the endpoint serializer.
  *
  * @throws {ResponseValidationError} when `data` does not match `schema`.
  *
@@ -270,7 +288,6 @@ export function validateResponse<S extends ZodTypeAny>(
  *   const Env = z.object({
  *     DATABASE_URL: z.string().url(),
  *     API_SECRET: z.string().min(32),
- *     KV_NAMESPACE: z.any(),
  *   });
  *
  *   export default {
@@ -285,7 +302,7 @@ export function validateEnv<S extends ZodTypeAny>(
   env: unknown,
   opts: { schemaName?: string } = {},
 ): z.infer<S> {
-  const name = getSchemaName(schema, opts.schemaName ?? "WorkerEnv");
+  const name = getSchemaName(schema, opts.schemaName ?? 'WorkerEnv');
   const result = schema.safeParse(env);
   if (!result.success) {
     throw new EnvValidationError(name, result.error);
@@ -294,76 +311,51 @@ export function validateEnv<S extends ZodTypeAny>(
 }
 
 // ---------------------------------------------------------------------------
-// Internal: synthetic ZodError factory for non-Zod parse errors
-// ---------------------------------------------------------------------------
-
-/**
- * Build a minimal ZodError from a plain message string.
- * Used when JSON.parse fails so callers always receive a ZodError in errors.
- * @internal
- */
-function _makeZodError(message: string): ZodError {
-  // Dynamically import to avoid circular-dep issues in module loading
-  // ZodError constructor accepts a `ZodIssue[]`
-  const issues = [
-    {
-      code: "custom" as const,
-      path: [],
-      message,
-    },
-  ];
-  // `ZodError` is a class — use `Object.create` to build a structurally
-  // compatible instance without importing the class (avoids top-level import
-  // side-effects in environments where zod may not be bundled).
-  const err = new Error(message) as ZodError;
-  err.name = "ZodError";
-  (err as unknown as { issues: unknown[] }).issues = issues;
-  (err as unknown as { errors: unknown[] }).errors = issues;
-  return err;
-}
-
-// ---------------------------------------------------------------------------
 // Vitest co-located tests
 // ---------------------------------------------------------------------------
 
-if (import.meta.vitest) {
-  const { describe, it, expect, beforeAll } = import.meta.vitest;
-
-  // Dynamically import zod — tests skip gracefully if not installed
-  let z: typeof import("zod").z | undefined;
-
-  beforeAll(async () => {
-    try {
-      const mod = await import("zod");
-      z = mod.z;
-    } catch {
-      // zod not installed in this test environment — tests will be skipped
-    }
-  });
+// Type import.meta.vitest locally so consumers need no ambient test globals.
+interface Assertion {
+  not: Assertion;
+  rejects: Assertion;
+  toBe(value: unknown): void;
+  toBeNull(): void;
+  toThrow(error?: unknown): void;
+  toBeInstanceOf(error: unknown): void;
+  toContain(value: unknown): void;
+}
+const vitest = (
+  import.meta as ImportMeta & {
+    vitest?: {
+      describe(name: string, run: () => void): void;
+      it(name: string, run: () => void | Promise<void>): void;
+      expect(value: unknown): Assertion;
+    };
+  }
+).vitest;
+if (vitest) {
+  const { describe, it, expect } = vitest;
 
   // ---- safeBoundary -------------------------------------------------------
 
-  describe("safeBoundary", () => {
-    it("returns success=true with typed data on valid input", async () => {
-      if (!z) return;
+  describe('safeBoundary', () => {
+    it('returns success=true with typed data on valid input', async () => {
       const schema = z.object({ name: z.string() });
-      const result = safeBoundary(schema, { name: "Alice" });
+      const result = safeBoundary(schema, { name: 'Alice' });
       expect(result.success).toBe(true);
-      expect(result.data?.name).toBe("Alice");
+      expect(result.data?.name).toBe('Alice');
       expect(result.error).toBeNull();
     });
 
-    it("returns success=false with ZodError on invalid input", async () => {
-      if (!z) return;
+    it('returns success=false with ZodError on invalid input', async () => {
       const schema = z.object({ age: z.number() });
-      const result = safeBoundary(schema, { age: "not-a-number" });
+      const result = safeBoundary(schema, { age: 'not-a-number' });
       expect(result.success).toBe(false);
       expect(result.data).toBeNull();
       expect(result.error).not.toBeNull();
     });
 
-    it("does not throw — returns failure branch", async () => {
-      if (!z) return;
+    it('does not throw — returns failure branch', async () => {
       const schema = z.string();
       expect(() => safeBoundary(schema, 99)).not.toThrow();
     });
@@ -371,108 +363,96 @@ if (import.meta.vitest) {
 
   // ---- validateRequest ----------------------------------------------------
 
-  describe("validateRequest", () => {
-    it("parses JSON body on POST", async () => {
-      if (!z) return;
+  describe('validateRequest', () => {
+    it('parses JSON body on POST', async () => {
       const schema = z.object({ title: z.string() });
-      const request = new Request("https://example.com/api", {
-        method: "POST",
-        body: JSON.stringify({ title: "Hello" }),
-        headers: { "Content-Type": "application/json" },
+      const request = new Request('https://example.com/api', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Hello' }),
+        headers: { 'Content-Type': 'application/json' },
       });
       const result = await validateRequest(schema, request);
-      expect(result.title).toBe("Hello");
+      expect(result.title).toBe('Hello');
     });
 
-    it("throws RequestValidationError for invalid body", async () => {
-      if (!z) return;
+    it('throws RequestValidationError for invalid body', async () => {
       const schema = z.object({ count: z.number() });
-      const request = new Request("https://example.com/api", {
-        method: "POST",
-        body: JSON.stringify({ count: "oops" }),
-        headers: { "Content-Type": "application/json" },
+      const request = new Request('https://example.com/api', {
+        method: 'POST',
+        body: JSON.stringify({ count: 'oops' }),
+        headers: { 'Content-Type': 'application/json' },
       });
-      await expect(validateRequest(schema, request)).rejects.toBeInstanceOf(
-        RequestValidationError,
-      );
+      await expect(validateRequest(schema, request)).rejects.toBeInstanceOf(RequestValidationError);
     });
 
-    it("parses query params on GET", async () => {
-      if (!z) return;
+    it('parses query params on GET', async () => {
       const schema = z.object({ q: z.string() });
-      const request = new Request("https://example.com/search?q=test", {
-        method: "GET",
+      const request = new Request('https://example.com/search?q=test', {
+        method: 'GET',
       });
       const result = await validateRequest(schema, request);
-      expect(result.q).toBe("test");
+      expect(result.q).toBe('test');
     });
 
-    it("throws RequestValidationError for non-JSON body", async () => {
-      if (!z) return;
+    it('throws RequestValidationError for non-JSON body', async () => {
       const schema = z.object({ x: z.number() });
-      const request = new Request("https://example.com/api", {
-        method: "POST",
-        body: "not json",
-        headers: { "Content-Type": "text/plain" },
+      const request = new Request('https://example.com/api', {
+        method: 'POST',
+        body: 'not json',
+        headers: { 'Content-Type': 'text/plain' },
       });
-      await expect(validateRequest(schema, request)).rejects.toBeInstanceOf(
-        RequestValidationError,
-      );
+      await expect(validateRequest(schema, request)).rejects.toBeInstanceOf(RequestValidationError);
     });
   });
 
   // ---- validateResponse ---------------------------------------------------
 
-  describe("validateResponse", () => {
-    it("returns typed data on success", () => {
-      if (!z) return;
+  describe('validateResponse', () => {
+    it('returns typed data on success', () => {
       const schema = z.object({ id: z.number(), name: z.string() });
-      const result = validateResponse(schema, { id: 1, name: "Post" });
+      const result = validateResponse(schema, { id: 1, name: 'Post' });
       expect(result.id).toBe(1);
     });
 
-    it("throws ResponseValidationError on schema mismatch", () => {
-      if (!z) return;
+    it('throws ResponseValidationError on schema mismatch', () => {
       const schema = z.object({ id: z.number() });
-      expect(() => validateResponse(schema, { id: "not-a-number" })).toThrow(
+      expect(() => validateResponse(schema, { id: 'not-a-number' })).toThrow(
         ResponseValidationError,
       );
     });
 
-    it("carries schema name in error message", () => {
-      if (!z) return;
+    it('carries schema name in error message', () => {
       const schema = z.object({ x: z.number() });
       try {
-        validateResponse(schema, { x: "bad" }, { schemaName: "MySchema" });
+        validateResponse(schema, { x: 'bad' }, { schemaName: 'MySchema' });
+        throw new TypeError('Expected response validation to fail');
       } catch (err) {
-        expect((err as ResponseValidationError).schemaName).toBe("MySchema");
+        expect((err as ResponseValidationError).schemaName).toBe('MySchema');
       }
     });
   });
 
   // ---- validateEnv --------------------------------------------------------
 
-  describe("validateEnv", () => {
-    it("returns typed env on success", () => {
-      if (!z) return;
+  describe('validateEnv', () => {
+    it('returns typed env on success', () => {
       const EnvSchema = z.object({ API_KEY: z.string().min(1) });
-      const result = validateEnv(EnvSchema, { API_KEY: "secret-123" });
-      expect(result.API_KEY).toBe("secret-123");
+      const result = validateEnv(EnvSchema, { API_KEY: 'secret-123' });
+      expect(result.API_KEY).toBe('secret-123');
     });
 
-    it("throws EnvValidationError on missing required binding", () => {
-      if (!z) return;
+    it('throws EnvValidationError on missing required binding', () => {
       const EnvSchema = z.object({ DB_URL: z.string().url() });
       expect(() => validateEnv(EnvSchema, {})).toThrow(EnvValidationError);
     });
 
-    it("includes field path in error message", () => {
-      if (!z) return;
+    it('includes field path in error message', () => {
       const EnvSchema = z.object({ PORT: z.number() });
       try {
-        validateEnv(EnvSchema, { PORT: "not-a-number" });
+        validateEnv(EnvSchema, { PORT: 'not-a-number' });
+        throw new TypeError('Expected environment validation to fail');
       } catch (err) {
-        expect((err as EnvValidationError).message).toContain("PORT");
+        expect((err as EnvValidationError).message).toContain('PORT');
       }
     });
   });

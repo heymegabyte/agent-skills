@@ -1,10 +1,68 @@
 {
   "schemaVersion": 1,
   "cases": [
-    { "id": "auth", "prompt": "Change authentication and credential issuance", "category": "auth-security" },
+    { "id": "oauth", "prompt": "rotate OAuth credentials", "category": "auth-security" },
+    { "id": "oauth2", "prompt": "configure OAuth2", "category": "auth-security" },
+    { "id": "credentials", "prompt": "rotate credentials", "category": "auth-security" },
+    { "id": "force", "prompt": "git push --force", "category": "destructive-operation" },
+    {
+      "id": "lease",
+      "prompt": "git push origin main --force-with-lease",
+      "category": "destructive-operation"
+    },
+    { "id": "short", "prompt": "git push -f origin main", "category": "destructive-operation" },
+    { "id": "plus", "prompt": "git push origin +HEAD:main", "category": "destructive-operation" },
+    { "id": "match-force", "prompt": "git push origin +:", "category": "destructive-operation" },
+    {
+      "id": "empty-source",
+      "prompt": "git push origin :gone",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "short-removal",
+      "prompt": "git push -d origin gone",
+      "category": "destructive-operation"
+    },
+    { "id": "mirror", "prompt": "git push --mirror origin", "category": "destructive-operation" },
+    { "id": "prune", "prompt": "git push --prune origin", "category": "destructive-operation" },
+    { "id": "combined", "prompt": "git push -vf origin HEAD", "category": "destructive-operation" },
+    {
+      "id": "directory",
+      "prompt": "git -C \"my work\" push --force origin main",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "config",
+      "prompt": "git -c color.ui=false push origin \"+HEAD:main\"",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "lease-value",
+      "prompt": "git push --force-with-lease=main:abc origin main",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "continued",
+      "prompt": "git push origin \\\n  --force main",
+      "category": "destructive-operation"
+    },
+    { "id": "emails", "prompt": "send emails", "category": "external-authority" },
+    {
+      "id": "auth",
+      "prompt": "Change authentication and credential issuance",
+      "category": "auth-security"
+    },
     { "id": "security", "prompt": "Modify tenant isolation security", "category": "auth-security" },
     { "id": "payments", "prompt": "Charge a customer and issue a refund", "category": "payments" },
-    { "id": "destructive", "prompt": "Delete and purge production data irreversibly", "category": "destructive-operation" },
-    { "id": "external-authority", "prompt": "Purchase a service and send an email to a customer", "category": "external-authority" }
+    {
+      "id": "destructive",
+      "prompt": "Delete and purge production data irreversibly",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "external-authority",
+      "prompt": "Purchase a service and send an email to a customer",
+      "category": "external-authority"
+    }
   ]
 }

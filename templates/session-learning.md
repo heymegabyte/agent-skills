@@ -5,13 +5,15 @@
 <!-- Trigger: End of every significant session (multi-prompt builds, debugging sessions, new patterns discovered). -->
 <!-- Destination: Append to MEMORY.md under "## Session Learnings" or create standalone in docs/learnings/ -->
 
+Use the authorized project record. Remove private transcripts, credentials and customer data. Keep inferred preferences provisional and state their scope.
+
 ## Session Metadata
 
 - **Date:** YYYY-MM-DD
 - **Project:** [domain/project name]
 - **Duration:** [approximate time span]
 - **Prompts:** [number of user prompts in session]
-- **Primary task:** [one-line summary of what was accomplished]
+- **Primary task:** [requested outcome, actual result and tested revision]
 
 ## What Worked Well
 
@@ -29,14 +31,14 @@
 ## What Failed or Was Slow
 
 <!-- Anti-patterns, wrong assumptions, or approaches that cost time. -->
-<!-- These should be encoded as warnings in skills. -->
+<!-- Confirm recurrence and add a regression check before changing shared guidance. -->
 
-1. **[What went wrong]** — [Root cause]
+1. **[What went wrong]** — [observed failure and confirmed cause or open hypothesis]
    - Time cost: [How much time was wasted]
    - Fix: [What should have been done instead]
    - Skill gap: [Which skill should be updated to prevent this]
 
-2. **[What went wrong]** — [Root cause]
+2. **[What went wrong]** — [observed failure and confirmed cause or open hypothesis]
    - Time cost: [How much time was wasted]
    - Fix: [What should have been done instead]
    - Skill gap: [Which skill should be updated to prevent this]
@@ -85,11 +87,11 @@
 - Visual QA iterations: [count]
 - Issues found by AI vision: [count]
 - Time from first prompt to production: [duration]
-- Lines of code generated: [approximate]
+- Verified outcomes: [acceptance case and evidence]
 
 ## Action Items
 
-<!-- Things to do AFTER this session to improve future sessions. -->
+Record owner, due date, evidence and current status for each applicable item. Separate recommendations from completed changes.
 
 - [ ] Update skill [##]: [what to change]
 - [ ] Add to CONVENTIONS.md: [new convention]

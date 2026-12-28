@@ -1,18 +1,22 @@
 ---
 policy_id: operational-prompt-hydration
-policy_version: 1.0.0
+policy_version: 1.6.0
 core_digest_algorithm: sha256
-core_digest: 05ee082f51394e1ad5e106e7991c504903412d64487eb7a62dcd2185bdb9bd65
+core_digest: 051e3c4eac5d01f20856bb03a794d2487bda9933e9811c45cf4be7b2887920fa
 status: canonical
 ---
 
 # Operational Prompt Hydration Policy
 
-> Hydrate engineering requests into complete intended outcomes using repository context, current research, explicit requirements, and recorded assumptions. Use a small team of role-based agents to challenge the architecture, then express the work in OpenSpec and execute independent tasks in parallel. Build reusable capabilities in theme.tools and consume its packages. Verify behavior, update documentation, and promptly commit and push coherent changes to main. Learn reusable lessons and user preferences from evidence. After delivering the requested outcome, implement applicable improvements and repeat across the product until no justified work remains or execution must pause. Preserve exact resumable state. Respect explicit scope, current user corrections, platform constraints, and existing authorization.
+> Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During intake and implementation, inspect current context for reusable code and evidence-backed improvements, and record them in OpenSpec. Put any code an instantaneous SaaS generator could reuse in theme.tools by default, keeping product repositories thin around domain-specific composition. Extract verified host configuration, provisioning, and security posture improvements to install.doctor. Put transferable agent procedures and prompt policy in heymegabyte/agent-skills. Route other domain-specific improvements to the repository that owns the capability, and migrate affected consumers under existing authorization. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state. Use exact source and tests for implementation facts and OpenSpec for requirements. Use direct reads for literals, scoped Codebase Memory plus current source for relationships, local Context Mode for substantial evidence, and screenshots for visual review. Use qualified RTK filtering for eligible human-readable shell output. Keep structured, byte-sensitive, and decision-critical evidence raw. Follow emitted `rtk recall <hash>` before rerunning, and use `rtk bypass` for deliberate raw execution.
 
 This file is the sole canonical copy of the compact core. Generated instruction surfaces may embed it only inside managed blocks carrying this policy ID, version, core digest, and an explicit source revision. Detailed procedures belong to the focused sources below and must not be copied back into this policy.
 
 ## Focused procedures
+
+- Evidence routing and continuity in [Context Engineering](../01-operating-system/context-engineering.md)
+
+- Shell output, exact-output exceptions, and recovery: [Output Compression](../01-operating-system/output-compression.md)
 
 - First-stage intake and proportional scope: [`01-operating-system/SKILL.md`](../01-operating-system/SKILL.md) and [`02-goal-and-brief/SKILL.md`](../02-goal-and-brief/SKILL.md)
 - Architecture and OpenSpec: [`05-architecture-and-stack/SKILL.md`](../05-architecture-and-stack/SKILL.md) and [`rules/openspec-operating-contract.md`](../rules/openspec-operating-contract.md)

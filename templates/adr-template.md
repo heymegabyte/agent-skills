@@ -14,6 +14,8 @@
 
 YYYY-MM-DD
 
+Record the decision owner, review participants, approval evidence and source revision. Leave proposed decisions open until accepted.
+
 ## Context
 
 <!-- What is the issue? What forces are at play? Why does this decision need to be made now? -->
@@ -23,11 +25,13 @@ We need to [describe the problem or requirement]. The current state is [describe
 
 Key constraints:
 
-- [Constraint 1 — e.g., "Must work on Cloudflare Workers (V8 isolate, no Node.js APIs)"]
+- [Constraint 1 — e.g., "Must work on Cloudflare Workers (verify required Node.js APIs and compatibility flags)"]
 - [Constraint 2 — e.g., "Budget is $0/month for infrastructure"]
 - [Constraint 3 — e.g., "Must support 10K concurrent users"]
 
 ## Options Considered
+
+Compare the current approach and viable alternatives under the same workload. Cite dated cost assumptions. Remove unused options.
 
 ### Option A: [Name]
 
@@ -83,9 +87,9 @@ We will use **[Option X]** because:
 
 <!-- If this replaces something existing, how do we get from here to there? -->
 
-1. [Step 1]
-2. [Step 2]
-3. [Step 3]
+1. [Compatibility requirements and migration owner]
+2. [Rollout stages, monitored signal and stop condition]
+3. [Recovery steps for code, data and external effects]
 
 ## Validation
 

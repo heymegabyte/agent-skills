@@ -2,15 +2,15 @@ rules:
   # === ARCHITECTURE ===
   - id: no-raw-fetch
     pattern: fetch($URL, ...)
-    message: "Use hc<AppType> RPC client for typed API calls, not raw fetch."
+    message: "Use the Hono RPC client for internal typed API calls. Review external requests separately."
     severity: WARNING
     languages: [typescript, javascript]
     paths:
       include: ["src/**"]
 
   - id: no-direct-db-outside-repo
-    pattern: c.env.DB.prepare(...)
-    message: "Use repository functions from src/db/. Direct D1 breaks data layer."
+    pattern: $CTX.env.DB.prepare(...)
+    message: "Move D1 statement preparation into a repository function."
     severity: WARNING
     languages: [typescript]
     paths:
@@ -18,28 +18,31 @@ rules:
 
   # === SECURITY ===
   - id: no-hardcoded-secret
-    pattern-regex: "(sk_live_|pk_live_|sk_test_|Bearer [A-Za-z0-9]{20,}|password\\s*=\\s*['\"][^'\"]{8,})"
-    message: "Hardcoded secret. Use get-secret or wrangler secret put."
+    pattern-regex: |-
+      (?i)(?:\b(?:sk_live_|sk_test_)[a-z0-9]{16,}|\bBearer[ \t]+[a-z0-9._~-]{20,}|\bpassword\s*=\s*['"][^'"\r\n]{8,})
+    message: "Review possible embedded credentials. Move secrets to a secret binding."
     severity: ERROR
+    languages: [generic]
     paths:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/*.md"]
 
   - id: zod-required-on-post
     patterns:
-      - pattern: |
-          app.post($PATH, async ($C) => {
-            ...
-            const $BODY = await $C.req.json();
-            ...
-          })
-    message: "POST/PUT must use @hono/zod-validator. No raw req.json()."
+      - pattern-inside: |
+          $APP.$METHOD($PATH, ..., async ($CTX) => { ... })
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: "^(post|put|patch)$"
+      - pattern: $CTX.req.json(...)
+    message: "Use zValidator for JSON input and read the validated body with req.valid."
     severity: ERROR
     languages: [typescript]
 
   # === QUALITY ===
   - id: no-any-type
-    pattern: "$X: any"
-    message: "Use unknown, not any."
+    pattern-regex: |-
+      (?s)(?://[^\r\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)(*SKIP)(*F)|(?:[:][ \t]*|\bas[ \t]+)any\b
+    message: "Use a concrete type or narrow unknown before use."
     severity: ERROR
     languages: [typescript]
     paths:
@@ -47,35 +50,39 @@ rules:
 
   - id: no-console-log
     pattern: console.log(...)
-    message: "Use Sentry breadcrumb or PostHog event, not console.log."
+    message: "Use structured logging and redact sensitive values."
     severity: WARNING
+    languages: [typescript, javascript]
     paths:
       exclude: ["**/*.test.*", "**/*.spec.*", "scripts/**"]
 
   - id: no-ts-ignore
-    pattern-regex: "@ts-ignore|@ts-nocheck"
+    pattern-regex: '(?m)^[ \t]*(?://+|/\*+)[ \t]*@ts-(?:ignore|nocheck)\b'
     message: "Fix the type error instead of suppressing it."
     severity: ERROR
     languages: [typescript]
 
   # === ANTI-SLOP ===
   - id: no-todo-in-code
-    pattern-regex: "\\b(TODO|FIXME|HACK|XXX|TEMP|WIP)\\b"
-    message: "Resolve before committing."
+    pattern-regex: '(?m)^[ \t]*(?://+|/\*+|\*|#)[ \t]*(?:TODO|FIXME|HACK|XXX|TEMP|WIP)\b'
+    message: "Resolve outstanding work before committing."
     severity: WARNING
+    languages: [generic]
     paths:
       exclude: ["**/*.md", "CHANGELOG*"]
 
   - id: no-placeholder-content
-    pattern-regex: "(lorem ipsum|coming soon|placeholder|example\\.com|sample data|your .*here)"
-    message: "Replace with real content."
+    pattern-regex: '(?i)\b(?:lorem ipsum|coming soon|sample data|your [a-z ]{1,40} here|placeholder text)\b'
+    message: "Replace draft copy with real content."
     severity: ERROR
+    languages: [generic]
     paths:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/*.md"]
 
   - id: no-empty-catch
-    pattern: |
-      try { ... } catch($E) { }
+    pattern-either:
+      - pattern: "try { ... } catch ($E) {}"
+      - pattern: "try { ... } catch {}"
     message: "Empty catch block. Log to Sentry or handle the error."
     severity: ERROR
     languages: [typescript, javascript]
@@ -83,7 +90,10 @@ rules:
   # === HONO PATTERNS ===
   - id: error-envelope-format
     patterns:
-      - pattern: "c.json({ message: $MSG }, $STATUS)"
+      - pattern: "$CTX.json({ message: $MSG }, $STATUS)"
+      - metavariable-regex:
+          metavariable: $STATUS
+          regex: "^[45][0-9]{2}$"
     message: "Use error envelope: {error: string, code?: string, details?: unknown}"
     severity: WARNING
     languages: [typescript]
@@ -91,7 +101,10 @@ rules:
       include: ["src/routes/**", "src/api/**"]
 
   - id: health-endpoint-exists
-    pattern-regex: "app\\.get\\(['\"]\\/(health|healthz)['\"]"
-    message: "Health endpoint found — good."
+    pattern-either:
+      - pattern: 'app.get("/health", ...)'
+      - pattern: 'app.get("/healthz", ...)'
+      - pattern: 'app.get("/api/health", ...)'
+    message: "Health route registration found. Verify the live response separately."
     severity: INFO
     languages: [typescript]

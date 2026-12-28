@@ -1,5 +1,5 @@
 name: payments
-description: Stripe + Square + webhook discipline
+description: Stripe by default, Square on explicit request, and webhook discipline
 members:
   - rules/payments
   - 13-observability-and-growth

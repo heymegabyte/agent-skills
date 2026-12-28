@@ -1,130 +1,76 @@
 #!/usr/bin/env node
-// score-rule-impact.mjs — scores every rule 0-100 based on:
-//   Crosslinks from other rules (+20 max, weighted)
-//   Hook script mentions (+25 max, weighted)
-//   Pack memberships (+20, flat)
-//   Priority (1=30pts, 2=15pts, else 5pts)
-//
-// Usage:
-//   node bin/score-rule-impact.mjs
-//   node bin/score-rule-impact.mjs --json
+// node bin/score-rule-impact.mjs [--json]
+// Requires Python 3 and PyYAML, as do the similarity reports.
+// Maximum 95 points. Five inbound mentions earn 20, three hook scripts
+// earn 25, any pack earns 20 and priority 1/2/other earns 30/15/5.
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { linksInText } from './lib/crosslinks.mjs';
+import { report } from './lib/rule-similarity.mjs';
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, basename } from 'node:path';
-
-const ROOT = new URL('..', import.meta.url).pathname;
-const RULES_DIR = join(ROOT, 'rules');
-const PACKS_DIR = join(ROOT, '_packs');
-const HOOKS_DIR = join(process.env.HOME || '/Users/Apple', '.claude', 'hooks');
-
-const args = process.argv.slice(2);
-const json = args.includes('--json');
-
-/** Extract rule slug from a pack member line. */
-function memberSlug(member) {
-  if (member.startsWith('rules/')) return member.slice(6);
-  return member;
+function hookTokens() {
+  const directory = join(homedir(), '.claude', 'hooks');
+  const info = lstatSync(directory, { throwIfNoEntry: false });
+  if (!info) return [];
+  if (!info.isDirectory()) throw new Error('Expected a local hook directory');
+  const scripts = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!/\.(?:py|sh|bash|zsh|[cm]?[jt]s)$/.test(entry.name)) continue;
+    if (!entry.isFile()) throw new Error('Expected a regular hook script: ' + entry.name);
+    const text = readFileSync(join(directory, entry.name), 'utf8');
+    scripts.push(new Set(text.match(/[a-zA-Z0-9_-]+/g)));
+  }
+  return scripts;
 }
 
-/** Parse pack YAML, return member slugs. */
-function parsePack(filePath) {
-  const text = readFileSync(filePath, 'utf8');
-  const members = [];
-  for (const line of text.split('\n')) {
-    const m = line.match(/^\s*-\s+(.+)/);
-    if (m) {
-      const slug = memberSlug(m[1].trim());
-      if (!slug.startsWith('bin/')) members.push(slug);
+function rank(rules) {
+  const inbound = new Map(rules.map(({ slug }) => [slug, 0]));
+  for (const { slug, body } of rules) {
+    for (const link of linksInText(body)) {
+      const target = link.slug.replace(/^rules\//, '').replace(/\.md$/, '');
+      if (target !== slug && inbound.has(target)) inbound.set(target, inbound.get(target) + 1);
     }
   }
-  return members;
+  const scripts = hookTokens();
+  return rules
+    .map(({ slug, owners, priority }) => {
+      const crosslinks = inbound.get(slug);
+      const alias = slug.replaceAll('-', '_');
+      const hooks = scripts.filter((tokens) => tokens.has(slug) || tokens.has(alias)).length;
+      const packs = owners.size;
+      const total = Math.round(
+        Math.min(crosslinks, 5) * 4 +
+          (Math.min(hooks, 3) * 25) / 3 +
+          (packs ? 20 : 0) +
+          (priority === 1 ? 30 : priority === 2 ? 15 : 5),
+      );
+      return { slug, total, crosslinks, hooks, packs, priority };
+    })
+    .sort((a, b) => b.total - a.total); // Stable sort retains catalog slug order for ties.
 }
 
-// Load all packs → build rule→packCount map
-const packFiles = readdirSync(PACKS_DIR).filter((f) => f.endsWith('.yml') && f !== 'README.md');
-const packCount = new Map(); // rule slug → count of packs it appears in
-for (const f of packFiles) {
-  const members = parsePack(join(PACKS_DIR, f));
-  const seen = new Set();
-  for (const m of members) {
-    if (!seen.has(m)) {
-      packCount.set(m, (packCount.get(m) || 0) + 1);
-      seen.add(m);
+report(
+  ({ rules, json }) => {
+    const scored = rank(rules);
+    if (json) {
+      console.log(JSON.stringify({ rules: scored }, null, 2));
+      return;
     }
-  }
-}
-
-// Load all hook texts once
-const hooks = [];
-try {
-  for (const f of readdirSync(HOOKS_DIR).filter((f) => f.endsWith('.py'))) {
-    hooks.push({ name: f, text: readFileSync(join(HOOKS_DIR, f), 'utf8') });
-  }
-} catch {
-  // No hooks dir — proceed with empty
-}
-
-// Read all rules
-const ruleFiles = readdirSync(RULES_DIR).filter((f) => f.endsWith('.md') && !f.startsWith('CHANGELOG'));
-
-const scored = [];
-
-for (const f of ruleFiles) {
-  const slug = f.replace('.md', '');
-  const raw = readFileSync(join(RULES_DIR, f), 'utf8');
-
-  // Count crosslinks — [[other-rule-name]] patterns, excluding self-references
-  const crosslinkMatches = raw.match(/\[{2}([\w-]+)\]{2}/g) || [];
-  const crosslinks = crosslinkMatches
-    .map((m) => m.replace(/\[{2}/, '').replace(/\]{2}/, ''))
-    .filter((name) => name !== slug && ruleFiles.includes(name + '.md'));
-  const crosslinkCount = crosslinks.length;
-
-  // Count hook mentions (pre-loaded)
-  const hookMentions = hooks.filter((h) =>
-    h.text.includes(slug) || h.text.includes(slug.replace(/-/g, '_').replace(/\./g, '_'))
-  ).map((h) => h.name);
-
-  // Extract priority from frontmatter
-  const priorityMatch = raw.match(/^priority:\s*(\d+)/m);
-  const priority = priorityMatch ? parseInt(priorityMatch[1], 10) : 0;
-
-  // Pack count
-  const packs = packCount.get(slug) || 0;
-
-  // Scoring
-  const crossScore = Math.min(crosslinkCount / 5, 1) * 20;
-  const hookScore = Math.min(hookMentions.length / 3, 1) * 25;
-  const packScore = Math.min(packs / 3, 1) * 20;
-  let priorityScore;
-  if (priority === 1) priorityScore = 30;
-  else if (priority === 2) priorityScore = 15;
-  else priorityScore = 5;
-
-  const total = Math.round(crossScore + hookScore + packScore + priorityScore);
-
-  scored.push({
-    slug,
-    total,
-    crosslinks: crosslinkCount,
-    hooks: hookMentions.length,
-    packs,
-    priority,
-  });
-}
-
-scored.sort((a, b) => b.total - a.total);
-
-if (json) {
-  console.log(JSON.stringify({ rules: scored }, null, 2));
-} else {
-  const header = 'Score | Rule | Crosslinks | Hooks | Packs | Priority';
-  const sep = '--: | :-- | --: | --: | --: | --:';
-  console.log(header);
-  console.log(sep);
-  for (const r of scored) {
-    console.log(
-      `${String(r.total).padStart(5)} | ${r.slug.padEnd(44)} | ${String(r.crosslinks).padStart(9)} | ${String(r.hooks).padStart(5)} | ${String(r.packs).padStart(5)} | ${String(r.priority).padStart(8)}`
-    );
-  }
-}
+    console.log('Score | Rule | Crosslinks | Hooks | Packs | Priority');
+    console.log('--: | :-- | --: | --: | --: | --:');
+    for (const r of scored) {
+      console.log(
+        [
+          String(r.total).padStart(5),
+          r.slug.padEnd(44),
+          String(r.crosslinks).padStart(9),
+          String(r.hooks).padStart(5),
+          String(r.packs).padStart(5),
+          String(r.priority).padStart(8),
+        ].join(' | '),
+      );
+    }
+  },
+  { impact: true },
+);

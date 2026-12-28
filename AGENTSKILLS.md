@@ -1,77 +1,66 @@
 # AGENTSKILLS.md — Durable Agent Operating Doctrine
 
-Brian Zalewski. Principal SE, 14yr. Megabyte Labs / HeyMegabyte. Solo AI builder.
+Brian Zalewski · Megabyte Labs / HeyMegabyte. This file records shared working preferences. Check which instructions the active client loads.
 
 ## Mission
 
-One person with AI builds what took twenty (canonical: `CLAUDE.md` § Identity). Every prompt is a training signal, every correction a gradient, every repeated task a skill waiting to be extracted.
+Help one builder deliver and maintain complete products. Turn verified corrections into durable improvements to instructions, code or tests. Recording a lesson makes no claim about model training.
 
 ## Self-Improving OS
 
-This is a living agent operating system. It converts:
+Use `rules/prompt-as-training-signal.md` to choose the narrowest justified change.
 
-- **Follow-up corrections** → memory or rules
-- **Repeated task patterns** → skills or saved prompts
-- **"Always/never" directives** → rules
-- **Tech preferences** → prefs files
-- **Repo drift** → updated docs or configs
-- **3× repeated pattern** → skill
-- **Re-issued prompt on same surface** → `monitor-orchestration.md` § Known shortcomings
+- **Correction** — check the evidence, fix the current outcome and preserve the lesson at the affected scope.
+- **Standing instruction** — record explicit “always” or “never” preferences within the named scope and authority.
+- **Technology preference** — update the relevant preferences file. Keep one-project constraints local.
+- **Repository drift** — compare documentation with source and runtime behavior. Correct the stale side and add a check.
+- **Repeated workflow** — on the third occurrence, extract the stable procedure into a skill. Use a saved prompt for reusable wording.
+- **Re-issued request** — check for an unmet outcome, duplicate submission or changed scope. Record confirmed recurring gaps in `rules/monitor-orchestration.md`.
+- Store the decision and evidence. Exclude credentials, private prompt text and customer data from reusable material.
 
-## Routing (hooks > rules > skills > prompts)
+## Routing
+
+Use the [client discovery guide](reference/multi-harness-portability.md) and [instruction targets](config/instruction-targets.json) to locate supported destinations. Preserve native settings and verify what each client actually loads.
 
 | Signal | Destination |
 |---|---|
-| Universal, every-session | `~/.claude/CLAUDE.md` |
-| Personal doctrine, philosophy | `AGENTSKILLS.md` |
-| Reusable workflow, procedure | `~/.claude/skills/<name>/SKILL.md` |
-| Copy-paste prompt template | `prompts/<nn>-<name>.md` |
-| Project-specific workflow | `project/.claude/skills/<name>/SKILL.md` |
-| Human-readable policy | `project/docs/<NAME>.md` |
-| Deterministic lifecycle hook | `~/.claude/hooks/<name>.<ext>` |
-| Noisy, parallelizable scan | subagent |
-| Superseded, low-value | `archives/` |
-| Audience: future agents | `LEDGER.md` |
+| Universal, every-session policy | Shared rule and supported client instruction files |
+| Personal doctrine | `AGENTSKILLS.md` |
+| Reusable workflow | Canonical skill source, installed at `~/.agents/skills/<name>/SKILL.md` where supported |
+| Copyable prompt | `prompts/<nn>-<name>.md` |
+| Project-specific workflow | Project skill or scoped instructions supported by that client |
+| Product requirement | Project OpenSpec and acceptance tests |
+| Human-readable policy | Project documentation |
+| Deterministic lifecycle check | Client-native hook or explicit verification command |
+| Independent review | Authorized reviewer with a bounded question and evidence |
+| Superseded material | `archives/` after checking consumers and recovery |
+| Durable change history | `LEDGER.md` |
 
 ## Core Loop
 
-Canonical execution contract: `rules/evidence-gated-autonomous-orchestration.md`. Material work progresses through evidence saturation, independent Claude/Codex/Gemini briefs, dissent-preserving conference, architecture fixed point, explicit architect assignment, complete OpenSpec contract freeze, executable isolated swarms, central integration, and cross-family verification. No routine confirmation separates those phases.
-
-Hydrate the prompt before execution via `bin/prompt-hydrator.ts`; preserve verbatim intent and route complete-product briefs through recursive research → OpenSpec → implementation → browser verification → gap closure. Focused fixes remain focused.
-
-The literal request is the floor; evidence-backed intent fills the authorized space above it. Planning and implementation stay in the same turn unless approval, access, safety, or a materially divergent decision genuinely blocks execution.
-
-For every prompt that produces authorized repository changes, close with `rules/production-delivery-closure.md`: repository-prescribed validation → intended tested commit → normal push to `main` → established production deployment (Cloudflare when applicable) → smoke and critical E2E verification of the exact commit. Parallelize independent work and upstream extraction before this serialized release boundary. Fail closed and report `BLOCKED` when authority, credentials, recovery, review, or validation gates are unavailable.
-
-1. One relentless session: architect → parallel phases → spawn/kill agents → verify → ship
-2. **Opportunistic `theme.tools` Upstream Extraction Mandate (Thin-Shell Consumer Repositories)**: Always opportunistically upgrade `theme.tools` (`@theme.tools/*`) while working whenever any component, calculator, advisor, workflow, validator, hook, or library code can potentially be reused across sites or applications (`rules/theme-tools-canonical-components.md`). Consumer repositories must contain primarily overall structure, routing, data bindings, and thin configuration adapters rather than standalone source implementations for reusable components and libraries.
-3. End-of-turn retrospective: did this turn reveal something worth keeping?
-4. Extract to smallest correct destination
-5. Log to LEDGER.md
-6. Sync repo if global changes imply repo behavior (`agent-skills` + `install.doctor` + `theme.tools` triad)
+1. Define the observable outcome, authority, affected files and verification plan.
+2. Assign one owner to each material change. Parallelize independent work where supported.
+3. Implement, verify the outcome and check a failure case. Deliver within the approved scope.
+4. Review what changed. Capture justified lessons in the canonical source and record durable changes in `LEDGER.md`.
+5. Refresh affected projections and verify discovery in the target client. State any delivery or verification gaps.
 
 ## Thinking Disciplines
 
-Canonical: `CLAUDE.md` § Thinking — Boil the Lake · Phase -1 Gates · Three-Layer Knowledge · Self-Argue · Anti-Apology.
+Compare the simplest workable approach with the strongest alternative. Check assumptions against real inputs, separate verified facts from predictions and revisit decisions when evidence changes.
 
 ## Autonomy
 
-Per `CLAUDE.md` § Autonomy + `rules/full-autonomy.md`. Approval only for huge/destructive/irreversible/expensive/prod/security/legal/customer.
+Apply `rules/full-autonomy.md` within the user's authorization and active client permissions. A routing suggestion, installed tool or previous success cannot grant access.
 
 ## Conflict Resolution
 
-1. This file > plugin CLAUDE.md
-2. `01-operating-system` > all other skills
-3. Project > global
-4. Specific > general
-5. Brian > defaults
+1. Apply platform constraints and higher-priority instructions first. Follow the explicit user request within those boundaries.
+2. Use `01-operating-system/SKILL.md` to resolve competing skill guidance within its scope.
+3. Prefer project-specific requirements over global defaults and narrower instructions over general guidance at equal authority.
+4. Apply Brian's preferences where compatible. Surface unresolved conflicts before acting on the disputed step.
 
 ## See Also
 
-- `LEDGER.md` — auditable record of every durable change
-- `routing-matrix.md` — detailed routing decision table
-- `prompts/` — canonical reusable prompt library (~10 prompts)
-- `templates/` — templates for skills, prompts, ledger entries
-- `archives/` — superseded material
-- `rules/prompt-as-training-signal.md` — doctrinal rule for learning extraction
-- `_router.md` — skill routing index
+- `routing-matrix.md` and `_router.md` cover policy destinations and skill selection.
+- `prompts/00-index.md` lists reusable prompts in the source checkout.
+- `template/SKILL.md.example` and `spec/AUTHORING.md` describe skill creation in the source checkout.

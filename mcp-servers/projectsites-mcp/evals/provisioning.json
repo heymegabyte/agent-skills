@@ -1,0 +1,142 @@
+{
+  "server": "projectsites-mcp",
+  "tests": [
+    {
+      "id": "cf_provision_d1",
+      "tool": "cf_provision_d1",
+      "input": {
+        "name": "bakery-db"
+      },
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "applied": false,
+        "plan": {
+          "argv": ["d1", "create", "bakery-db"]
+        }
+      }
+    },
+    {
+      "id": "cf_provision_kv",
+      "tool": "cf_provision_kv",
+      "input": {
+        "title": "bakery-cache"
+      },
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "applied": false,
+        "plan": {
+          "argv": ["kv", "namespace", "create", "bakery-cache"]
+        }
+      }
+    },
+    {
+      "id": "cf_provision_r2",
+      "tool": "cf_provision_r2",
+      "input": {
+        "name": "bakery-assets"
+      },
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "applied": false,
+        "plan": {
+          "argv": ["r2", "bucket", "create", "bakery-assets"]
+        }
+      }
+    },
+    {
+      "id": "list_d1_databases",
+      "tool": "list_d1_databases",
+      "input": {},
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "ok": true,
+        "parsed": ["d1", "list", "--json"]
+      }
+    },
+    {
+      "id": "list_kv_namespaces",
+      "tool": "list_kv_namespaces",
+      "input": {},
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "ok": true,
+        "parsed": ["kv", "namespace", "list"]
+      }
+    },
+    {
+      "id": "list_r2_buckets",
+      "tool": "list_r2_buckets",
+      "input": {},
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "ok": true,
+        "parsed": ["r2", "bucket", "list"]
+      }
+    },
+    {
+      "id": "cf_attach_binding",
+      "tool": "cf_attach_binding",
+      "input": {
+        "kind": "r2",
+        "binding": "ASSETS",
+        "resource_id": "bakery-assets"
+      },
+      "requests": [],
+      "isError": false,
+      "expected": {
+        "applied": false,
+        "plan": {
+          "snippet": "[[r2_buckets]]\nbinding = \"ASSETS\"\nbucket_name = \"bakery-assets\"\n"
+        }
+      }
+    },
+    {
+      "id": "cf_set_worker_secret",
+      "tool": "cf_set_worker_secret",
+      "input": {
+        "worker": "bakery",
+        "name": "FIXTURE",
+        "from_env": "MISSING_TEST_VALUE"
+      },
+      "requests": [],
+      "isError": true,
+      "expected": {
+        "code": "PROVISIONING_FAILED"
+      }
+    },
+    {
+      "id": "cli-failure",
+      "tool": "cf_provision_d1",
+      "input": {
+        "name": "fixture-error",
+        "confirm": true
+      },
+      "requests": [],
+      "isError": true,
+      "expected": {
+        "code": "PROVISIONING_FAILED",
+        "detail": {
+          "exitCode": 2
+        }
+      }
+    },
+    {
+      "id": "invalid-resource",
+      "tool": "cf_provision_kv",
+      "input": {
+        "title": "Invalid Key"
+      },
+      "requests": [],
+      "isError": true,
+      "expected": {
+        "code": "INVALID_INPUT"
+      }
+    }
+  ]
+}

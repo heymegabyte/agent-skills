@@ -1,157 +1,103 @@
 ---
 name: "Onboarding and First-Run"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "SaaS onboarding flows: welcome modal, guided tour with tooltips, progress checklist, welcome email, activation tracking via PostHog. Reduces time-to-value for new users. Targets 20-40% activation rate. Use when building SaaS products with user accounts."
+version: "3.0.0"
+updated: "2026-12-14"
+description: "Help new members complete their first useful action, resume setup, receive a welcome email and measure verified activation in D1 and PostHog."
 ---
 
 # Onboarding and First-Run
 
-## When to Include
+Use a first-run flow when people need help reaching a useful result. If they can already accomplish their task on the landing page, let them proceed directly.
 
-- Any SaaS product with user accounts
-- Any product where users need to configure or learn something
-- **NOT needed for** — simple marketing sites, blogs, donation pages
+## Start with one useful result
 
-## Onboarding Checklist (In-App)
+In a site builder, a new member wants to save a first draft. Start at the homepage, choose “Create a draft”, join a workspace and open the editor. Offer a blank draft and an editable example. Keep invitations optional.
 
-```html
-<div class="onboarding-checklist" data-show-until="complete">
-  <h3>Get started</h3>
-  <div class="progress-bar"><div class="fill" style="width: 33%"></div></div>
-  <ul>
-    <li class="done">✅ Create your account</li>
-    <li class="current">⬜ Set up your first [thing]</li>
-    <li>⬜ Invite a team member</li>
-  </ul>
-</div>
+- Compose the editor and checklist with `@theme.tools/ui`. Show “1 of 2 complete” after membership is confirmed. Label both steps with text and mark the current one with `aria-current="step"`.
+- Name the remaining action “Save your first draft”. Preserve edits after a failed save. Explain how to retry, link field errors to their inputs and announce a confirmed save in a status region.
+- After success, show “2 of 2 complete”, a link to the saved draft and the next useful action. Respect reduced motion. Skip rewards that cover the result.
+- Provide “Hide guide” and “Show guide”. Keep help available next to the relevant control. If a dialog is necessary, contain focus, support Escape and return focus on close.
+
+## Persist progress in D1
+
+Use one row per eligible workspace membership. This example tracks the first successful save for that pair across visits. Decide separately whether rejoining should start a new membership lifecycle.
+
+```sql
+CREATE TABLE first_run (
+  workspace TEXT NOT NULL CHECK (length(workspace) > 0),
+  member TEXT NOT NULL CHECK (length(member) > 0),
+  joined_ms INTEGER NOT NULL CHECK (joined_ms >= 0),
+  dismissed INTEGER NOT NULL DEFAULT 0 CHECK (dismissed IN (0, 1)),
+  saved_ms INTEGER CHECK (saved_ms IS NULL OR saved_ms >= joined_ms),
+  PRIMARY KEY (workspace, member)
+) STRICT;
 ```
 
-### Checklist Logic
+Bind values with D1 prepared statements. Derive membership from the authorized request and use server UTC epoch milliseconds. Enrol once when membership is created. Exclude internal and synthetic memberships consistently.
 
-```typescript
-// Track onboarding steps in D1 or KV
-interface OnboardingState {
-  accountCreated: boolean;     // true after signup
-  firstThingCreated: boolean;  // true after key action
-  teamMemberInvited: boolean;  // true after invite
-  onboardingComplete: boolean; // true when all done
-}
-
-// PostHog tracking
-posthog.capture('onboarding_step_completed', { step: 'first_thing_created' });
-posthog.capture('onboarding_complete', { time_to_complete_ms: elapsed });
+```sql
+INSERT INTO first_run (workspace, member, joined_ms)
+VALUES (?, ?, ?) ON CONFLICT (workspace, member) DO NOTHING;
 ```
 
-## Welcome Email (`09/email-templates`)
+Hide with 1 and reopen with 0. A hidden guide leaves the outcome unchanged.
 
-Sent immediately after signup via Resend:
-
-```
-Subject: "Welcome to [Product] 🎉"
-
-Hey [name],
-
-You're in. Here's how to get the most out of [Product]:
-
-1. [First key action] — takes 30 seconds
-2. [Second key action] — unlock the full experience
-3. [Third key action] — for power users
-
-If you need anything, just reply to this email.
-
-— Brian
+```sql
+UPDATE first_run SET dismissed = ? WHERE workspace = ? AND member = ?;
 ```
 
-## Activation Metrics (Source: SaaS benchmarks)
+Record the first successful save. Run this statement only for a confirmed draft write. With D1, batch it with a draft insert that fails the transaction on error. A silent write that affects zero rows cannot establish success.
 
-| Metric | Target | Track Via |
-|--------|--------|-----------|
-| Signup → first action | <60 seconds | PostHog |
-| Day 1 retention | >40% | PostHog |
-| Day 7 retention | >20% | PostHog |
-| Onboarding completion | >60% | PostHog |
-| Time to "aha moment" | <5 minutes | PostHog |
-
-## Gamification (Source: Aetherio PLG Research)
-
-- Progress bar showing completion percentage
-- Celebratory animation on checklist completion (confetti)
-- "3-day streak" badge for daily active use
-- Subtle reward for completing each step
-
-## Psychology of Onboarding (`04/wisdom-and-human-psychology` — Wisdom Applied)
-
-### Zeigarnik Effect
-
-- Incomplete tasks stay in memory and create tension
-- A progress bar showing "3 of 5 steps complete" drives users to finish
-- Never show 100% until they actually complete everything
-
-### Fogg Behavior Model
-
-```
-Behavior = Motivation × Ability × Trigger
+```sql
+UPDATE first_run SET saved_ms = ?
+WHERE workspace = ? AND member = ? AND saved_ms IS NULL;
 ```
 
-- At onboarding, motivation is at its peak (they just signed up)
-- Make the first action extremely easy (high ability)
-- Trigger immediately with a clear first step
+- Derive completion from a non-null `saved_ms`. Use a consistent read after a write. If the update changed zero rows, check for an earlier success or missing enrolment before reporting completion.
+- Keep the draft write idempotent under retries. A conditional milestone update alone cannot prevent duplicate drafts. Use a unique operation ID and reconcile uncertain responses before retrying.
 
-### Flow State (Csikszentmihalyi)
+## Welcome email
 
-- Match challenge to skill level
-- Start trivially easy, add complexity as users grow
-- Immediate feedback on every action
-- Minimize distractions during setup
+Send through Amazon SES after membership commits. Deduplicate the welcome job by membership and template version. Track delivery, bounce and complaint events separately from product usage.
 
-### Give More Than Expected (Matthew 5:41)
+> **Subject** Welcome to Draft Studio
+>
+> Your workspace is ready. Choose “Create a draft” to start with an example or a blank page. Save it privately and return whenever you like.
 
-- The welcome email should feel like a gift — useful tips, not marketing
-- The first experience should over-deliver on the promise that got them to sign up
+Include the real workspace link and a monitored support channel. Keep the in-app journey available if mail fails. Never count an email open as a completed draft.
 
-### Peak-End Rule
+## Measure activation and retention
 
-- The end of onboarding should be the most delightful moment
-- Confetti, a warm message, a clear next step
-- This becomes the memory that defines their impression
+For a signup cohort with inclusive start and exclusive end, bind start, end and report time in milliseconds. Count only memberships observed for a full 24 hours. A save at exactly 24 hours falls outside this window.
 
-## Enhancement: 2026 Onboarding Best Practices (Source: NNGroup, Smashing Magazine, YC)
+```sql
+WITH cohort AS (
+  SELECT joined_ms, saved_ms FROM first_run
+  WHERE joined_ms >= ? AND joined_ms < ? AND joined_ms + 86400000 <= ?
+)
+SELECT count(*) AS eligible,
+       count(CASE WHEN saved_ms < joined_ms + 86400000 THEN 1 END) AS activated,
+       avg(CASE WHEN saved_ms < joined_ms + 86400000 THEN 1.0 ELSE 0.0 END) AS rate
+FROM cohort;
+```
 
-### "Paradox of the Active User" (lawsofux.com)
+- A null rate means no eligible rows. Publish both counts, the cutoff and the window. For activated members, measure elapsed time as `saved_ms - joined_ms`. Report non-completion separately.
+- Where analytics are permitted, send `membership_created` and `first_draft_saved` from committed transitions to PostHog. Use a stable pseudonymous membership key and event time. Omit draft content.
+- Compare the [funnel](https://posthog.com/docs/product-analytics/funnels) with the same eligible cohort and observation window. Extend the report end to cover follow-up. Check identity grouping, missing events and consent before interpreting differences.
+- Measure day-seven retention separately using a return action such as another saved edit during hours 168 through 192, excluding the endpoint. Include only memberships observed for eight full days. Set targets from local evidence.
 
-- Users never read manuals — they start using software immediately
-- Design onboarding for hands-on discovery, not documentation
-- Tooltips and guided actions beat tutorial videos
+## Diagnose drop-off
 
-### Goal-Gradient Effect Applied
+Use [COM-B](https://pubmed.ncbi.nlm.nih.gov/21513547/) to generate questions for usability sessions. Watch someone attempt the task before changing it.
 
-Motivation intensifies near the goal. Structure onboarding so users feel progress early:
+- **Capability.** Can the person tell how to start? Try a worked example and a clearer label.
+- **Opportunity.** Can they finish on a phone, with a keyboard or after a lost connection? Test resume and error recovery.
+- **Motivation.** Can they see why the result matters? Preview the saved outcome before requesting setup details.
 
-- Start at "1 of 3 complete" (account creation counts as step 1)
-- Make step 2 trivially easy (<10 seconds)
-- Step 3 delivers the "aha moment"
-- Never show more than 5 total steps
+If AI suggests defaults, identify the suggestion and let the member edit, reject or skip it. Keep manual entry available when the model fails. Require explicit agreement before sharing content or sending invitations.
 
-### COM-B Diagnosis for Onboarding Drop-Off
+## Verify the journey
 
-When users abandon onboarding, diagnose:
+Start at the homepage as a solo member. Hide and reopen the guide, interrupt a save, retry, reload and confirm the saved draft. Repeat in a second workspace and verify independent progress. Test with keyboard, screen reader and reduced motion.
 
-- **Capability** — Is the step too complex? (simplify the UI)
-- **Opportunity** — Is the environment blocking them? (mobile-unfriendly, slow load)
-- **Motivation** — Do they see the value? (show the outcome before asking for effort)
-
-### AI-Native Onboarding (YC 2026)
-
-- Use AI to personalize the first-run experience based on signup context
-- Pre-fill forms with intelligent defaults (industry, use case, team size)
-- AI-powered "what would you like to do first?" replaces static checklists
-- Chatbot assistant available during setup for instant help (but direct answers, not conversation — per NNGroup)
-
-### Anti-Pattern: The "Grand Tour"
-
-Showing users every feature before they need it is the #1 onboarding mistake. Instead:
-
-- Show only what's needed for the first task
-- Reveal features progressively as users demonstrate competence
-- "Did you know?" tooltips after users complete their first workflow
+Check that a repeated save leaves one milestone, that an unsaved draft never activates a member and that late saves stay outside the activation window. Inspect the actual draft and its visibility independently of analytics.

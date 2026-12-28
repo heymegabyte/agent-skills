@@ -1,136 +1,100 @@
 ---
 name: "Wisdom and Human Psychology"
-description: "Foundational skill encoding timeless principles from behavioral psychology, philosophy, holy books, and self-help classics — applied to product building. Cialdini's persuasion, Fogg's behavior model, Kahneman's biases, biblical servant leadership, stoic craftsmanship, kaizen improvement. Every product should embody the spirit of what the greats taught. Ethical persuasion only — never dark patterns."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Use behavioral research to diagnose a product barrier, protect user choice and test accessible interaction design."
+version: "3.0.0"
+updated: "2026-12-21"
 ---
 
 # Wisdom and Human Psychology
 
-## Universal Principles
+Start with what the person came to do. A product can serve someone who declines an offer, cancels a subscription or leaves with an answer.
+Use research to form a testable explanation for a specific barrier.
 
-- **Serve first** — give value before asking; "How can we help?" not "Contact sales"; generous free tier; Brian's 99% wealth-donation ethos
-- **Simplicity is mastery** — one CTA/page; Miller's Law (max 7 options); Hick's Law (fewer choices → faster action); Paradox of Choice (3 tiers > 5); best interface is invisible
-- **Truth builds trust** — no fake testimonials/urgency/scarcity; real numbers ("127 donors"); transparent pricing; plain-English legal; admit when broken
-- **Excellence as habit** — Apple Test (would Apple's design team approve?); no placeholders; every pixel intentional; ask "what's 5% better?" after every deploy; kaizen compounds
-- **Know thy user** — VoC (`04-preference-and-memory`) is empathy; accessibility (`07/accessibility-gate`) = loving blind/deaf/motor-impaired users; i18n = loving your Spanish-speaking neighbor; error messages for frustrated users, not developers
-- **Over-deliver** — easter eggs (`06/easter-eggs`); blog teaches not markets; docs anticipate questions; idea engine (`14-independent-idea-engine`) gives users more than asked
+## Serve the user first
 
-## Behavioral Psychology
+- State the intended outcome in the user's language. Give the answer or useful result before requesting an unrelated commitment.
+- Make costs, limitations, data use and the consequences of an action visible at the decision point.
+- Support assistive technology, localization and recovery from mistakes. Involve people affected by barriers in the evaluation.
+- Verify any claim about donations, employment, sponsorship or personal commitments before publishing it.
 
-### Cialdini's 7 Principles (Ethical Only)
+See [W3C Ethical Web Principles](https://www.w3.org/TR/ethical-web-principles/) and [identifying user needs](https://www.gov.uk/service-manual/user-research/start-by-learning-user-needs).
 
-1. **Reciprocity** — free value first (tools, content, generous tier)
-2. **Commitment** — free trial → paid, newsletter → product, micro-conversions
-3. **Social Proof** — testimonials near CTAs, user counts, logo bars
-4. **Authority** — credentials, press mentions, expert content
-5. **Liking** — brand personality, photos, casual tone, shared values
-6. **Scarcity** — ONLY when genuine. Never fake.
-7. **Unity** — "We" language, community, shared mission
+## Diagnose a barrier
 
-### Fogg Behavior Model
+Use [COM-B](https://implementationscience.biomedcentral.com/articles/10.1186/1748-5908-6-42) to organize observations.
+The same abandoned form could have several explanations.
 
-`Behavior = Motivation + Ability + Trigger` (at same moment)
+| Factor | Question | Test |
+| --- | --- | --- |
+| Capability | Can the person understand and perform the next step? | Observe how they interpret a field and recover from an error. |
+| Opportunity | Does their environment permit the action? | Try keyboard input, a narrow viewport and an interrupted connection. |
+| Motivation | Does the outcome meet their needs at this moment? | Ask what they expected and why they stopped. Respect a deliberate refusal. |
 
-- Don't ask push permissions on page load — ask after first success moment (high motivation + demonstrated ability)
-- CTAs appear after value demonstrated, not before
+The [Fogg Behavior Model](https://www.behaviormodel.org/) considers motivation, ability and a prompt together.
+For example, explain what a delivery alert does and request [notification permission](https://developer.mozilla.org/en-US/docs/Web/API/Notification/requestPermission_static) after the user chooses alerts.
+Keep order tracking available if they decline.
 
-### Kahneman's Key Biases
+## Review persuasion and choice
 
-| Bias | Application |
-|------|-------------|
-| Anchoring | Show annual price first, monthly feels reasonable |
-| Loss Aversion | "Don't lose your progress" > "Keep your progress" |
-| Peak-End Rule | Make checkout confirmation + last impression amazing |
-| Endowment Effect | "Your dashboard" not "A dashboard" |
-| Status Quo Bias | Default to best option (annual billing, recommended plan) |
+Use [Cialdini's seven principles](https://www.influenceatwork.com/7-principles-of-persuasion/) to review how a design influences decisions.
 
-- **Zeigarnik Effect** — incomplete tasks create tension; use onboarding progress bars ("3 of 5 steps"), profile completion %, "You started but didn't finish..." emails
-- **Flow State (Csikszentmihalyi)** — progressive disclosure, instant feedback, keyboard shortcuts for power users, minimize interruptions
+| Principle | Responsible use |
+| --- | --- |
+| Reciprocity | Offer a useful preview without creating an obligation to subscribe. |
+| Consistency | Let people resume a saved choice and change their minds. |
+| Social proof | Verify the source, permission and context of testimonials. Disclose material relationships. |
+| Authority | Cite relevant credentials or evidence and state their limits. |
+| Liking | Use a friendly voice without impersonating a person or claiming a personal connection. |
+| Scarcity | Show remaining capacity only from reliable inventory. Remove expired offers. |
+| Unity | Describe genuine shared goals without implying membership or pressuring outsiders. |
 
-## Design Psychology
+Check the FTC guidance on [endorsements](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking)
+and [deceptive design](https://www.ftc.gov/news-events/news/press-releases/2022/09/ftc-report-shows-rise-sophisticated-dark-patterns-designed-trick-trap-consumers).
 
-### Golden Ratio Spacing
+### Billing and cancellation
 
-```css
-:root {
-  --space-xs: 0.382rem; --space-sm: 0.618rem; --space-md: 1rem;
-  --space-lg: 1.618rem; --space-xl: 2.618rem; --space-2xl: 4.236rem;
-}
-```
+- Let people choose the billing interval. Show the amount charged today, renewal amount, frequency and date before confirmation.
+- When comparing plans, use the same units and show the total commitment. Never preselect a paid upgrade or hide the lower-cost choice.
+- Explain genuine consequences of cancellation, including access end dates and data retention. Avoid guilt or fabricated loss warnings.
+- Make cancellation easy to find and complete. Confirm the actual outcome and provide a recovery path for a failed request.
+- Test the full journey, including declining, changing plans, correcting a mistake and leaving. See [error prevention for financial actions](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html).
 
-### Color Psychology
+## Make the interface understandable
 
-- **Blue** — trust/security | **Cyan** — innovation (#00E5FF) | **Green** — success
-- **Red** — urgency/error | **Orange** — warning | **White space** — premium
+- Group related controls through proximity and [semantic labels](https://www.w3.org/WAI/tutorials/forms/grouping/). Use the existing design system's spacing scale.
+- Preserve [meaningful focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [keyboard operation](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) across responsive layouts.
+- Pair color with text or another cue. Test [use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html), [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [control contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) separately.
+- Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at narrow widths. Keep actions and error messages visible when text wraps.
+- For [WCAG 2.2 AA target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), aim for at least 24 × 24 CSS pixels. Verify any spacing or other exception against the criterion.
+- The [enhanced AAA criterion](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) uses 44 × 44 CSS pixels and has its own exceptions. Favor generous targets for frequent actions.
 
-### Gestalt Principles
+### Progress and recovery
 
-- **Proximity** — close = grouped | **Similarity** — consistent styles | **Closure** — progress bars
-- **Figure/Ground** — CTAs contrast | **Continuity** — visual flow hero → features → CTA
+- Show actual steps in a [multi-page form](https://www.w3.org/WAI/tutorials/forms/multi-page/). If the remaining path varies, name the stage and avoid invented percentages.
+- Retain safe inputs after errors. Point to the affected field, explain the correction and [avoid redundant entry](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html).
+- Announce [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) without unnecessary focus changes. Distinguish submitted, pending, completed and failed states.
+- When payment status is unknown, give a way to check it before offering another attempt.
 
-## Ethical Line
+### Copy that can be verified
 
-DO: genuine social proof · real scarcity only · default to best for USER · give before asking · respect "no" · accessibility as moral imperative · transparent pricing/data/AI
+| State | Example | Evidence needed |
+| --- | --- | --- |
+| Review | “Review order” | The next step shows the order without charging. |
+| Field error | “Enter a delivery date after today.” | The rule and the user's local date agree. |
+| Saved | “Draft saved. Resume from Orders.” | A fresh session can retrieve the draft there. |
+| Pending | “We're checking your payment. View status.” | A real status lookup exists and avoids another charge. |
 
-NEVER: fake urgency timers · hidden costs · confirmshaming · forced continuity · misdirection · disguised ads · roach motels · trick questions · bait-and-switch
+## Evaluate a design claim
 
-### Brian's Higher Pursuits
+A [choice experiment](https://pubmed.ncbi.nlm.nih.gov/11138768/) found benefits from smaller selections in particular settings.
+A [meta-analysis of 50 experiments](https://academic.oup.com/jcr/article-abstract/37/3/409/1827647) found a near-zero average effect and substantial variation.
+Test whether people can compare the relevant options in this product. Neither result sets a universal plan count.
 
-1. Employing disabled/paraplegic people at premium rates
-2. 99% wealth donation — maximize impact
-3. Spiritual investigation through technology
-4. Same tech reshaping Wall Street, pointed at helping people
+1. Define the population, user goal, relevant baseline and a change that could help.
+2. Record the primary measure, denominator, observation window and criteria for stopping before comparing variants.
+3. Track adverse outcomes too. Check errors, mistaken purchases, refunds, abandonment and successful cancellations.
+4. Compare representative devices, accessibility needs and connection quality. Use [field performance metrics](https://web.dev/articles/vitals) for speed and responsiveness.
+5. Report observed differences, sample sizes, uncertainty and limitations. Avoid attributing a change to the design without a suitable comparison.
+6. Keep the result local to its evidence. Revisit the design if more people subscribe but fewer understand the renewal terms.
 
-## Checklists
-
-- **Servant** — serves user before business? Generous free tier? Helpful errors? Cancel easy as signup?
-- **Simplicity** — one CTA/section? <7 options? 3 tiers? 5-second comprehension?
-- **Trust** — real numbers? Transparent pricing? Genuine social proof? Plain English legal?
-- **Excellence** — Apple-approved? Every pixel intentional? Beautiful loading? Delightful errors?
-- **Psychology** — value before conversion? Social proof near CTAs? Progress bars? Annual first? Great last impression?
-- **Ethics** — no fake urgency? No confirmshaming? No hidden costs? Easy unsubscribe/cancel/delete?
-
-## Copy Patterns
-
-- **Headlines** — "Your clean driveway feeds a family" (service), "One number. No hold music." (simplicity)
-- **CTAs** — "Start helping today" > "Sign up now" | "Join 1,200 builders" > "Create account"
-- **Errors** — "Something broke on our end. We're on it." (honesty + service)
-
-## Hard Numbers from Studies
-
-| Finding | Data | Source |
-|---------|------|--------|
-| Removing one form field | +4-8% conversion | BJ Fogg |
-| "No credit card required" | 2x trial signups | Fogg |
-| Loss framing vs gain | +32% conversion | Kahneman & Tversky |
-| Free trials vs discounts | 15x conversion | Monetizely |
-| Multi-step forms with progress | +86% vs single page | Formstack |
-| 11→4 form fields | +120% conversion | Imagescape |
-| Social proof with photo+name | +15-30% vs anonymous | CXL |
-| Trust badges at checkout | +42% | Baymard |
-| 6 jam vs 24 | 10x purchase (30% vs 3%) | Iyengar & Lepper |
-| Endowed progress | 34% vs 19% completion | Nunes & Dreze |
-| 1s page load delay | -7% conversion | Amazon |
-
-- **Fitts's Law** — primary buttons large and near focus; mobile min 44×44px; group related actions
-- **Meta-Filter** — (1) genuinely serves user? (2) honest? (3) respects autonomy? All yes → ship.
-
-## Laws of UX (30 evidence-based)
-
-- **Perception** — Aesthetic-Usability, Cognitive Load (progressive disclosure), Miller's Law (7±2), Selective Attention (CTAs unmissable)
-- **Decision** — Hick's Law, Choice Overload (defaults/curation), Fitts's Law, Goal-Gradient (progress bars past 50%), Zeigarnik (onboarding checklists)
-- **Memory** — Peak-End Rule (nail first + last), Serial Position (key items first/last), Von Restorff (CTAs visually distinct)
-- **Gestalt** — Proximity, Similarity, Common Region (cards/containers), Uniform Connectedness, Pragnanz (clean layouts)
-- **System** — Jakob's Law, Doherty Threshold (<400ms = instant), Tesler's Law, Postel's Law, Occam's Razor, Pareto (80/20), Parkinson's (tight deadlines)
-
-## COM-B Diagnosis
-
-When users aren't converting — diagnose: **Capability** (can they?), **Opportunity** (does environment allow?), **Motivation** (do they want?). Fix the actual bottleneck.
-
-## 2026 Research
-
-- **Handmade Designs** (NNGroup) — AI-fatigued users prefer human-crafted; anti-slop = trust signal
-- **AI Agents as Users** (NNGroup) — design for both humans and AI; semantic HTML + structured data serve both
-- **Less Chat, More Answer** (NNGroup) — direct scannable answers; lead with answer
-- **YC Philosophy** — code is cheap, insight is rare; AI-native is baseline; focus on workflows, not features
+See [using data to improve a service](https://www.gov.uk/service-manual/measuring-success/using-data-to-improve-your-service-an-introduction).

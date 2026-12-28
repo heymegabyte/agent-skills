@@ -1,0 +1,63 @@
+{
+  "server": "twilio-mcp",
+  "tests": [
+    {
+      "id": "read-single-record",
+      "tool": "FetchService",
+      "input": {
+        "Sid": "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://messaging.twilio.com/v1/Services/MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "sid": "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "friendly_name": "Example",
+          "usecase": "notifications"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "sid": "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "friendly_name": "Example",
+        "usecase": "notifications"
+      }
+    },
+    {
+      "id": "read-collection-or-branch",
+      "tool": "ListService",
+      "input": {
+        "PageSize": 2,
+        "Page": 1,
+        "PageToken": "T+/="
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://messaging.twilio.com/v1/Services?PageSize=2&Page=1&PageToken=T%2B%2F%3D"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "services": [],
+          "meta": {
+            "page": 1,
+            "page_size": 2,
+            "next_page_url": null
+          }
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "services": [],
+        "meta": {
+          "page": 1,
+          "page_size": 2,
+          "next_page_url": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local site registry",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repoRoots": { "type": "array", "items": { "$ref": "#/$defs/text" }, "uniqueItems": true },
+        "deployProvider": { "$ref": "#/$defs/text" },
+        "workersDevSubdomain": { "$ref": "#/$defs/label" }
+      }
+    },
+    "sites": { "type": "array", "items": { "$ref": "#/$defs/site" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "label": { "type": "string", "pattern": "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$" },
+    "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:/[^\\s]*)?$"
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain"],
+      "properties": {
+        "domain": { "$ref": "#/$defs/domain" },
+        "aliases": { "type": "array", "items": { "$ref": "#/$defs/domain" }, "uniqueItems": true },
+        "repo": { "$ref": "#/$defs/text" },
+        "worker": { "$ref": "#/$defs/text" },
+        "prodUrl": { "$ref": "#/$defs/url" },
+        "liveUrl": { "$ref": "#/$defs/url" },
+        "dnsStatus": {
+          "type": "string",
+          "pattern": "^(?:active|unknown|workers-dev-only|pending(?:-[a-z0-9-]+)?)$"
+        },
+        "framework": { "$ref": "#/$defs/text" },
+        "packageManager": { "enum": ["npm", "pnpm", "yarn", "bun"] },
+        "buildCmd": { "$ref": "#/$defs/text" },
+        "checkCmd": { "$ref": "#/$defs/text" },
+        "testCmd": { "$ref": "#/$defs/text" },
+        "deployCmd": { "$ref": "#/$defs/text" },
+        "deployNoBuildCmd": { "$ref": "#/$defs/text" },
+        "healthPath": { "type": "string", "pattern": "^/(?!/)[^\\s]*$" },
+        "deployProvider": { "$ref": "#/$defs/text" },
+        "notes": { "type": "string" }
+      },
+      "if": { "required": ["dnsStatus"], "properties": { "dnsStatus": { "pattern": "^pending" } } },
+      "then": { "required": ["liveUrl"] }
+    }
+  }
+}

@@ -1,20 +1,28 @@
 name: infra
 description: Secrets + auth + deploy infrastructure
+# Naming infra expands deployment and recovery guidance. Confirm the target and authorization before any write.
 members:
   - rules/secret-provisioning
+  - rules/infisical-profile-topology
   - rules/secret-auto-provisioning
   - 08-deploy-and-runtime-verification
   - 26-platform-delivery
   - 28-cf-integrations-reference
   - rules/computer-use-safety
   - rules/browser-automation-routing
+  - rules/browser-profile-unblocks-gated-actions
   - rules/docker-slim-all-containers
   - rules/neon-database-conservation
   - rules/email-deliverability
   - rules/email-deliverability-implementation
   - rules/cloudflare-native-provisioning
+  - rules/cloudflare-code-mode-mcp
+  - rules/uptimeflare-per-domain-monitoring
   - rules/machine-recovery-repo
   - rules/automated-alert-hygiene-and-hysteresis
   - rules/workstation-shared-provisioning-policy
+  - rules/paperclip-openclaw-agentskills-synergy
   - rules/terminal-styling
   - rules/idempotency-by-default
+  - rules/tail-worker-agent-observability
+  - rules/fleet-secret-handling

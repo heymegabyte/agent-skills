@@ -1,8 +1,3 @@
-/**
- * semantic-release config — gitmoji-aware via semantic-release-gitmoji (mainstream,
- * 50k+ weekly DLs). Replaces GitLab @megabytelabs/semantic-release-config inspiration.
- * Per rules/lint-doctrine.md.
- */
 module.exports = {
   branches: ['main', 'master'],
   plugins: [
@@ -15,11 +10,6 @@ module.exports = {
           major: ['💥', ':boom:'],
           minor: ['✨', ':sparkles:', '🎉', ':tada:'],
           patch: ['🐛', ':bug:', '🩹', ':adhesive_bandage:', '🚑', ':ambulance:', '🔒', ':lock:'],
-        },
-        releaseNotes: {
-          template: undefined,  // use built-in
-          partials: { commitTemplate: undefined },
-          helpers: undefined,
         },
       },
     ],

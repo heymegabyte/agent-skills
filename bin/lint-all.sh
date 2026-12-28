@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lint-all.sh — run every CI lint gate locally. Mirror of publish.yml § validate.
+# lint-all.sh — local checks for the skill source checkout.
 # Per rules/lint-doctrine.md + rules/uniform-json-output.md.
 #
 # Usage:
 #   bash ~/.agentskills/bin/lint-all.sh [--json] [--quiet]
 #
-# Each gate runs sequentially; exit code = number of failed gates. With --json,
+# Each gate runs sequentially; exit 1 on gate failure, 2 on usage or setup error. With --json,
 # emits {meta, gates:[{name,status,details}], summary:{pass,fail,skip,exit}}.
 # Human report → stderr, JSON → stdout (per uniform-json-output § Rules).
 #
@@ -21,14 +21,42 @@ for arg in "$@"; do
   case "$arg" in
     --json) JSON=1 ;;
     --quiet) QUIET=1 ;;
+    *)
+      printf 'Unknown argument %s. Usage: lint-all.sh [--json] [--quiet]\n' "$arg" >&2
+      exit 2
+      ;;
   esac
 done
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
+unset CDPATH
+SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 2
+cd "$SKILLS_ROOT" || exit 2
 
 # shellcheck source=lib/emit-json.sh
-. "$SKILLS_ROOT/bin/lib/emit-json.sh"
+. "$SKILLS_ROOT/bin/lib/emit-json.sh" || exit 2
+for helper in json_escape emit_iso_ts emit_git_sha emit_meta_block; do
+  if ! declare -F "$helper" >/dev/null; then
+    printf 'Missing JSON helper %s\n' "$helper" >&2
+    exit 2
+  fi
+done
+
+if [ ! -f bin/lib/lint_report.py ] || [ ! -s bin/lib/lint_report.py ] || [ ! -r bin/lib/lint_report.py ] || ! command -v python3 >/dev/null; then
+  printf 'Lint reports require python3 and bin/lib/lint_report.py\n' >&2
+  exit 2
+fi
+SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/lint-all.XXXXXXXX") || exit 2
+trap 'rm -rf -- "$SCRATCH"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+shopt -s nullglob dotglob
+WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)
+shopt -u nullglob dotglob
+if [ "${#WORKFLOWS[@]}" -eq 0 ]; then
+  printf 'No workflows found\n' >&2
+  exit 2
+fi
 
 PASS=0
 FAIL=0
@@ -47,7 +75,7 @@ runGate() {
   local cmd_summary="$2"
   shift 2
   GATE_NAMES+=("$name")
-  if "$@" >/tmp/lint-all-$$-out 2>&1; then
+  if "$@" >"$SCRATCH/gate" 2>&1; then
     PASS=$((PASS + 1))
     GATE_STATUSES+=("pass")
     GATE_DETAILS+=("$cmd_summary — clean")
@@ -56,14 +84,13 @@ runGate() {
     FAIL=$((FAIL + 1))
     GATE_STATUSES+=("fail")
     local errsum
-    errsum=$(head -5 /tmp/lint-all-$$-out 2>/dev/null | tr '\n' ' ' | head -c 200)
+    errsum=$(python3 bin/lib/lint_report.py "$SCRATCH/gate") || errsum="diagnostic unavailable"
     GATE_DETAILS+=("$cmd_summary — $errsum")
     if [ "$JSON" = "0" ]; then
       printf '  ✗ %s\n' "$cmd_summary" >&2
-      head -10 /tmp/lint-all-$$-out >&2
+      head -10 "$SCRATCH/gate" >&2
     fi
   fi
-  rm -f /tmp/lint-all-$$-out
 }
 
 skipGate() {
@@ -85,24 +112,24 @@ logHeader "2. validate-packs"
 runGate "validate-packs" "node scripts/validate-packs.mjs" node scripts/validate-packs.mjs
 
 logHeader "3. sha-pin-check"
-runGate "sha-pin-check" "scripts/sha-pin-actions.mjs --check" node scripts/sha-pin-actions.mjs --check .github/workflows/*.yml
+runGate "sha-pin-check" "scripts/sha-pin-actions.mjs --check" node scripts/sha-pin-actions.mjs --check "${WORKFLOWS[@]}"
 
 logHeader "4. yamllint"
 if command -v yamllint >/dev/null; then
   runGate "yamllint" "yamllint relaxed" \
     yamllint -d '{extends: relaxed, rules: {line-length: disable, document-start: disable, truthy: disable}}' \
-    templates/lint-stack/lefthook.yml lefthook.yml .github/workflows/publish.yml .github/workflows/supply-chain-pr-comment.yml .github/workflows/version-drift-check.yml
+    templates/lint-stack/lefthook.yml lefthook.yml "${WORKFLOWS[@]}"
 else
   skipGate "yamllint" "not installed (pip install yamllint)"
 fi
 
 logHeader "5. markdownlint"
 runGate "markdownlint" "markdownlint-cli2 **/*.md" \
-  npx --yes markdownlint-cli2@^0.18.1 "**/*.md"
+  npx --yes markdownlint-cli2@0.18.1 "**/*.md"
 
 logHeader "6. prettier"
 runGate "prettier" "prettier --check JSON/YAML" \
-  npx --yes prettier@3 --config .prettierrc.json --check "**/*.{json,jsonc,yml,yaml}"
+  npx --yes prettier@3.8.3 --config .prettierrc.json --check "**/*.{json,jsonc,yml,yaml}"
 
 logHeader "7. shellcheck"
 if command -v shellcheck >/dev/null; then
@@ -125,7 +152,7 @@ fi
 logHeader "9. actionlint"
 if command -v actionlint >/dev/null; then
   runGate "actionlint" "actionlint workflows" \
-    actionlint .github/workflows/publish.yml .github/workflows/supply-chain-pr-comment.yml .github/workflows/version-drift-check.yml .github/workflows/pricing-check.yml .github/workflows/doc-urls-check.yml
+    actionlint "${WORKFLOWS[@]}"
 else
   skipGate "actionlint" "not installed (brew install actionlint OR go install github.com/rhysd/actionlint/cmd/actionlint@latest)"
 fi
@@ -180,17 +207,17 @@ logHeader "16. crosslinks"
 runGate "crosslinks" "audit-crosslinks --ci" \
   node "$SKILLS_ROOT/bin/audit-crosslinks.mjs" --ci
 
-logHeader "19. always-load-budget"
-runGate "always-load-budget" "audit-always-load-budget --ci" \
-  node "$SKILLS_ROOT/bin/audit-always-load-budget.mjs" --ci
+logHeader "17. compression-regression"
+runGate "compression-regression" "check-compression-regression --ci" \
+  node "$SKILLS_ROOT/bin/check-compression-regression.mjs" --ci
 
 logHeader "18. dead-paths"
 runGate "dead-paths" "audit-dead-paths --ci" \
   node "$SKILLS_ROOT/bin/audit-dead-paths.mjs" --ci
 
-logHeader "17. compression-regression"
-runGate "compression-regression" "check-compression-regression --ci" \
-  node "$SKILLS_ROOT/bin/check-compression-regression.mjs" --ci
+logHeader "19. always-load-budget"
+runGate "always-load-budget" "audit-always-load-budget --ci" \
+  node "$SKILLS_ROOT/bin/audit-always-load-budget.mjs" --ci
 
 # Hard gate 20 (Jun-2026 routing-arc RCA) — priority-format. Six rules carried
 # `priority: high` (a string); rebuild-index did int('high') → ValueError → the
@@ -201,12 +228,7 @@ logHeader "20. priority-format"
 runGate "priority-format" "check-priority-format --ci" \
   node "$SKILLS_ROOT/bin/check-priority-format.mjs" --ci
 
-# Hard gate 21 (Jun-2026 phrasing-coverage RCA) — route-phrasing. Natural one-line
-# site prompts ("make me a site for my plumbing business", "I need a website for my
-# nonprofit", "create a landing page for…") substring-matched NO website-build
-# trigger, so they routed 0-2/6 core nodes with no manifest — silently skipping the
-# whole build doctrine. This gate asserts every realistic phrasing matches a pack
-# trigger, so a future trigger edit can't re-break natural-language coverage.
+# Exercise both real routing budgets, narrow prompts and project markers offline.
 logHeader "21. route-phrasing"
 runGate "route-phrasing" "check-route-phrasing --ci" \
   node "$SKILLS_ROOT/bin/check-route-phrasing.mjs" --ci
@@ -221,11 +243,7 @@ logHeader "22. manifest-recovery"
 runGate "manifest-recovery" "check-manifest-recovery --ci" \
   node "$SKILLS_ROOT/bin/check-manifest-recovery.mjs" --ci
 
-# Hard gate 23 (Jun-2026) — route-health. The RUNTIME complement to static gates 21/22:
-# routes the live router on a canonical site prompt and asserts website-build-manifest
-# lands in `selected` (not dropped for budget) — the linchpin of the recovery design.
-# Skips gracefully when no live skills.db (CI/headless); runs in local pre-commit where
-# routing-affecting edits are made.
+# Gate 23 runs the source router offline with fresh temporary state in both profiles.
 logHeader "23. route-health"
 runGate "route-health" "check-route-health --ci" \
   node "$SKILLS_ROOT/bin/check-route-health.mjs" --ci
@@ -255,56 +273,60 @@ logHeader "26. harness-manifests"
 runGate "harness-manifests" "check-harness-manifests" \
   bash "$SKILLS_ROOT/bin/check-harness-manifests.sh"
 
-# Soft INFO gates (pass-63→67) — 4 audit reports.
-# Human mode: with --quiet, buffer output; only emit if any drift. Without --quiet, emit always.
-# JSON mode (pass-69): capture each script's --json envelope into an `info` block alongside `gates`.
+# Hard gate 27 (2026-11-28) — global-homes-policy. The repo-mirror gates above only
+# cover IN-REPO files; the deployed global homes agents actually load (~/.claude,
+# ~/.codex, ~/.gemini, ~/.config/opencode) are NOT repo-tracked and NOT chezmoi-managed,
+# so their EMDASH:POLICY block drifts silently — found ~/.config/opencode/AGENTS.md stale
+# at policy v1.2.0 while every other surface had advanced to v1.3.0. Deterministic digest
+# compare; skips gracefully when a home is absent (CI/headless) — same runtime-gate class
+# as route-health (23) / generated-artifact (25,26), so no soak period.
+logHeader "27. global-homes-policy"
+runGate "global-homes-policy" "check-global-homes-policy --ci" \
+  node "$SKILLS_ROOT/bin/check-global-homes-policy.mjs" --ci
+
+# Three advisory checks. Capture once for both reporting modes.
 INFO_NAMES=()
 INFO_STATUSES=()
 INFO_PAYLOADS=()
 INFO_DRIFT=0
+INFO_SKIP=0
+INFO_BUF="$SCRATCH/advisories"
 
 runInfoSection() {
-  local label="$1"
-  local script="$2"
-  local payload
-  payload=$(bash "$SKILLS_ROOT/$script" --json 2>/dev/null) || INFO_DRIFT=1
-  INFO_NAMES+=("$label")
-  if printf '%s' "$payload" | grep -q '"exit":0'; then
-    INFO_STATUSES+=("clean")
+  local label="$1" script="$2" code=0 status payload=null
+  local report="$SCRATCH/$label.json"
+  bash "$SKILLS_ROOT/$script" --json >"$report" 2>>"$INFO_BUF" || code=$?
+  status=$(python3 bin/lib/lint_report.py "$report" "$code" "$label" 2>>"$INFO_BUF") || status=fail
+  case "$status" in
+    clean | drift | skip | fail) ;;
+    *) status=fail ;;
+  esac
+  if [ -f "$SCRATCH/$label.valid" ]; then
+    payload=$(<"$report")
   else
-    INFO_STATUSES+=("drift")
+    status=fail
   fi
+  if [ "$status" = skip ]; then
+    INFO_SKIP=$((INFO_SKIP + 1))
+  elif [ "$status" != clean ]; then
+    INFO_DRIFT=$((INFO_DRIFT + 1))
+  fi
+  INFO_NAMES+=("$label")
+  INFO_STATUSES+=("$status")
   INFO_PAYLOADS+=("$payload")
 }
 
 runInfoSection "pricing" "bin/check-pricing.sh"
 runInfoSection "skill-required-fields" "bin/check-skill-required-fields.sh"
 runInfoSection "skill-pack-claim" "bin/check-skill-pack-claim.sh"
+runInfoSection "semgrep-rules" "bin/check-semgrep-rules.sh"
 
 if [ "$JSON" = "0" ]; then
-  INFO_BUF=$(mktemp)
-  emitInfoSection() {
-    local title="$1"
-    local script="$2"
-    local tail_n="$3"
-    {
-      printf '\n━━━ %s\n' "$title"
-      bash "$SKILLS_ROOT/$script" 2>&1 | tail -"$tail_n" || true
-    } >>"$INFO_BUF"
-  }
-  emitInfoSection "ℹ pricing-staleness (info-only, doesn't gate)" \
-    "bin/check-pricing.sh" 8
-  emitInfoSection "ℹ SKILL.md required fields (info-only, doesn't gate)" \
-    "bin/check-skill-required-fields.sh" 4
-  emitInfoSection "ℹ SKILL.md pack: claim drift (info-only, doesn't gate)" \
-    "bin/check-skill-pack-claim.sh" 5
-
-  if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ]; then
-    printf '\n━━━ ℹ 3 audit sections clean (pricing · skill-required-fields · skill-pack-claim) — use `npm run lint` for full output\n' >&2
+  if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ] && [ "$INFO_SKIP" = "0" ]; then
+    printf '\n━━━ ℹ 4 audit sections clean (pricing · skill-required-fields · skill-pack-claim · semgrep-rules)\n' >&2
   else
     cat "$INFO_BUF" >&2
   fi
-  rm -f "$INFO_BUF"
 
   if [ "$QUIET" != "1" ]; then
     printf '\n━━━ ℹ audit-all (advisory — never gates)\n' >&2
@@ -317,13 +339,13 @@ EXIT=0
 
 if [ "$JSON" = "0" ]; then
   printf '\n━━━ SUMMARY: %d pass · %d fail · %d skip\n' "$PASS" "$FAIL" "$SKIP" >&2
-  [ "$EXIT" = "1" ] && printf '✗ lint-all FAILED — fix above gates before push\n' >&2 || printf '✓ lint-all CLEAN — ready to push\n' >&2
+  [ "$EXIT" = "1" ] && printf '✗ lint-all FAILED — fix above gates before push\n' >&2 || printf '✓ lint-all blocking checks passed\n' >&2
 fi
 
 if [ "$JSON" = "1" ]; then
-  META_TS=$(emit_iso_ts)
+  META_TS=$(emit_iso_ts) || exit 2
   META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
-  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")
+  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default") || exit 2
   # Emit `info` block with embedded sub-envelopes (pass-69)
   INFO_JSON="["
   for i in "${!INFO_NAMES[@]}"; do
@@ -339,8 +361,8 @@ if [ "$JSON" = "1" ]; then
       "$(json_escape "${GATE_STATUSES[$i]}")" \
       "$(json_escape "${GATE_DETAILS[$i]}")"
   done
-  printf '],"info":%s,"summary":{"pass":%d,"fail":%d,"skip":%d,"info_drift":%d,"exit":%d}}\n' \
-    "$INFO_JSON" "$PASS" "$FAIL" "$SKIP" "$INFO_DRIFT" "$EXIT"
+  printf '],"info":%s,"summary":{"pass":%d,"fail":%d,"skip":%d,"info_drift":%d,"info_skip":%d,"exit":%d}}\n' \
+    "$INFO_JSON" "$PASS" "$FAIL" "$SKIP" "$INFO_DRIFT" "$INFO_SKIP" "$EXIT"
 fi
 
 exit "$EXIT"

@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce false passes and false failures.
+- [x] 1.2 Check asset structure and reference targets.
+- [x] 1.3 Verify the documentation example, regressions and package.

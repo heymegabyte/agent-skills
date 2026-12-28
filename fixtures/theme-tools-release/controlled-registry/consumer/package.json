@@ -4,5 +4,7 @@
   "dependencies": {
     "@theme.tools/prompt-hydration-probe": "1.0.1"
   },
-  "scripts": { "verify": "node verify.mjs" }
+  "scripts": {
+    "verify": "node verify.mjs"
+  }
 }

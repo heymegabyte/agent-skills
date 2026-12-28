@@ -1,146 +1,67 @@
 # Prompt Cache Strategy — implementation reference
 
-Sourced on demand by rules/prompt-cache-strategy.md.
+Use these offline examples alongside [the Claude API strategy](../rules/prompt-cache-strategy.md). They illustrate different questions about placement and cost.
 
----
+## Worked request
 
-## Worked example — Claude Code subagent API call
-
-Full annotated JSON body showing exact `cache_control` placement, breakpoint positions,
-and cumulative token counts for a deploy-verifier subagent.
+This compact payload demonstrates two explicit boundaries. Its short sample text falls below the model minimum. It establishes no actual hit.
 
 ```json
 {
   "model": "claude-sonnet-4-6",
-  "max_tokens": 8192,
-  "tools": [
-    {
-      "name": "bash",
-      "description": "Execute a shell command...",
-      "input_schema": { "type": "object", "properties": { "command": { "type": "string" } } }
-    },
-    {
-      "name": "read",
-      "description": "Read a file from disk...",
-      "input_schema": { "type": "object", "properties": { "file_path": { "type": "string" } } }
-    }
-  ],
-  "tool_choice": { "type": "auto" },
-
+  "max_tokens": 256,
   "system": [
     {
       "type": "text",
-      "text": "You are a deploy-verifier agent...\n\n[IDENTITY — 200 tokens, never changes]"
-    },
-    {
-      "type": "text",
-      "text": "## Stack rules\n\n[hono-api rules, cloudflare-lock-in-is-leverage, error-recovery — ~1,500 tokens, changes only when rules are edited]",
-      "cache_control": { "type": "ephemeral" }
+      "text": "Summarize release evidence. Distinguish observed checks from missing evidence.",
+      "cache_control": { "type": "ephemeral", "ttl": "1h" }
     }
   ],
-
   "messages": [
     {
       "role": "user",
       "content": [
         {
           "type": "text",
-          "text": "## Context pack\n\nProject: njsk.org\nKey files:\n- src/worker/index.ts (typed hono app)\n- wrangler.jsonc (bindings)\n\n[~2,000 tokens of relevant file content and prior research — stable for this session]",
-          "cache_control": { "type": "ephemeral" }
+          "text": "Release report. The build passed. Browser checks are pending.",
+          "cache_control": { "type": "ephemeral", "ttl": "5m" }
         },
-        {
-          "type": "text",
-          "text": "Verify the deploy at https://njsk.org — check status, console errors, JSON-LD, axe, and all 6 breakpoints. Report pass/fail per gate."
-        }
+        { "type": "text", "text": "Which checks remain open?" }
       ]
     }
   ]
 }
 ```
 
-**Breakpoint analysis for this call:**
+- The system block is the first boundary. The report extends that prefix for a shorter duration. The final question can vary.
+- A tool definition before these blocks contributes to the prefix. Its presence alone does not create another explicit breakpoint.
+- In a real product, supply only necessary context. For short inputs, accept uncached execution. Never pad requests to force a write.
 
-| Breakpoint | Location | Tokens covered | TTL recommendation |
-|---|---|---|---|
-| BP1 (implicit) | End of tools array | ~300 | Anthropic caches tools block automatically when `cache_control` appears elsewhere |
-| BP2 | End of stack-rules system block | ~1,700 cumulative | 1 hr (stable across many deploys) |
-| BP3 | End of context-pack user block | ~3,700 cumulative | 5 min (changes between projects) |
-| BP4 | (unused — only 3 needed here) | — | — |
+## Cost fixture
 
-On next call with same system + context pack, first ~3,700 tokens cost **0.1×** instead of
-**1.0×**. Net saving: 98.6% on the stable input portion.
+These independent scenarios compare the same 8,000-token prefix and 2,000 ordinary tokens per request. Each starts cold and has one write.
+Rates are illustrative multiples of the ordinary input rate. The fixture excludes pre-warming, output, tool charges and pricing modifiers.
 
----
-
-## Placement strategy by agent type
-
-### Orchestrator (meta-orchestrator, architect)
-
-Heavy system prompt (CLAUDE.md + all rules). Light messages (task description only).
-
-```
-BP1 → end of tools               (1 hr TTL)
-BP2 → end of system (full rules) (1 hr TTL — rules rarely change mid-session)
-BP3 → end of prior agent outputs (5 min — changes each turn)
-BP4 → (unused or on conversation history)
+```json
+{
+  "prefix": 8000,
+  "ordinary": 2000,
+  "readRate": 0.1,
+  "scenarios": [
+    { "writeRate": 1.25, "reads": 1, "savedPercent": 26 },
+    { "writeRate": 2, "reads": 2, "savedPercent": 21.33 }
+  ]
+}
 ```
 
-### Subagent (deploy-verifier, visual-qa, seo-auditor)
+- Five minutes, one read. The write costs 10,000 input units and the read costs 800. Add 4,000 ordinary units for 14,800 against 20,000.
+- One hour, two reads. The write costs 16,000 input units and the reads cost 1,600. Add 6,000 ordinary units for 23,600 against 30,000.
+- A read at 0.1 costs 90% less for those tokens alone. Include writes and uncached tokens before reporting workload savings.
 
-Minimal system prompt. Heavy context pack (research, file contents, prior findings).
+## Placement by workload
 
-```
-BP1 → end of identity + role paragraph in system  (1 hr)
-BP2 → end of context pack in first user message   (5 min)
-BP3 → (unused — subagents are short-lived)
-```
+- For a coordinator, retain stable tool definitions and selected instructions. Keep changing job identifiers and evidence later.
+- For a short worker task, skip speculative warm-up. Check whether any later call will reuse that exact prefix.
+- For a chat endpoint, keep each conversation isolated. Compare automatic placement against an explicit stable prefix using measured usage.
 
-### Chat endpoint (user-facing assistant)
-
-```
-BP1 → end of tools block         (1 hr)
-BP2 → end of system prompt       (1 hr)
-BP3 → end of conversation so far (5 min — per-turn)
-BP4 → (reserve for tool output caching in agentic loops)
-```
-
----
-
-## Cache pre-warming script
-
-Send a request with `max_tokens: 1` to populate cache before users arrive.
-Write still bills at 1.25× or 2.0× but output cost is minimal.
-
-```bash
-# Pre-warm script (run before peak traffic)
-curl https://api.anthropic.com/v1/messages \
-  -H "x-api-key: $ANTHROPIC_API_KEY" \
-  -H "anthropic-version: 2023-06-01" \
-  -H "content-type: application/json" \
-  -d '{
-    "model": "claude-sonnet-4-6",
-    "max_tokens": 1,
-    "system": [
-      { "type": "text", "text": "<your full system prompt>",
-        "cache_control": { "type": "ephemeral" } }
-    ],
-    "messages": [{ "role": "user", "content": "ping" }]
-  }'
-```
-
-Not available in: batch mode, streaming, extended thinking, structured outputs paths.
-
----
-
-## Content stability ordering (within each block)
-
-Put the most stable content at the top. The cache key is a prefix — any mutation
-invalidates everything after it.
-
-```
-[system block]                    ← BP1 or BP2 here
-  1. Fixed identity paragraph     (never changes)
-  2. Tool list (if not separate)  (changes on new tool)
-  3. Skill pack summary           (changes on skill update)
-  4. Session-volatile info        (date, user-specific) ← put LAST, after breakpoints
-```
+Run `node --test tests/context-guidance.test.mjs` in the source checkout to verify the examples without sending a request.

@@ -1,19 +1,8 @@
 #!/usr/bin/env node
-/**
- * DEPRECATED planning-only manifest compiler.
- *
- * Implements the Top 15 parallel swarm orchestration strategies:
- * - Topological DAG wave compiler from OpenSpec task-graph.json
- * - Disjoint file-ownership verification across parallel worktrees
- * - Deterministic per-worktree port leasing (4100 + workerIndex * 10)
- * - Automatic 80%+ throughput-safe offload to OpenCode (DeepSeek via LiteLLM / opencode-deepseek.sh)
- * - Heterogeneous Tri-Frontier ensemble scheduling (Claude + Codex + Gemini)
- * - Speculative dual-harness racing on critical-path bottleneck nodes
- * - Parallel Cloudflare Browser Run (@cloudflare/playwright) E2E & 100% unit test gate
- */
+// Advisory dependency waves for prompt hydration. Execution is owned by the evidence-gated coordinator.
 import { conveneScrumQuorum, type DagTaskNode, type SwarmHarness } from './scrum-deliberation-quorum.ts';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { validateOwnershipGraph } from './swarm-execution-kernel.ts';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 export interface SwarmWave {
   waveIndex: number;
@@ -21,22 +10,19 @@ export interface SwarmWave {
     taskId: string;
     title: string;
     harness: SwarmHarness;
-    launcherCommand: string;
     worktreeSlot: string;
     portLease: number;
     ownedFiles: string[];
-    speculativeChallenger?: {
-      harness: SwarmHarness;
-      worktreeSlot: string;
-      portLease: number;
-    };
   }>;
 }
 
 export interface MultiSwarmExecutionManifest {
-  status: 'planning-only-not-executed';
+  planningOnly: true;
+  executionEntrypoint: string;
   prompt: string;
   scrumMeetingId: string;
+  executionEvidence: { resourcesReserved: false; workersLaunched: false; releaseAuthorized: false };
+  /** Legacy name for planning checks, independent of actual execution. */
   top15StrategiesEnabled: string[];
   waves: SwarmWave[];
   offloadSummary: {
@@ -56,87 +42,116 @@ export interface MultiSwarmExecutionManifest {
 }
 
 export const TOP_15_SWARM_STRATEGIES: string[] = [
-  '1. Zero-Latency UserPromptSubmit Hyper-Saturation & Codebase Gap Audit',
-  '2. Recursive Categorical Web-Research Saturation & Parallel Plugin-Catalog Factory',
-  '3. Dynamic Right-Sized SCRUM Deliberation Quorum (Minimum Required Specialists)',
-  '4. Heterogeneous Tri-Frontier Cognitive Division (Claude + Codex + Gemini)',
-  '5. Contract-First OpenSpec DAG Compiler (Locked Zod/Hono/OpenAPI Schemas)',
-  '6. Automatic 80%+ OpenCode (DeepSeek via LiteLLM 4-Key Pool) Swarm Offload Engine',
-  '7. Pre-Warmed Ephemeral Git Worktree Pool with Zero-Copy Symlink Hydration',
-  '8. Deterministic Per-Worktree Port & Local D1/Miniflare Resource Leasing',
-  '9. Speculative Dual-Harness Racing on Critical-Path Bottleneck Nodes',
-  '10. Mid-Task Altitude Downgrade (Frontier Contract Lock -> OpenCode DeepSeek Volume Finish)',
-  '11. 28-Library @theme.tools/* Thin-Shell Extraction & Consumer Convergence Swarm',
-  '12. Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint x 16-State E2E Swarm',
-  '13. Cross-Family Adversarial Verification & AST Import Boundary Merge Gate',
-  '14. Continuous Parallel Context, Inline Comment & Documentation Enrichment Swarm',
-  '15. Autonomous Production Finish Line (main Commit + CF Bindings + Domain SSL + CDN Purge + Triad Sync)',
+  '1. Confirm request scope',
+  '2. Research affected workflows',
+  '3. Select relevant reviewers',
+  '4. Check provider capabilities',
+  '5. Define change ownership',
+  '6. Route bounded implementation',
+  '7. Verify worktree ownership',
+  '8. Reserve runtime resources',
+  '9. Review critical changes independently',
+  '10. Preserve ownership through verification',
+  '11. Verify shared library ownership',
+  '12. Plan browser journeys',
+  '13. Check integration boundaries',
+  '14. Keep documentation aligned',
+  '15. Verify authorized releases',
 ];
 
-function buildLauncherCommand(task: DagTaskNode): string {
-  if (task.assignedHarness === 'opencode-deepseek') {
-    return `~/.agentskills/bin/opencode-deepseek.sh run --model litellm/deepseek-v4-pro --worktree ${task.worktreeSlot} --port ${task.portLease} --task "${task.id}"`;
-  }
-  if (task.assignedHarness === 'claude') {
-    return `~/.agentskills/bin/with-subscription-cli.sh claude --worktree ${task.worktreeSlot} -p "Execute OpenSpec task ${task.id}: ${task.title}"`;
-  }
-  if (task.assignedHarness === 'codex') {
-    return `~/.agentskills/bin/with-subscription-cli.sh codex exec --cd .worktrees/${task.worktreeSlot} "Execute OpenSpec task ${task.id}: ${task.title}"`;
-  }
-  return `gemini -p "Execute OpenSpec task ${task.id} in .worktrees/${task.worktreeSlot}: ${task.title}"`;
-}
-
-export function compileSwarmWaves(tasks: DagTaskNode[]): SwarmWave[] {
-  const completed = new Set<string>();
-  const remaining = [...tasks];
-  const waves: SwarmWave[] = [];
-  let waveIndex = 1;
-
-  while (remaining.length > 0) {
-    const ready = remaining.filter((task) => task.dependsOn.every((dep) => completed.has(dep)));
-    if (ready.length === 0) {
-      throw new Error(`Cycle detected in OpenSpec DAG tasks: ${remaining.map((t) => t.id).join(', ')}`);
+// Process each dependency once. A wave is a planning aid, never a launch receipt.
+export function dependencyWaves<T extends { id: string; dependsOn: string[] }>(tasks: T[]): T[][] {
+  const pending = new Map<string, number>();
+  const children = new Map<string, T[]>();
+  for (const task of tasks) {
+    if (!task.id.trim() || task.id.trim() !== task.id || pending.has(task.id)) throw new Error(`Invalid or duplicate task ID: ${task.id}`);
+    if (new Set(task.dependsOn).size !== task.dependsOn.length) {
+      throw new Error(`Duplicate dependency for ${task.id}`);
     }
-
-    const parallelWorkers = ready.map((task) => ({
-      taskId: task.id,
-      title: task.title,
-      harness: task.assignedHarness,
-      launcherCommand: buildLauncherCommand(task),
-      worktreeSlot: task.worktreeSlot,
-      portLease: task.portLease,
-      ownedFiles: task.ownedFiles,
-      ...(waveIndex === 1 && task.classification === 'frontier-required'
-        ? {
-            speculativeChallenger: {
-              harness: 'codex' as SwarmHarness,
-              worktreeSlot: `${task.worktreeSlot}-challenger`,
-              portLease: task.portLease + 5,
-            },
-          }
-        : {}),
-    }));
-
-    waves.push({ waveIndex, parallelWorkers });
-    for (const item of ready) {
-      completed.add(item.id);
-      const idx = remaining.findIndex((r) => r.id === item.id);
-      if (idx !== -1) remaining.splice(idx, 1);
+    pending.set(task.id, task.dependsOn.length);
+    children.set(task.id, []);
+  }
+  for (const task of tasks) {
+    for (const parent of task.dependsOn) {
+      const dependents = children.get(parent);
+      if (!dependents) throw new Error(`Task ${task.id} has unknown dependency ${parent}`);
+      dependents.push(task);
     }
-    waveIndex += 1;
   }
 
+  const waves: T[][] = [];
+  let ready = tasks.filter(task => !task.dependsOn.length);
+  while (ready.length) {
+    waves.push(ready);
+    const next: T[] = [];
+    for (const task of ready) {
+      pending.delete(task.id);
+      for (const child of children.get(task.id)!) {
+        const count = pending.get(child.id)! - 1;
+        pending.set(child.id, count);
+        if (!count) next.push(child);
+      }
+    }
+    ready = next;
+  }
+  if (pending.size) throw new Error(`Cycle detected in OpenSpec DAG tasks: ${[...pending.keys()].join(', ')}`);
   return waves;
 }
 
+// Compare conservative portable prefixes while keeping original spellings in the plan.
+function ownershipPrefix(value: string): string {
+  const path = value.replace(/\/(?:\*\*)?$/, '');
+  const segments = path.normalize('NFC').toLowerCase().split('/');
+  if (/[\\:*?\x00-\x1f\x7f]/.test(path) ||
+      segments.some(part => !part || part !== part.trim() || ['.', '..', '.git'].includes(part))) {
+    throw new Error('Expected a repository-relative ownership path');
+  }
+  return segments.join('/');
+}
+
+export function compileSwarmWaves(tasks: DagTaskNode[]): SwarmWave[] {
+  const waves = dependencyWaves(tasks);
+  validateOwnershipGraph(tasks.map(task => {
+    if (task.planningOnly !== true) throw new Error('Expected planning-only tasks');
+    return { id: task.id, dependsOn: task.dependsOn, ownedPaths: task.ownedFiles.map(ownershipPrefix) };
+  }));
+  return waves.map((ready, index) => {
+    const slots = new Set<string>();
+    const ports = new Set<number>();
+    const parallelWorkers = ready.map(task => {
+      if (!/^[a-zA-Z0-9_-]+$/.test(task.worktreeSlot) || slots.has(task.worktreeSlot.toLowerCase())) {
+        throw new Error(`Missing or duplicate worktree slot for ${task.id}`);
+      }
+      if (!Number.isInteger(task.portLease) || task.portLease < 1 || task.portLease > 65535 || ports.has(task.portLease)) {
+        throw new Error(`Invalid or duplicate port lease for ${task.id}`);
+      }
+      slots.add(task.worktreeSlot.toLowerCase());
+      ports.add(task.portLease);
+      return {
+        taskId: task.id,
+        title: task.title,
+        harness: task.assignedHarness,
+        worktreeSlot: task.worktreeSlot,
+        portLease: task.portLease,
+        ownedFiles: [...task.ownedFiles],
+      };
+    });
+    return { waveIndex: index + 1, parallelWorkers };
+  });
+}
+
 export function planMultiSwarmExecution(prompt: string, missingSurfaces: string[] = []): MultiSwarmExecutionManifest {
+  if (!prompt.trim()) throw new Error('A nonempty planning request is required');
   const scrum = conveneScrumQuorum(prompt, missingSurfaces);
   const waves = compileSwarmWaves(scrum.dagTasks);
+  const browser = scrum.dagTasks.some(task => task.id === 'task-07-cloudflare-browser-run-parallel-e2e');
   return {
-    status: 'planning-only-not-executed',
+    planningOnly: true,
+    executionEntrypoint: 'bin/evidence-gated-orchestrator.ts',
     prompt,
     scrumMeetingId: scrum.meetingId,
-    top15StrategiesEnabled: TOP_15_SWARM_STRATEGIES,
+    executionEvidence: { resourcesReserved: false, workersLaunched: false, releaseAuthorized: false },
+    top15StrategiesEnabled: [...TOP_15_SWARM_STRATEGIES],
     waves,
     offloadSummary: {
       totalTasks: scrum.offloadMetrics.totalTasks,
@@ -147,15 +162,20 @@ export function planMultiSwarmExecution(prompt: string, missingSurfaces: string[
     finishLineChecklist: {
       unitCoverageTarget: '100%',
       e2eEngine: '@cloudflare/playwright (Cloudflare Browser Run)',
-      e2eBreakpoints: [320, 375, 768, 1024, 1440, 1920],
+      e2eBreakpoints: browser ? [375, 390, 768, 1024, 1280, 1920] : [],
       gitTargetBranch: 'main',
-      cloudflareDeployAndDomainVerify: true,
-      triadSync: ['heymegabyte/agent-skills', 'heymegabyte/install.doctor', 'heymegabyte/theme.tools'],
+      cloudflareDeployAndDomainVerify: false,
+      triadSync: [],
     },
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.stderr.write('multi-swarm-orchestrator is a deprecated planning-only compiler and cannot execute or complete work. Use evidence-gated-orchestrator.ts with approved adapters.\n');
-  process.exitCode = 2;
+if (isCliEntrypoint(import.meta)) {
+  const prompt = process.argv.slice(2).join(' ');
+  if (!prompt.trim()) {
+    console.error('Usage: node bin/multi-swarm-orchestrator.ts <planning request>');
+    process.exitCode = 2;
+  } else {
+    console.log(JSON.stringify(planMultiSwarmExecution(prompt), null, 2));
+  }
 }

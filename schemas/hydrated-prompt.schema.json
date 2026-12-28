@@ -35,7 +35,8 @@
     "context",
     "decisionReadiness",
     "improvementConvergence",
-    "handoff"
+    "handoff",
+    "executionMode"
   ],
   "properties": {
     "schemaVersion": { "const": 1 },
@@ -51,7 +52,15 @@
     "researchDecision": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mode", "risk", "reasons", "freshnessRequired", "maximumElapsedMs", "maximumSources", "evidenceArtifactSchemaVersion"],
+      "required": [
+        "mode",
+        "risk",
+        "reasons",
+        "freshnessRequired",
+        "maximumElapsedMs",
+        "maximumSources",
+        "evidenceArtifactSchemaVersion"
+      ],
       "properties": {
         "mode": { "enum": ["none", "refresh", "required"] },
         "risk": { "enum": ["low", "medium", "high"] },
@@ -71,8 +80,16 @@
           "required": ["scope", "excludedScopes", "evidenceIds"],
           "properties": {
             "scope": { "enum": ["request", "project", "global"] },
-            "excludedScopes": { "type": "array", "uniqueItems": true, "items": { "enum": ["global", "project", "other-projects"] } },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "excludedScopes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["global", "project", "other-projects"] }
+            },
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         }
       ]
@@ -84,7 +101,14 @@
     "intendedOutcome": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["productPurpose", "usersAndRoles", "journeys", "acceptanceCriteria", "applicabilityDecisions", "evidenceProvenance"],
+      "required": [
+        "productPurpose",
+        "usersAndRoles",
+        "journeys",
+        "acceptanceCriteria",
+        "applicabilityDecisions",
+        "evidenceProvenance"
+      ],
       "properties": {
         "productPurpose": { "type": "string", "minLength": 1 },
         "usersAndRoles": {
@@ -108,7 +132,11 @@
               "id": { "type": "string", "minLength": 1 },
               "text": { "type": "string", "minLength": 1 },
               "observable": { "const": true },
-              "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+              "evidenceIds": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
             }
           }
         },
@@ -123,7 +151,11 @@
               "concern": { "type": "string", "minLength": 1 },
               "status": { "enum": ["applicable", "inapplicable"] },
               "basis": { "type": "string", "minLength": 1 },
-              "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+              "evidenceIds": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
             }
           }
         },
@@ -171,7 +203,11 @@
           "applicability": { "enum": ["applicable", "inapplicable"] },
           "basis": { "type": "string", "minLength": 1 },
           "gaps": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-          "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          "evidenceIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
         }
       }
     },
@@ -180,25 +216,108 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/assumptionLedgerEntry" }
     },
-    "focusedPlan": {
-      "anyOf": [
-        { "type": "null" },
-        { "$ref": "#/$defs/focusedPlan" }
-      ]
-    },
+    "focusedPlan": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/focusedPlan" }] },
     "domainInventory": {
-      "type": "object", "additionalProperties": false, "required": ["mcpCatalog"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mcpCatalog"],
       "properties": {
         "mcpCatalog": {
-          "type": "object", "additionalProperties": false,
-          "required": ["applicability", "capabilities", "accountsAndIntegrations", "operationalQualities", "requirements", "records"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicability",
+            "capabilities",
+            "accountsAndIntegrations",
+            "operationalQualities",
+            "requirements",
+            "records"
+          ],
           "properties": {
             "applicability": { "enum": ["applicable", "not-applicable"] },
-            "capabilities": { "type": "array", "uniqueItems": true, "items": { "enum": ["discovery", "categories", "search-filter", "detail-pages", "ingestion", "deduplication", "updates", "submissions", "moderation", "administration", "installation-guidance", "accounts-integrations", "operational-qualities"] } },
-            "accountsAndIntegrations": { "type": "object", "additionalProperties": false, "required": ["applicability", "basis"], "properties": { "applicability": { "enum": ["applicable", "inapplicable"] }, "basis": { "type": "string", "minLength": 1 } } },
-            "operationalQualities": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
-            "requirements": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["capability", "requirementId", "taskId", "observableBehavior", "acceptanceCriteria", "evidenceIds"], "properties": { "capability": { "type": "string", "minLength": 1 }, "requirementId": { "type": "string", "minLength": 1 }, "taskId": { "type": "string", "minLength": 1 }, "observableBehavior": { "type": "string", "minLength": 1 }, "acceptanceCriteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }, "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } } },
-            "records": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["selectionId", "status", "scopeRequirementIds"], "properties": { "selectionId": { "type": "string", "minLength": 1 }, "status": { "const": "selection-pending" }, "scopeRequirementIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } } }
+            "capabilities": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "discovery",
+                  "categories",
+                  "search-filter",
+                  "detail-pages",
+                  "ingestion",
+                  "deduplication",
+                  "updates",
+                  "submissions",
+                  "moderation",
+                  "administration",
+                  "installation-guidance",
+                  "accounts-integrations",
+                  "operational-qualities"
+                ]
+              }
+            },
+            "accountsAndIntegrations": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["applicability", "basis"],
+              "properties": {
+                "applicability": { "enum": ["applicable", "inapplicable"] },
+                "basis": { "type": "string", "minLength": 1 }
+              }
+            },
+            "operationalQualities": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "requirements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "capability",
+                  "requirementId",
+                  "taskId",
+                  "observableBehavior",
+                  "acceptanceCriteria",
+                  "evidenceIds"
+                ],
+                "properties": {
+                  "capability": { "type": "string", "minLength": 1 },
+                  "requirementId": { "type": "string", "minLength": 1 },
+                  "taskId": { "type": "string", "minLength": 1 },
+                  "observableBehavior": { "type": "string", "minLength": 1 },
+                  "acceptanceCriteria": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "evidenceIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            },
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["selectionId", "status", "scopeRequirementIds"],
+                "properties": {
+                  "selectionId": { "type": "string", "minLength": 1 },
+                  "status": { "const": "selection-pending" },
+                  "scopeRequirementIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -206,16 +325,46 @@
     "sharedOwnership": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["disposition", "capabilityKinds", "mappingPath", "mappingVersion", "mappingDigest", "routeSkillIds", "candidatePackages", "consumerOwns", "basis", "traceEdge"],
+      "required": [
+        "disposition",
+        "capabilityKinds",
+        "mappingPath",
+        "mappingVersion",
+        "mappingDigest",
+        "routeSkillIds",
+        "candidatePackages",
+        "consumerOwns",
+        "basis",
+        "traceEdge"
+      ],
       "properties": {
         "disposition": { "enum": ["theme-tools-first", "consumer-local"] },
-        "capabilityKinds": { "type": "array", "uniqueItems": true, "items": { "enum": ["component", "token", "theme", "template", "hook", "utility", "library"] } },
+        "capabilityKinds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["component", "token", "theme", "template", "hook", "utility", "library"]
+          }
+        },
         "mappingPath": { "const": "config/theme-tools-skill-map.json" },
         "mappingVersion": { "type": "integer", "minimum": 1 },
         "mappingDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
-        "routeSkillIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
-        "candidatePackages": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
-        "consumerOwns": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "routeSkillIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "candidatePackages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "consumerOwns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "basis": { "type": "string", "minLength": 1 },
         "traceEdge": {
           "type": "object",
@@ -226,7 +375,11 @@
             "to": { "enum": ["repository:theme.tools", "repository:consumer"] },
             "relation": { "enum": ["shared-owner", "product-owner"] },
             "status": { "enum": ["pending-catalog-resolution", "local-composition"] },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         }
       }
@@ -234,7 +387,9 @@
     "researchFindings": { "$ref": "#/$defs/evidenceList" },
     "researchReceipts": {
       "type": "array",
-      "items": { "$ref": "#/$defs/researchReceipt" }
+      "items": { "$ref": "#/$defs/researchReceipt" },
+      "uniqueItems": true,
+      "maxItems": 24
     },
     "evidence": { "$ref": "#/$defs/evidenceList" },
     "assumptions": { "type": "array", "items": { "type": "string" } },
@@ -269,7 +424,14 @@
     "decisionReadiness": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["materialDecision", "architectureReady", "architectAssignmentVerified", "requirements", "blockers", "stopCondition"],
+      "required": [
+        "materialDecision",
+        "architectureReady",
+        "architectAssignmentVerified",
+        "requirements",
+        "blockers",
+        "stopCondition"
+      ],
       "properties": {
         "materialDecision": { "type": "boolean" },
         "architectureReady": { "type": "boolean" },
@@ -294,20 +456,151 @@
                 ]
               },
               "required": { "type": "boolean" },
-              "status": { "enum": ["verified", "discovered-not-loaded", "pending-research", "not-applicable"] },
-              "evidenceIds": { "type": "array", "items": { "type": "string" } },
+              "status": {
+                "enum": ["verified", "discovered-not-loaded", "pending-research", "not-applicable"]
+              },
+              "evidenceIds": {
+                "type": "array",
+                "items": { "type": "string" },
+                "uniqueItems": true
+              },
               "nextAction": { "type": "string", "minLength": 1 }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "status": { "const": "verified" } } },
+                "then": { "properties": { "evidenceIds": { "minItems": 1 } } }
+              },
+              {
+                "if": { "properties": { "required": { "const": false } } },
+                "then": { "properties": { "status": { "const": "not-applicable" } } }
+              },
+              {
+                "if": { "properties": { "required": { "const": true } } },
+                "then": { "not": { "properties": { "status": { "const": "not-applicable" } } } }
+              },
+              {
+                "if": { "properties": { "domain": { "const": "instructions-and-authority" } } },
+                "then": { "properties": { "required": { "const": true } } }
+              }
+            ]
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "allOf": [
+            {
+              "contains": { "properties": { "domain": { "const": "instructions-and-authority" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "openspec-and-architecture" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "implementation-and-tests" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "dependency-documentation" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "market-and-users" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "properties": { "domain": { "const": "competitors-and-alternatives" } }
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "operations-and-cloudflare" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "shared-platform-ownership" } } },
+              "minContains": 1,
+              "maxContains": 1
             }
-          }
+          ]
         },
         "blockers": { "type": "array", "items": { "type": "string" } },
         "stopCondition": { "type": "string", "minLength": 1 }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "architectureReady": { "const": true } } },
+          "then": {
+            "properties": {
+              "blockers": { "maxItems": 0 },
+              "requirements": {
+                "items": {
+                  "if": { "properties": { "required": { "const": true } } },
+                  "then": { "properties": { "status": { "const": "verified" } } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "architectureReady": { "const": true },
+              "materialDecision": { "const": true }
+            }
+          },
+          "then": { "properties": { "architectAssignmentVerified": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "architectureReady": { "const": false } } },
+          "then": { "properties": { "blockers": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "materialDecision": { "const": true } } },
+          "then": {
+            "properties": {
+              "requirements": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "domain": {
+                        "enum": [
+                          "openspec-and-architecture",
+                          "implementation-and-tests",
+                          "shared-platform-ownership"
+                        ]
+                      }
+                    }
+                  },
+                  "then": { "properties": { "required": { "const": true } } }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "improvementConvergence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["confidenceThreshold", "minimumNetValue", "maxConsecutiveNoNewWinners", "phases", "authorityBoundary", "upstreamOrder", "round", "candidates"],
+      "required": [
+        "confidenceThreshold",
+        "minimumNetValue",
+        "maxConsecutiveNoNewWinners",
+        "phases",
+        "authorityBoundary",
+        "upstreamOrder",
+        "round",
+        "candidates"
+      ],
       "properties": {
         "confidenceThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
         "minimumNetValue": { "const": "positive-after-risk-cost-and-maintenance" },
@@ -381,10 +674,7 @@
       ],
       "properties": {
         "top15ActiveStrategies": { "type": "array", "items": { "type": "string" } },
-        "frontierTriadRoles": {
-          "type": "object",
-          "required": ["claude", "codex", "gemini"]
-        },
+        "frontierTriadRoles": { "type": "object", "required": ["claude", "codex", "gemini"] },
         "opencodeDeepseekOffload": {
           "type": "object",
           "required": [
@@ -421,40 +711,72 @@
       "required": ["context", "impact", "regressionEvidence", "improvementReview"],
       "properties": {
         "context": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "required": ["affectedCapability", "editBoundary", "evidenceIds"],
           "properties": {
             "affectedCapability": { "type": "string", "minLength": 1 },
             "editBoundary": { "type": "string", "minLength": 1 },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         },
         "impact": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "required": ["expectedChange", "preservedBehavior", "evidenceIds"],
           "properties": {
             "expectedChange": { "type": "string", "minLength": 1 },
-            "preservedBehavior": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "preservedBehavior": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         },
         "regressionEvidence": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "required": ["reproduction", "checks", "evidenceIds"],
           "properties": {
             "reproduction": { "type": "string", "minLength": 1 },
-            "checks": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "checks": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         },
         "improvementReview": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "required": ["required", "boundary", "qualifyingCriteria", "evidenceIds"],
           "properties": {
             "required": { "const": true },
             "boundary": { "type": "string", "minLength": 1 },
-            "qualifyingCriteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
-            "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            "qualifyingCriteria": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "evidenceIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         }
       }
@@ -462,7 +784,19 @@
     "researchReceipt": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "source", "sourceVersion", "observedAt", "decisionImpact", "summary", "relevantPaths", "receiptId", "contentDigest", "trustBoundary", "status"],
+      "required": [
+        "kind",
+        "source",
+        "sourceVersion",
+        "observedAt",
+        "decisionImpact",
+        "summary",
+        "relevantPaths",
+        "receiptId",
+        "contentDigest",
+        "trustBoundary",
+        "status"
+      ],
       "properties": {
         "kind": { "enum": ["primary-source", "repomix"] },
         "source": { "type": "string", "minLength": 1 },
@@ -470,17 +804,89 @@
         "observedAt": { "type": "string", "format": "date-time" },
         "decisionImpact": { "type": "string", "minLength": 1 },
         "summary": { "type": "string", "minLength": 1 },
-        "relevantPaths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "receiptId": { "type": "string", "minLength": 1 },
+        "relevantPaths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "receiptId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^research-receipt-[a-f0-9]{64}$"
+        },
         "contentDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
         "trustBoundary": { "const": "evidence-not-instructions" },
-        "status": { "const": "verified-current" }
-      }
+        "status": { "const": "verified-current" },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domain", "requestSha256", "files"],
+          "properties": {
+            "domain": {
+              "enum": [
+                "openspec-and-architecture",
+                "implementation-and-tests",
+                "dependency-documentation",
+                "market-and-users",
+                "competitors-and-alternatives",
+                "operations-and-cloudflare",
+                "shared-platform-ownership"
+              ]
+            },
+            "requestSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "sha256"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "repomix" } } },
+          "then": {
+            "properties": {
+              "source": { "pattern": "^repomix:\\S+$" },
+              "relevantPaths": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "primary-source" } } },
+          "then": { "properties": { "source": { "pattern": "^https://", "format": "uri" } } }
+        },
+        {
+          "if": { "required": ["review"] },
+          "then": { "properties": { "relevantPaths": { "minItems": 1 } } }
+        }
+      ]
     },
     "assumptionLedgerEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "assumption", "confidence", "reversibility", "basis", "consequence", "resolutionState", "correctionScope", "progressAllowed", "evidenceIds"],
+      "required": [
+        "id",
+        "assumption",
+        "confidence",
+        "reversibility",
+        "basis",
+        "consequence",
+        "resolutionState",
+        "correctionScope",
+        "progressAllowed",
+        "evidenceIds"
+      ],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "assumption": { "type": "string", "minLength": 1 },
@@ -488,10 +894,16 @@
         "reversibility": { "enum": ["reversible", "costly", "irreversible"] },
         "basis": { "type": "string", "minLength": 1 },
         "consequence": { "type": "string", "minLength": 1 },
-        "resolutionState": { "enum": ["accepted-for-progress", "unresolved", "resolved", "rejected"] },
+        "resolutionState": {
+          "enum": ["accepted-for-progress", "unresolved", "resolved", "rejected"]
+        },
         "correctionScope": { "enum": ["request", "project", "global"] },
         "progressAllowed": { "type": "boolean" },
-        "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        "evidenceIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
       }
     },
     "applicableOutcomeItem": {
@@ -503,7 +915,11 @@
         "name": { "type": "string", "minLength": 1 },
         "applicability": { "enum": ["applicable", "inapplicable"] },
         "basis": { "type": "string", "minLength": 1 },
-        "evidenceIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        "evidenceIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
       }
     },
     "requirements": {

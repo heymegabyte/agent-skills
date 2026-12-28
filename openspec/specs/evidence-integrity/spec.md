@@ -1,34 +1,53 @@
 # evidence-integrity Specification
 
 ## Purpose
-Makes control-plane decisions reproducible and tamper-evident through negotiated capabilities, explicit state machines, evidence graphs, and attestations.
+
+Defines evidence strength and dependency-closed proof for policy, runtime, release, and adoption claims.
 
 ## Requirements
 
-### Requirement: Runtime capabilities are negotiated before use
-The system SHALL discover and record supported API, schema, plugin, provider, model, and telemetry capabilities before enabling dependent behavior.
+### Requirement: Evidence strength matches delivery claims
 
-#### Scenario: Runtime lacks a required capability
-- **WHEN** negotiation cannot prove compatible support
-- **THEN** the feature remains disabled and readiness reports BLOCKED or UNVERIFIED
+The system SHALL distinguish prose presence, generated output, simulated execution, runtime loading, local verification, package publication, consumer adoption, remote integration, and production behavior.
 
-### Requirement: Evidence forms a content-addressed graph
-Intent, policy, skill, model, source, test, cost, deployment, and evaluation receipts SHALL link by stable identity and digest.
+#### Scenario: Fake adapter integration test passes
 
-#### Scenario: Linked evidence changes after a decision
-- **WHEN** a referenced artifact no longer matches its recorded digest
-- **THEN** the decision loses verified status and a finding is emitted
+- **WHEN** only a controlled simulator produced orchestration receipts
+- **THEN** the system may verify mechanics but MUST NOT claim live provider, installed policy, package, consumer, remote, or production delivery
 
-### Requirement: Critical transitions satisfy machine-checked invariants
-Lifecycle, reservation, cancellation, failover, approval, and promotion transitions SHALL be validated against explicit state-machine invariants.
+### Requirement: Policy receipts bind runtime instructions
 
-#### Scenario: Settled run retains a reservation
-- **WHEN** invariant evaluation observes settled accounting with an active hold
-- **THEN** validation fails and promotion is blocked
+Coordinator and worker policy receipts SHALL include the canonical policy identifier, version, digest, source revision, instruction surface, and launch provenance.
 
-### Requirement: Executable releases carry provenance
-Releaseable plugins, policy bundles, profiles, manifests, and upgrade plans SHALL carry verifiable source and build attestations where supported.
+#### Scenario: Worker reports a different digest
 
-#### Scenario: Runtime receives an unattested policy bundle
-- **WHEN** policy requires provenance and verification fails
-- **THEN** activation is refused without replacing the last verified bundle
+- **WHEN** coordinator and worker policy receipts disagree
+- **THEN** delegation validation fails and identifies the stale surface
+
+### Requirement: Shared release evidence is dependency closed
+
+Reusable capability evidence SHALL link source validation and commit to release workflow, published artifact identity, intended consumer resolution, lockfile state, consumer verification, and integrated consumer commit.
+
+#### Scenario: Registry contains the version but consumer resolves an older one
+
+- **WHEN** intended consumer dependency evidence does not match the released version
+- **THEN** adoption remains incomplete and the stale dependency edge is reported
+
+### Requirement: Verification records the checked source
+
+For a scheduler that prepares an acceptance snapshot, final review SHALL receive the prepared source digest only after the scheduler confirms it matches the post-check source. The digest of the frozen check definition SHALL remain distinct from the checked source digest.
+
+#### Scenario: A frozen check succeeds on a prepared snapshot
+
+- **WHEN** the check succeeds and the scheduler confirms that the source did not change
+- **THEN** each final reviewer can identify the checked source and correlate it with the integrated source
+
+### Requirement: Completed supplemental reviews retain provenance
+
+The coordinator SHALL retain the launcher and session identity, evidence identifiers, and request and response digests for a model-backed supplemental review with the corresponding wave record.
+
+#### Scenario: Model review informs supplemental admission
+
+- **WHEN** a model reviews evidence and the host assesses the returned candidate
+- **THEN** the completed run associates the model review receipt with the host's disposition
+- **AND** a wave that delivered supplemental work records the resulting state digest

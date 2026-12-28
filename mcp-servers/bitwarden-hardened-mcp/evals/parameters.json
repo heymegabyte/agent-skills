@@ -1,0 +1,56 @@
+{
+  "server": "bitwarden-hardened-mcp",
+  "tests": [
+    {
+      "id": "event-window",
+      "tool": "get_org_events",
+      "input": {
+        "start": "2025-01-01T00:00:00Z",
+        "end": "2025-01-02T00:00:00Z"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/events?start=2025-01-01T00%3A00%3A00Z&end=2025-01-02T00%3A00%3A00Z"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "continuationToken": null
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "continuationToken": null
+      }
+    },
+    {
+      "id": "event-continuation",
+      "tool": "get_org_events",
+      "input": {
+        "continuationToken": "fixture+/="
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/events?continuationToken=fixture%2B%2F%3D"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "continuationToken": "next-page"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "continuationToken": "next-page"
+      }
+    }
+  ]
+}

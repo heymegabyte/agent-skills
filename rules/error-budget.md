@@ -25,71 +25,49 @@ paths:
 
 # Error Budget
 
-SRE-style error budgets for solo builders. Every Worker route declares a per-SLO availability
-target. When the 30-day burn rate exceeds the budget, feature shipping **stops** — only
-error-reduction work merges to main.
+Declare a rolling 30-day objective per route in `manifest.ts`. Define eligible events, successful outcomes, exclusions, data source, minimum sample size and owner. Count failed or late jobs once per logical job.
 
 ## SLO selection table
 
-Assign each route a tier at design time. Record it in the route module's `manifest.ts`.
+| Route type | Default objective | Equivalent time over 30 days |
+| --- | --- | --- |
+| Donation or checkout | 99.9% | 43.2 min |
+| Authentication and auth webhooks | 99.9% | 43.2 min |
+| Internal admin | 99.5% | 3.6 hr |
+| Marketing or static | 99.5% | 3.6 hr |
+| Background work | 99.0% | 7.2 hr |
 
-| Route type | Default SLO | Max monthly downtime | Rationale |
-|---|---|---|---|
-| Donation / checkout (`/donate`, `/api/checkout`) | 99.9% | 43 min | Revenue-critical; donor trust is fragile |
-| Auth (`/api/auth/**`, Clerk webhooks) | 99.9% | 43 min | Locked-out users = 0% conversion |
-| Admin / internal (`/admin/**`) | 99.5% | 3.6 hr | Brian can absorb brief outage; not user-facing |
-| Marketing / static (`/`, `/about`, `/pricing`) | 99.5% | 3.6 hr | CF edge CDN already ≥99.99%; app failures are only source |
-| Background / async (cron, queue consumers) | 99.0% | 7.3 hr | Retryable; eventual delivery acceptable |
-
-Override in `manifest.ts` when a route punches above its class (e.g., a `/health` endpoint
-used by uptime monitors → 99.9%).
+The time column applies only to time-based indicators. Request budgets use eligible volume. Document overrides such as a critical health route at 99.9%.
 
 ## Burn rate alerting
 
-A burn rate of 1× means you consume your entire error budget in exactly 30 days.
-2× = exhausted in 15 days; 14.4× = exhausted in 50 hours (fast burn).
-
-| Burn rate | Urgency | Action |
-|---|---|---|
-| ≥ 2× | Warning | Investigate in current sprint; no ship-stop |
-| ≥ 5× | High | Investigate immediately; hold new features for this service |
-| ≥ 14.4× (fast burn) | Critical | **Ship-stop trigger** — see below |
-
-See `reference/error-budget.md` for the full TypeScript implementation, PostHog HogQL query, ship-stop guard, and manifest.ts shape.
+- Burn rate = observed bad fraction / (1 − objective fraction). At 99.9%, 10,000 eligible requests permit 10 failures. Twenty failures give 2× burn.
+- Sustained 1× spends the allowance in 30 days at steady traffic. At 14.4× the equivalent horizon is 50 hours. Actual budget spent depends on event volume.
+- Investigate 2× burn. At 5× hold feature promotion for the affected service. At 14.4× over one hour stop promotion and evaluate the latest five minutes for ongoing impact.
+- Alert on missing telemetry separately. An empty denominator is unknown. Use independent synthetic probes on low-traffic routes.
+- Compare local examples in `reference/error-budget.md` with the deployed metric definitions before use.
 
 ## Ship-stop trigger
 
-When ANY route's 30-day burn rate hits **14.4×** OR the rolling 1-hour burn rate hits **14.4×**:
-
-1. Toggle `feature_flags` `stage = 'killswitch'` for every in-flight feature touching that route.
-2. Set `SHIP_STOP=true` in D1 `system_flags` table.
-3. Open a D1-backed incident record (table: `incidents`, cols: `route`, `burn_rate`, `slo_percent`, `triggered_at`, `resolved_at`).
-4. Only error-reduction commits merge to main until burn rate drops below 1× AND holds for 24 hours.
-5. Close the incident record; reset `SHIP_STOP=false`.
-
-Call `enforceShipStop` in CI pre-deploy step. If true, exit 1 and surface the ship-stop message.
+- Stop feature releases when a route exhausts its rolling budget or crosses the critical hourly threshold. Check severe journey failures immediately even without enough samples.
+- Record affected routes, numerator, denominator, window, release, owner and timestamps in the incident log. Enforce the hold in the actual release path.
+- Allow authorized reliability repairs. Resume features only after the rolling budget has recovered, burn remains below 1× for 24 hours and the owner verifies recovery.
+- Check the deployed guard with allowed and blocked synthetic releases. A configuration field alone cannot establish enforcement.
 
 ## Automatic killswitch via feature flags
 
-When a feature's error rate spikes post-launch, auto-kill it without a redeploy via the killswitch-promoted
-flag at request time — `[[feature-flags]]` § killswitch in practice; budget exhaustion auto-promotes the riskiest in-flight flag to killswitch stage.
+- Verify the responsible flag and cohort. Use a preauthorized, tested disable action only within that scope. Recheck effective evaluations and persistent effects.
+- When attribution is unclear, hold expansion and investigate. Never disable unrelated features or assume a stage label enforces behavior.
 
 ## Anti-patterns
 
-- "We're solo — SLOs are overkill." Solo means 0 redundancy. Every outage hits 100% of users.
-- Treating all routes the same (99.9% for a cron worker = wasted toil).
-- Setting SLOs without instrumenting them — a budget without a meter is fiction.
-- Ship-stop becoming permanent — if budget is chronically exhausted, raise the SLO tier or invest in reliability.
-- Skipping incident records — without them, you repeat the same outage.
+- Do not loosen an objective to erase a breach, merge unrelated routes into one successful average or silently drop missing measurements.
+- Check error counts, duration, latency and user-visible outcomes independently. Track chronic exhaustion as reliability work.
 
 ## Reference
 
-Google SRE Workbook ch. 2: "Error Budgets"; Treynor Sloss et al. (2018) — "the error budget is the permissible rate of unreliability."
+[Google SRE Workbook on alerting](https://sre.google/workbook/alerting-on-slos/) and [example budget policy](https://sre.google/workbook/error-budget-policy/).
 
 ## Cross-links
 
-- `[[production-observability-default-on]]` — structured logs + OTLP spans provide the burn-rate signal
-- `[[no-staging-doctrine]]` — prod-only deployment makes burn rate the only reliability signal
-- `[[fail-fast-build-fail-soft-prod]]` — fail soft keeps availability high; errors should degrade, not 500
-- `[[feature-flags]]` — killswitch stage is the automated blast valve when burn rate spikes
-- `[[cost-per-request-accountability]]` — error budget and cost budget are both per-request accountability loops
+See [[production-observability-default-on]], [[no-staging-doctrine]], [[fail-fast-build-fail-soft-prod]], [[feature-flags]] and [[cost-per-request-accountability]].

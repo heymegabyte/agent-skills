@@ -1,11 +1,23 @@
 # Ubuntu Agent Fleet Bootstrap (Codex)
 
-You are Codex running on my persistent Ubuntu Desktop VM under Proxmox. This machine is the primary always-on development/orchestration host. You are already installed and authenticated here. Treat this host as durable: preserve useful machine-level configuration, credentials, agent state, caches, repo checkouts, services, and preferences across runs.
+## Identify the target
 
-Today is 2026-10-06. Before relying on syntax for fast-moving tools, inspect current official docs/README files and installed versions. Prefer supported current mechanisms over stale snippets.
+- Confirm the intended Proxmox guest and user against the [machine profile](../machines/ubuntu-proxmox-primary.md). Treat past login and version observations as inventory.
+- On an enrolled host, compare the profile path and machine ID in `~/.config/agent-fleet/machine.json`. Give each new host a distinct identity.
+- For a status check, inspect the existing installation and use the [operator checks](../control-plane/FLEET.md#operator-commands). Keep raw session and health output private.
 
-## Canonical implementation
+## Review before running setup
 
-The original bootstrap prompt below has been consolidated into [control-plane/FLEET.md](../control-plane/FLEET.md), the approved roster in `control-plane/fleet.json`, and `machines/ubuntu-proxmox-primary.md`. These are the current source of truth. Per-project workflows own the `2,17,32,47 * * * *` cadence; there is no central portfolio ticker or ephemeral GitHub execution host. The setup currently excludes publishing the control website.
+- Check Linux, curl, Git, Python 3 and jq. The [installer](linux.sh) requires Node 24 or newer and provisions Node via Volta if absent.
+- Inspect the shared checkout and Claw Router origin, branch, local changes and unpublished commits. Preserve pending work before sync.
+- Review [host configuration](../control-plane/configure-host.py) and [final setup](../control-plane/finish-setup.py) before running `bash bootstrap/linux.sh` from the authorized checkout.
+- Setup can install software, initiate interactive logins, configure Git globally, commit a new machine profile and enable user linger.
+- Final setup can create the private control repository, push both repositories, set the default branch, enable services and restart the gateway. Confirm authority for every affected target.
+- The script fetches shared main and runs code from that checkout. Inspect the incoming revision and any third-party installers before granting setup access.
 
-Executable bootstrap: `bootstrap/linux.sh`. Preserve existing official authentication and secret brokers. Add separate machine profiles for additional hosts rather than duplicating this VM's identity.
+## Verify the result
+
+- Check service status and sync freshness. Reconcile partial effects and unresolved projects before retrying. Preserve existing credential stores and independent subscription profiles.
+- Use the [fleet policy](../control-plane/FLEET.md) and [roster](../control-plane/fleet.json) to check dispatch eligibility and operator pause state.
+- Runner registration requires a separate explicit action. Keep GitHub Actions disabled by default and reserve manual dispatch for authorized one-off commands.
+- The local skills sync timer performs maintenance. It grants no permission to schedule project work or deploy the control website.

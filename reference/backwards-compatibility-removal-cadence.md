@@ -1,105 +1,65 @@
 # Backwards-Compatibility Removal Cadence — implementation reference
 
-Sourced on demand by rules/backwards-compatibility-removal-cadence.md.
+Use the [removal rule](../rules/backwards-compatibility-removal-cadence.md) to assess a proposed sunset. These examples assume one service and environment.
 
 ## 90-day no-use detection queries
 
-Run against D1 before any removal to confirm zero-use eligibility.
+Bind one integer cutoff in UTC epoch seconds, calculated 90 days before the review. This D1 example assumes an INTEGER column storing seconds in `route_analytics.last_called_at` and a normalized, nonempty route identifier. Confirm the schema and units first.
 
 ```sql
--- Routes with zero traffic in last 90 days
-SELECT route_path, MAX(last_called_at) as last_use
+SELECT route_path, MAX(last_called_at) AS last_use
 FROM route_analytics
-WHERE last_called_at < datetime('now', '-90 days')
-   OR last_called_at IS NULL
-ORDER BY last_use ASC;
+WHERE route_path IS NOT NULL AND trim(route_path) <> ''
+GROUP BY route_path
+HAVING COUNT(*) = SUM(CASE WHEN typeof(last_called_at) = 'integer'
+                            AND last_called_at >= 0 THEN 1 ELSE 0 END)
+   AND MAX(last_called_at) < ?
+ORDER BY last_use, route_path;
 ```
 
-```sql
--- Feature flags never written in 90 days
-SELECT key, updated_at
-FROM feature_flags
-WHERE stage IN ('stable', 'deprecated')
-  AND updated_at < datetime('now', '-90 days')
-  AND rollout_percent = 100;
-```
+- One recent, missing or malformed observation disqualifies a route. A route with no rows is unknown. Compare against the full route inventory.
+- Check retention, sampling, ingestion failures and last successful collection across all relevant regions, clients and methods. Include anonymous calls, scheduled jobs and retries.
+- Confirm usage independently for flags and columns. An old update timestamp, a zero rollout or a stopped analytics pipeline cannot prove inactivity.
+- Store aggregate counters or minimized observations. Never record raw URLs with secrets. Missing telemetry blocks the removal decision.
 
 ## Soft-warn header implementation
 
-Add RFC 8594 `Sunset` and `Deprecation` headers to the response, and log every
-call to D1 so the 90-day counter stays accurate.
+Use a fixed, verified replacement link. Supply UTC Unix seconds for deprecation and sunset, in that order. This example supports nonnegative dates through year 9999.
 
-```typescript
-// worker/lib/deprecation-header.ts
-export function addDeprecationHeader(
-  res: Response,
-  route: string,
-  sunsetDate: string // ISO 8601
-): Response {
-  const headers = new Headers(res.headers);
-  headers.set('Deprecation', 'true');
-  headers.set('Sunset', sunsetDate);          // RFC 8594
-  headers.set('Link', `</api/v2${route}>; rel="successor-version"`);
-  return new Response(res.body, { ...res, headers });
+```js
+function addDeprecationHeader(response, deprecatedAt, sunsetAt) {
+  if (!Number.isSafeInteger(deprecatedAt) || !Number.isSafeInteger(sunsetAt)
+      || deprecatedAt < 0 || deprecatedAt >= sunsetAt || sunsetAt > 253402300799) {
+    throw new RangeError('Invalid retirement schedule');
+  }
+  const headers = new Headers(response.headers);
+  headers.set('Deprecation', '@' + deprecatedAt);
+  headers.set('Sunset', new Date(sunsetAt * 1000).toUTCString());
+  headers.append('Link', '</api/v2/donations>; rel="successor-version"');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
-
-// Usage in route handler (soft-warn stage):
-app.get('/api/v1/donations', async (c) => {
-  const res = await handleDonations(c);
-  return addDeprecationHeader(res, '/donations', '2026-09-01');
-});
 ```
 
-Log each deprecated-route call to D1:
-
-```typescript
-ctx.waitUntil(
-  env.DB.prepare(
-    'INSERT OR REPLACE INTO route_analytics (route_path, last_called_at) VALUES (?, CURRENT_TIMESTAMP)'
-  ).bind('/api/v1/donations').run()
-);
-```
+- Apply once to a fresh, unconsumed standard HTTP response for the documented route. Hand the returned response to the client. Both objects reference the same body stream.
+- Use framework-native header APIs for upgrades or responses carrying special runtime metadata. Check multiple cookies and links after edge transforms.
+- Verify [Deprecation](https://www.rfc-editor.org/rfc/rfc9745.html) and [Sunset](https://www.rfc-editor.org/rfc/rfc8594.html) on the served response.
 
 ## Hard-warn / Remove: 410 Gone handler
 
-Keep the 410 handler live for 30 additional days after Remove so callers get an
-actionable error instead of a 404.
+Keep the route functional through the warning stages. After authorized retirement, return 410 for a known permanent removal with migration instructions when disclosure is appropriate.
+Keep the transition handler for at least 30 days. Preserve access checks and explicitly control caching to permit recovery.
 
-```typescript
-app.get('/api/v1/donations', (c) =>
-  c.json(
-    {
-      error: 'Gone',
-      message: 'This endpoint was removed. Migrate to /api/v2/donations.',
-      docs: 'https://megabyte.space/docs/migration/donations-v2',
-      sunset: '2026-09-01',
-    },
-    410
-  )
-);
-```
+## Migration ownership
 
-## migration-agent invocation (template)
-
-Spawn for any removal affecting an external caller per `[[autonomous-engineering]]`
-approval tier `review-recommended`:
-
-```
-Agent(migration-agent):
-  "Deprecate /api/v1/donations. Sunset date: 2026-09-01.
-   Add soft-warn headers per backwards-compatibility-removal-cadence.md.
-   D1 migration: add route_analytics row. Changelog entry required.
-   Cross-link: [[customer-facing-changelog]]."
-```
+One change owner inventories clients, tests old and new contracts, verifies traffic and preserves recovery. Keep destructive schema changes separate and subject to explicit authorization.
 
 ## Changelog entry template
 
-```markdown
-### Deprecated: GET /api/v1/donations
+Include route and method, warning and sunset dates with time zone, supported versions, migration steps, owner and support path.
+For a donations API changing from an array to a page object, explain how to iterate `data` and follow each cursor. Verify consumers handle empty and final pages.
 
-**Sunset:** 2026-09-01 · **Replacement:** [GET /api/v2/donations](/api/v2/donations)
-
-The v1 donations endpoint returns a flat array. v2 returns a paginated object with
-`cursor`-based pagination. Migrate by updating your call to pass `cursor` and read
-`data[]` instead of the top-level array.
-```
+Run `node --test tests/deprecation-guidance.test.mjs` in this checkout for offline query and response checks.

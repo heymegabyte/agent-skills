@@ -1,0 +1,3 @@
+- [x] Reproduce the routing, Markdown and export defects in isolated tests.
+- [x] Update human reports, route selection and explicit export handling.
+- [x] Verify fixture behavior, related tests, types and strict OpenSpec validation.

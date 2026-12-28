@@ -1,34 +1,25 @@
 # autonomous-work-admission Specification
 
 ## Purpose
-Controls autonomous concurrency and recursive expansion so the fleet finishes the highest-value verified work within cost and reliability limits.
+
+Defines honest capability fallback and recursion-safe admission for authorized autonomous work.
 
 ## Requirements
 
-### Requirement: Work is admitted by evidence-backed priority
-Admission SHALL consider priority, expected value, urgency, dependencies, risk, estimated cost, available capacity, deadline, and verification path.
+### Requirement: Admission degrades capability honestly
 
-#### Scenario: Low-value work competes with a committed outcome
-- **WHEN** capacity cannot serve both items safely
-- **THEN** the committed higher-value item is admitted first
+The system SHALL admit safe work under available agent slots and approved providers by combining or sequencing responsibilities instead of requiring unavailable diversity.
 
-### Requirement: WIP limits apply at every scope
-The system SHALL enforce configurable company, project, agent, provider, and repository concurrency limits.
+#### Scenario: One provider is available
 
-#### Scenario: Project WIP limit is reached
-- **WHEN** another ready issue arrives
-- **THEN** it remains queued without starting provider work or consuming a run reservation
+- **WHEN** the request is authorized and verifiable but only one approved provider can run
+- **THEN** the system performs labeled sequential role passes, records the limitation, and continues without fabricating independent model evidence
 
-### Requirement: Improvement loops stop on declining confidence
-An additional improvement wave SHALL require minimum evidence, expected value, novelty, reversibility, budget health, and objective verifiability.
+### Requirement: Maintenance admission suppresses recursion
 
-#### Scenario: Proposed ideas become repetitive or speculative
-- **WHEN** the confidence or novelty score falls below policy
-- **THEN** the loop stops with the last verified state preserved
+Maintenance work SHALL include trigger identity and recursion depth so equivalent end-of-round, policy-sync, or documentation jobs are admitted at most once per evidence revision.
 
-### Requirement: Reliability pressure narrows expansion
-Active incidents or fleet SLO error-budget burn SHALL reduce concurrency and disable nonessential scope expansion.
+#### Scenario: Maintenance changes the watched repository
 
-#### Scenario: Dead-letter SLO exceeds its budget
-- **WHEN** measured dead-letter rate crosses the configured burn threshold
-- **THEN** repair work is prioritized and optional expansion is paused automatically
+- **WHEN** its own write produces another matching event
+- **THEN** the admission layer records the event as already covered and does not start another equivalent job

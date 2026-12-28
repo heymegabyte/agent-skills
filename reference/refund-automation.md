@@ -1,232 +1,70 @@
-# Refund Automation — implementation reference
+# Refund automation and dispute review
 
-Sourced on demand by rules/payments.md.
+Use the schema and authorization rules in [Payments](../rules/payments.md). These checkout examples illustrate local state transitions. They grant no financial authority. Run `node --test tests/refund-examples.test.mjs` from the repository root with Node 24.
 
----
+## Verify intake and reserve work
 
-## Stripe dispute auto-accept handler
+- Verify the [Stripe signature](https://docs.stripe.com/webhooks) or [Square signature](https://developer.squareup.com/docs/webhooks/step3validate) over the original body before trusting fields. Bind the event to the expected account, endpoint and mode.
+- Persist the event ID with durable processing work before acknowledging delivery. A dispute ID can recur in multiple events. Fetch current state when deliveries arrive out of order.
+- Reserve a stable operation key for the intended effect, target and business request. Use separate keys for legitimate partial refunds. Reserve `refund:` for cash refunds and `receipt:` for notifications.
+- Fingerprint immutable validated inputs including payment, currency and minor-unit amount. Reject changed inputs under an existing key. Recheck authority before dispatch, including retries.
+- Serialize competing decisions for one payment. Reserve the remaining refundable balance atomically across different operation keys. A claim for one key alone cannot prevent over-refunding.
 
-```ts
-// worker/features/billing/stripe-webhooks.ts
-import Stripe from 'stripe';
-import { z } from 'zod';
+## Claim one refund
 
-const DisputeSchema = z.object({
-  id: z.string(),
-  amount: z.number(),
-  currency: z.string(),
-  charge: z.string(),
-});
+Use [bound parameters](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) in source, account, mode, operation key and fingerprint order. Validate each value against trusted records. Only the worker that changes exactly one row may continue.
 
-export async function handleStripeDispute(
-  env: Env,
-  stripe: Stripe,
-  event: Stripe.Event,
-): Promise<void> {
-  const dispute = DisputeSchema.parse(event.data.object);
-
-  // idempotency guard — webhook may fire more than once
-  const already = await env.DB.prepare(
-    'SELECT 1 FROM payment_events WHERE event_id = ? AND source = ?',
-  ).bind(event.id, 'stripe').first();
-  if (already) return;
-
-  await env.DB.prepare(
-    'INSERT INTO payment_events (event_id, source, processed_at) VALUES (?, ?, ?)',
-  ).bind(event.id, 'stripe', new Date().toISOString()).run();
-
-  // auto-accept disputes under $25 (amount is in cents)
-  if (dispute.amount <= 2500) {
-    await stripe.disputes.accept(dispute.id);
-    // evidence submission is optional for small disputes; Stripe closes them automatically
-    return;
-  }
-
-  // larger disputes: submit evidence (receipt, IP log, delivery confirmation)
-  await stripe.disputes.update(dispute.id, {
-    evidence: {
-      customer_email_address: await getCustomerEmail(env, dispute.charge),
-      receipt: await buildReceiptEvidenceUrl(env, dispute.charge),
-      uncategorized_text: 'Customer received and used the service. See attached receipt.',
-    },
-    submit: true,
-  });
-}
+```sql
+UPDATE payment_operations
+SET state = 'claimed'
+WHERE source = ? AND account_id = ? AND mode = ?
+  AND operation_key = ? AND request_fingerprint = ?
+  AND operation_key GLOB 'refund:?*'
+  AND state = 'pending' AND provider_id IS NULL;
 ```
 
----
+- On zero changes, inspect the scoped row. Reject collisions and reconcile prior claims. Never assume a dropped response means the provider failed.
+- Persist the provider refund ID as soon as known. Record uncertain outcomes and monitor abandoned claims. Query provider state before deciding whether another attempt is safe.
+- For [Stripe POST retries](https://docs.stripe.com/api/idempotent_requests) reuse the original key and parameters within its retention window. Follow [Square endpoint rules](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency). Reconcile expired keys before retry.
+- Mark success only for a confirmed successful refund. Distinguish pending, failed and canceled states. Handle later corrections without silently overwriting the audit trail.
 
-## Stripe subscription cancellation with proration refund
+## Review disputes before deciding
 
-```ts
-// worker/features/billing/cancel-subscription.ts
-export async function cancelSubscription(
-  env: Env,
-  stripe: Stripe,
-  subscriptionId: string,
-  userId: string,
-): Promise<{ refundAmount: number; currency: string }> {
-  const sub = await stripe.subscriptions.retrieve(subscriptionId);
-  const daysSinceBillingCycleStart = Math.floor(
-    (Date.now() / 1000 - sub.current_period_start) / 86400,
-  );
+- Pause concurrent refunds. Verify the merchant mandate, provider, account, payment, currency, amount, prior outcome, response eligibility and deadline. Escalate missing facts immediately.
+- The local ceiling for authorized concessions is USD 25.00 inclusive. A smaller amount still requires authority. Route other currencies and exceptions to review.
+- For Stripe, [closing a dispute](https://docs.stripe.com/api/disputes/close) concedes it irreversibly. To challenge, [stage verified evidence](https://docs.stripe.com/api/disputes/update) with `submit: false`. Use uploaded file IDs where required.
+- For Square, check the [current dispute state](https://developer.squareup.com/docs/disputes-api/process-disputes) before [acceptance](https://developer.squareup.com/reference/square/disputes-api/accept-dispute). For a challenge, upload evidence and review it before authorized submission.
+- Never invent usage or fulfillment facts. Record the final decision and reconcile the provider outcome after any lost acknowledgement.
 
-  if (daysSinceBillingCycleStart <= 30) {
-    // cancel immediately and issue prorated refund for unused days
-    const cancelled = await stripe.subscriptions.cancel(subscriptionId, {
-      prorate: true,
-    });
+## Separate cancellation, credit and cash
 
-    // Stripe creates a credit balance; convert to refund immediately
-    const invoice = await stripe.invoices.retrieveUpcoming({
-      customer: sub.customer as string,
-    });
-    const creditBalance = Math.abs(invoice.amount_due); // negative = credit
+1. Verify the paid invoice, original payment, service dates and each affected subscription item. Apply the local 30-day policy only where the contract and applicable requirements allow.
+2. [Preview prorations](https://docs.stripe.com/billing/subscriptions/prorations) and resolve unpaid invoices, existing credits and mixed periods. Review the [cancellation timing](https://docs.stripe.com/billing/subscriptions/cancel) separately.
+3. Compute eligible unused value from settled items. The [invoice amount due](https://docs.stripe.com/api/invoices/object) represents a collection amount. Never turn it into a refund by taking its absolute value.
+4. Verify original currency and remaining refundable amount after prior refunds, credits and reservations. Prevent a credit and cash reimbursement for the same unused service.
+5. Track each [Stripe refund](https://docs.stripe.com/refunds) or [Square refund](https://developer.squareup.com/docs/refunds-api/overview) by its own ID. A cancellation acknowledgement alone cannot confirm a cash refund.
 
-    if (creditBalance > 0) {
-      const charge = sub.latest_invoice
-        ? (await stripe.invoices.retrieve(sub.latest_invoice as string)).charge
-        : null;
+## Queue a receipt after confirmation
 
-      if (charge) {
-        await stripe.refunds.create({
-          charge: charge as string,
-          amount: creditBalance,
-          reason: 'requested_by_customer',
-        });
-      }
-    }
+Use the same five bindings as the claim. Persist confirmed success and enqueue the receipt in one [D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/). Check both results and reconcile unexpected zero changes. Use a trusted, validated provider refund ID.
 
-    return { refundAmount: creditBalance, currency: sub.currency };
-  }
-
-  // outside the 30-day window: cancel at period end, no refund
-  await stripe.subscriptions.update(subscriptionId, {
-    cancel_at_period_end: true,
-  });
-  return { refundAmount: 0, currency: sub.currency };
-}
+```sql
+INSERT INTO payment_operations
+  (source, account_id, mode, operation_key, request_fingerprint)
+SELECT source, account_id, mode, 'receipt:' || provider_id, request_fingerprint
+FROM payment_operations
+WHERE source = ? AND account_id = ? AND mode = ?
+  AND operation_key = ? AND request_fingerprint = ?
+  AND operation_key GLOB 'refund:?*'
+  AND state = 'succeeded' AND length(trim(provider_id)) > 0
+ON CONFLICT (source, account_id, mode, operation_key) DO NOTHING;
 ```
 
----
+- Replays share one receipt row per scoped refund ID. Check its fingerprint on conflict. Escalate mismatches. Never send directly from a webhook retry.
+- A separate consumer claims pending receipts conditionally. Recheck refund status and recipient authorization. Format [currency units](https://docs.stripe.com/currencies) correctly and escape dynamic content.
+- Send through [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-api.html) with a verified identity. Record the message ID and [delivery events](https://docs.aws.amazon.com/ses/latest/dg/monitor-using-event-publishing.html). Keep addresses and sensitive details out of logs.
+- Reconcile uncertain sends before retrying. A unique outbox row cannot guarantee exactly one external delivery. Alert on stale claims, bounces and exhausted retries.
 
-## Square dispute auto-accept handler
+## Offline verification boundaries
 
-```ts
-// worker/features/payments/square-webhooks.ts
-import { Client, Environment } from 'square';
-import { z } from 'zod';
-
-const SquareDisputeSchema = z.object({
-  id: z.string(),
-  amount_money: z.object({
-    amount: z.number(), // cents
-    currency: z.string(),
-  }),
-  disputed_payment: z.object({ payment_id: z.string() }),
-});
-
-export async function handleSquareDispute(
-  env: Env,
-  client: Client,
-  payload: unknown,
-): Promise<void> {
-  const { data } = z.object({ data: z.object({ object: z.object({ dispute: SquareDisputeSchema }) }) }).parse(payload);
-  const dispute = data.object.dispute;
-
-  // idempotency guard
-  const already = await env.DB.prepare(
-    'SELECT 1 FROM payment_events WHERE event_id = ? AND source = ?',
-  ).bind(dispute.id, 'square').first();
-  if (already) return;
-
-  await env.DB.prepare(
-    'INSERT INTO payment_events (event_id, source, processed_at) VALUES (?, ?, ?)',
-  ).bind(dispute.id, 'square', new Date().toISOString()).run();
-
-  if (dispute.amount_money.amount <= 2500) {
-    await client.disputesApi.acceptDispute(dispute.id);
-    return;
-  }
-
-  // submit evidence for larger disputes
-  await client.disputesApi.submitEvidenceDispute(dispute.id);
-}
-```
-
----
-
-## Resend refund receipt (non-blocking)
-
-```ts
-// worker/lib/refund-receipt.ts
-import { Resend } from 'resend';
-
-export async function sendRefundReceipt(
-  ctx: ExecutionContext,
-  env: Env,
-  opts: {
-    to: string;
-    refundAmount: number;
-    currency: string;
-    originalChargeDate: string;
-    reason: string;
-  },
-): Promise<void> {
-  const resend = new Resend(env.RESEND_API_KEY);
-  const formatted = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: opts.currency.toUpperCase(),
-  }).format(opts.refundAmount / 100);
-
-  // non-blocking — receipt does not delay the API response
-  ctx.waitUntil(
-    resend.emails.send({
-      from: 'billing@megabyte.space',
-      to: opts.to,
-      subject: `Refund of ${formatted} processed`,
-      html: `<p>Your refund of ${formatted} has been processed. Original charge: ${opts.originalChargeDate}. Reason: ${opts.reason}. Allow 5–10 business days to appear on your statement.</p>`,
-    }),
-  );
-}
-```
-
----
-
-## Anti-pattern code examples
-
-### No dispute handler (stub)
-
-```ts
-// BAD — dispute webhook registered but handler is a stub
-app.post('/webhooks/stripe', async (c) => {
-  const event = await stripe.webhooks.constructEvent(...);
-  if (event.type === 'charge.dispute.created') {
-    // TODO: handle disputes
-    return c.json({ ok: true });
-  }
-});
-// Result: 0.75% chargeback rate, processor flags account, possible suspension
-```
-
-### Manual refund queue
-
-```ts
-// BAD — creates a D1 table of "refunds to process manually"
-// Solo builder never empties this queue; chargebacks follow
-await env.DB.prepare(
-  'INSERT INTO pending_refunds (charge_id, reason, created_at) VALUES (?, ?, ?)',
-).bind(chargeId, 'cancellation', new Date().toISOString()).run();
-```
-
-### Refund without idempotency guard
-
-```ts
-// BAD — webhook replay fires refund twice
-app.post('/webhooks/stripe', async (c) => {
-  const event = ...; // parsed
-  if (event.type === 'charge.dispute.created') {
-    await stripe.disputes.accept(event.data.object.id); // fires again on retry
-  }
-});
-```
+The tests execute both statements with SQLite against the published schema. They exercise replay, scope isolation and partial refunds. Separately qualify real provider adapters, concurrent balance reservations, D1 transaction behavior and email delivery in authorized test environments.

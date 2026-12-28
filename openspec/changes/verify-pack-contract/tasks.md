@@ -1,0 +1,3 @@
+- [x] Reproduce failure on a fixture.
+- [x] Correct and document the behavior.
+- [x] Verify offline tests and repository gates.

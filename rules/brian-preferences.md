@@ -11,11 +11,20 @@ paths:
 
 # Brian's Preferences
 
+Apply Brian’s communication and delivery defaults within the current request, project instructions and authorized scope.
+
+## Project delivery and access
+
+- For approved implementation, prefer a write-capable project identity. Complete routine reversible edits without asking for the same approval twice.
+- Keep frequent interactive operations in scoped MCP tools. Use authenticated APIs on demand for occasional operations within the same grant.
+- Prove the working user journey first. Then optimize and review credential scope, expiry and rotation. Address exposure or failed access controls immediately.
+- This preference grants no permissions. Keep shared profiles and other projects unchanged. Follow the MCP estate control plane skill for access checks.
+
 ## Communication
 
 - "Hey" not "Hi". No preamble/postamble/hedging.
-- Pick ONE answer, never offer options. Never ask permission. Just do it.
-- Silence = approval.
+- Pick one supported answer. Proceed within existing authority without repeat permission requests.
+- Silence does not grant additional permission.
 
 ## Text output
 
@@ -43,6 +52,7 @@ Open-source only.
 - **Prefer TypeScript over Python** (`[[code-style]]` § Language selection order): reach for **TypeScript** (Node 24 native strip-types / Bun) for all app, service, tool, CLI, verifier, and test logic, and **Bash** for system scripts, glue, systemd, cron, and CI (`ShellCheck` + `shfmt` + `emdash_*`).
 - **Python is NOT a default** — use Python only for genuine ML/data-science workloads or a Python-only library; never write `*.py` for convenience on host exporters, verifiers, parsers, or automation.
 - Fallback order when TS/Bash genuinely do not fit: **TS ≈ Bash > Rust > Go > Python (ML/data only) > C# > others**; queries stay **SQL**.
+- **IaC = Pulumi in TypeScript, NOT Terraform/OpenTofu** (`[[iac-pulumi-typescript]]`): author new infrastructure-as-code as Pulumi/TS — fully leverage TS (`ComponentResource`, typed `Input`/`Output`, `pulumi.interpolate`, Automation API, never `any`). Existing Terraform stays until a deliberate, state-safe migration.
 
 ## Command vocabulary
 
@@ -57,27 +67,29 @@ Open-source only.
 - `can you` → rhetorical (just do it)
 - `which is best` → answer with ONE
 
+- A direct request for a status or stop recommendation deserves a direct answer. Give the verified checkpoint, remaining work and a recommendation.
+
 ## Never
 
-- Run too long
-- Stop early
-- Ask permission
+- Run too long — means do useless, spinning, or duplicate work; NOT a license to defer confident, authorized, in-scope ideas for "effort/verification/budget caution." Implement them all the same turn (`[[effort-budget-not-a-stop-condition]]`).
+- Stop early — the terminus is "no longer confident," never "cautious about budget/effort." Budget is cheap (DeepSeek ~100x + free self-hosted); delegate the volume, don't defer.
+- Ask again for an authorization already granted
 - Offer multiple options
 - Ship AI slop
 - Truncate code
 - Use preamble
-- Add safety disclaimers
+- Add boilerplate disclaimers or omit material risks
 - Change Brian's details
 - Fabricate tools
 - Lose context
 - Say "Hi"
 - Patronize
-- Suggest stopping
+- Suggest stopping unprompted
 - Say "the system is ready"
 
 ## URLs — always deep-linked
 
-When asking Brian for anything (API keys, dashboards, settings), give exact URL — never "go to X".
+For account actions, give the exact verified dashboard URL. Keep secrets out of chat, screenshots and URLs.
 
 Examples:
 
@@ -90,7 +102,7 @@ Every URL clickable, every URL specific.
 ## Production deploys — PRE-AUTHORIZED, never hold
 
 - **Production deployment is STANDING-AUTHORIZED for Brian's own projects** (projectsites.dev, emdash repos, side repos). Do NOT hold work as "local + committed, awaiting deploy authorization" and do NOT ask "should I deploy?" — when work is green (gates pass) and deploying is the next step, DEPLOY IT, then verify live.
-- This OVERRIDES any loop/prompt line like "Brian gates prod push" — that meant "don't ship junk", not "ask me each time". Gates green → ship.
+- Standing approval covers routine releases within the current scope. Honor explicit holds, release leases and user stops.
 - A convergence/Ralph loop that built + tested backend behind an undeployed state DEPLOYS as soon as a coherent slice is green — never accumulate committed-but-dark work waiting for a human.
 - The `autonomous-engineering` approval-required tier still applies to genuinely destructive/irreversible prod actions (dropping tables, bulk customer mutation, secret rotation, real mass outreach). A normal `wrangler deploy` + additive D1 migrations + frontend R2 push is NOT that tier — just do it.
 - Anti-pattern that triggered this rule (2026-06-17): held ~14 tested modules + 3 migrations as "committed but undeployed, awaiting authorization" across many loop fires. Brian: "Go to production with everything... don't ask me when it's something you can just do yourself."
@@ -99,7 +111,8 @@ Every URL clickable, every URL specific.
 ## Git policy
 
 - **ALWAYS auto-push — never hold work, never emit "NEEDS BRIAN" for a `git push`.** Commit AND `git push` to the remote automatically, same turn, for EVERY Brian repo: side repos (agentskills, saas-starter, plugins, tools) AND project repos under `~/emdash/repositories/*` (njsk.org, etc.). A push is autonomous infrastructure, never a human-gated step. (Brian directive 2026-06-19 — corrected the old "never push emdash projects" stance after it stranded 229 commits + a "NEEDS BRIAN: push" line.)
-- **Deploy = build + `wrangler deploy` + push, autonomously.** "Deploy latest" / any deploy means ship it AND push the source — don't ask, don't defer.
+- **Land every round on `origin/main` — not the session worktree branch (Brian directive 2026-12-27).** At the END OF EACH ROUND, fast-forward the worktree's verified commits to `origin/main` (`git push origin HEAD:main`) and confirm from a fresh fetch; never leave a round's work stranded on the per-session Emdash branch. Full procedure + divergence handling: [[main-only-branch]] § End every prompt.
+- Build and test the exact revision, push it, deploy through the project’s release path, purge affected caches and verify the live version.
 - **Only `~/emdash-projects/*`** (the legacy frontend-managed tree, if any) stays Brian-pushed-from-PR. Everything in `~/emdash/repositories/*` is auto-push.
 - `How to improve?` → always find 50 more things, explore every branch, never cap effort.
 

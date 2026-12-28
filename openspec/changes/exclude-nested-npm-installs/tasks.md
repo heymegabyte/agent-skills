@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce nested dependency inclusion with npm.
+- [x] 1.2 Exclude dependency trees and verify retained fixture source.
+- [x] 1.3 Compare clean and populated package members and content.

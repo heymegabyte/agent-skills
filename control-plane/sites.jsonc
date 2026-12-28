@@ -1,23 +1,12 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Claude Control Plane — Site Registry (the TINY declarative fallback)
-// ─────────────────────────────────────────────────────────────────────────────
-// This is the LAST-RESORT resolver layer, only for facts that cannot be inferred.
-// Resolution order (see ccctl.mjs resolveTarget):
-//   1. ProjectSites MCP        (site.resolve — when connected; handled by the /ship skill)
-//   2. project .claude/site.json  (per-repo manifest — travels with the repo, CC-Web-safe)
-//   3. THIS registry           (cross-project fallback for domains not yet bootstrapped)
-//   4. wrangler.toml + package.json inference (auto — the common case)
-//   5. git remote + repo discovery under repoRoots
+// Local fallback for ccctl. ProjectSites resolution is handled separately by the ship skill.
+// For domain queries, ccctl first tries an existing registry checkout. Otherwise it
+// searches configured roots for matching manifests, then Wrangler routes.
+// For path queries it starts at the enclosing repository. Once located, project
+// manifest values override registry fields, which override inferred settings.
+// Prefer .claude/site.json for project-specific values. Keep shared fallbacks small.
 //
-// Keep this SMALL. Do NOT duplicate anything inference already gives you (framework,
-// package manager, build/test/deploy commands). Prefer `/claude-bootstrap` to write a
-// per-repo .claude/site.json instead of adding rows here. A row here only earns its
-// place when the domain must resolve from ANY cwd (e.g. from another repo) and no
-// MCP/manifest is available.
-//
-// dnsStatus governs the post-deploy verification target:
-//   "active"            → verify against prodUrl (custom domain serves this worker)
-//   "pending-<who>"     → verify against liveUrl (workers.dev) until DNS cuts over
+// Active domains verify against prodUrl. For pending domains record the liveUrl
+// explicitly so verification can use the Worker while DNS is being configured.
 {
   "$schema": "./sites.schema.json",
   "version": 1,
@@ -39,8 +28,7 @@
       "worker": "njsk-org",
       "prodUrl": "https://njsk.org",
       "liveUrl": "https://njsk-org.manhattan.workers.dev",
-      // njsk.org DNS still points at Squarespace; the custom domain is staged in
-      // wrangler.toml and activates on NS flip. Until then, verify workers.dev.
+      // Confirm DNS and the production URL before marking this domain active.
       "dnsStatus": "pending-squarespace",
       "framework": "react-vite",
       "packageManager": "npm",

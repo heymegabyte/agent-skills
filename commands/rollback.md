@@ -1,18 +1,27 @@
 ---
-description: Restore the previous Cloudflare deployment and verify recovery. Fires when a deploy broke prod and you need the last-good version back.
-argument-hint: "[domain] (optional — defaults to cwd)"
+description: Use /rollback to restore a verified compatible Worker version and confirm recovery on the canonical production domain.
+argument-hint: "[domain] (optional, defaults to the current project)"
 ---
 
-Fast recovery. Worker rollback is instant + safe; **D1 schema rollback is approval-required** (see note).
+# /rollback
 
-## Steps
+Recover the affected service under its release lock. Keep persistent data recovery separate.
 
-1. **List** — `npx wrangler deployments list` → identify the current version + the prior known-good version id.
-2. **Pick prior** — select the deployment immediately before the current one (or a specific id if the user names it).
-3. **Rollback** — `npx wrangler rollback <version-id> --message "<why>"`. `--message` skips the interactive confirm (MANDATORY for unattended runs — a TTY prompt hangs the agent) and writes the audit trail into `deployments list`. Confirm the CLI reports the active version flipped.
-4. **Re-verify** — `node .claude/control-plane/ccctl.mjs resolve` → `ccctl verify <verifyUrl> --status 200`, then load the homepage in a real browser and assert it renders with 0 console errors. Do NOT declare recovered until the live URL is healthy.
-5. **Report** — restored version id, previous (broken) id, and the health verdict with evidence.
+## Identify a compatible version
 
-## Note — D1 / data rollback (approval-required)
+1. Confirm the authorized account, Worker, environment and canonical host. Coordinate with the release owner to prevent another build from replacing the recovery.
+2. Use the configured deployment provider or the project’s pinned `wrangler deployments list`. Capture deployment IDs, active version IDs, traffic percentages and the failing revision.
+3. Choose a known-good version ID backed by prior successful evidence. Check bindings, secrets, migrations, Durable Object compatibility and external dependencies. An earlier deployment may also be defective.
+4. If compatibility is uncertain or rollback is unavailable, hold the release and evaluate a forward fix. Do not restore data implicitly.
 
-- A worker rollback does NOT revert database schema/data. If the incident was a bad migration, recovering data uses `wrangler d1 time-travel restore --timestamp <iso>` (or `--bookmark`). This is destructive + approval-required — surface it as a blocker and get explicit sign-off before running.
+## Restore the intended traffic
+
+- For an authorized single-version recovery using Wrangler, check `wrangler rollback --help` for the installed version. Supply the verified configuration, environment and Worker name. Use the version ID, not a deployment ID.
+- `wrangler rollback "$VERSION_ID" --message "$REASON"` records a reason. For unattended runs use `--yes` only when explicitly supported and the rollback is already authorized. Keep the reason free of secrets.
+- For a split rollout, use the provider’s version allocation controls to restore the chosen distribution. Verify resulting traffic percentages and deployment ID before proceeding.
+
+## Confirm recovery
+
+- Purge affected cached URLs and variants. Run `/verify-production` against the restored revision and repeat the failing journey. Check service error rates and watch for a competing rollout.
+- Report previous and restored versions, traffic allocation, deployment IDs, evidence and remaining impact. Release the lock after reconciliation.
+- Worker rollback leaves database contents and external state unchanged. D1 Time Travel or a destructive schema change needs a separate recovery plan, verified target, recovery point, write coordination and explicit authorization.

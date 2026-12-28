@@ -1,225 +1,151 @@
 #!/usr/bin/env bash
-# lint-auto-improve.sh — AI-augmented self-improvement loop for the lint stack.
-#
-# Scans lint output across recent runs, identifies recurring violation classes,
-# and either:
-#  (a) drafts a new semgrep rule into templates/lint-stack/semgrep-custom/<topic>.yml
-#  (b) appends a "Codified incidents" entry to rules/lint-doctrine.md
-#  (c) cross-links from the owning domain rule
-#  (d) commits + pushes back to the agentskills repo
-#
-# Usage:
-#   bash ~/.agentskills/bin/lint-auto-improve.sh [project-dir]
-#
-# Mechanism:
-#   1. Tail recent eslint+semgrep+shellcheck output (last 30d) from project's
-#      .lint-history/ dir (auto-created on each pre-commit run)
-#   2. Cluster by rule-id + message pattern
-#   3. For any cluster with ≥3 hits in the window, propose a custom rule
-#   4. With --auto-draft, hand the top candidate to the OpenCode + DeepSeek
-#      throughput tier to draft the rule; never auto-merge without Brian's nod
-#   5. Surface the proposal in .lint-history/proposals/<timestamp>.md
-#
-# Provider policy: this is INTERNAL dev tooling, so per rules/agent-provider-policy.md
-# (SSOT) + ADR-0057 it must NOT use the Anthropic API or an Anthropic dev key. The
-# --auto-draft rail drafts via OpenCode + DeepSeek (bin/opencode-deepseek.sh, which
-# resolves DEEPSEEK_API_KEY internally via get-secret) — a lint-fix draft is routine
-# throughput work. No Anthropic key is ever read, set, or required here.
-#
-# Per rules/lint-doctrine.md § Self-improving + rules/prompt-as-training-signal.md §6.
-
+# Review recurring lint IDs locally. Only --auto-draft invokes the provider wrapper.
 set -euo pipefail
-
-AUTO_DRAFT=0
-JSON=0
-ARGS=()
+unset CDPATH
+root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+# shellcheck source=lib/emit-json.sh
+. "$root/bin/lib/emit-json.sh"
+usage() {
+  printf 'Usage: lint-auto-improve.sh [--json] [--auto-draft] [project-dir]\n' >&2
+  exit 2
+}
+filter=default
+json=0
+project=''
 for arg in "$@"; do
   case "$arg" in
-    --auto-draft) AUTO_DRAFT=1 ;;
-    --json) JSON=1 ;;
-    *) ARGS+=("$arg") ;;
+    --auto-draft) filter=auto-draft ;;
+    --json) json=1 ;;
+    -*) usage ;;
+    *)
+      [[ -z "$project" && -n "$arg" ]] || usage
+      project="$arg"
+      ;;
   esac
 done
-
-# Resolve SKILLS_ROOT relative to script location BEFORE cd into project
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
-PROJECT="${ARGS[0]:-$PWD}"
-[ -d "$PROJECT" ] || {
-  echo "ERROR: $PROJECT not a directory" >&2
-  exit 1
-}
-cd "$PROJECT" || exit 1
-HISTORY_DIR=".lint-history"
-PROPOSAL_DIR="$HISTORY_DIR/proposals"
-SEMGREP_CUSTOM_DIR="$SKILLS_ROOT/templates/lint-stack/semgrep-custom"
-
-mkdir -p "$HISTORY_DIR" "$PROPOSAL_DIR" "$SEMGREP_CUSTOM_DIR"
-
-TS=$(date -u +%Y%m%dT%H%M%SZ)
-PROPOSAL_FILE="$PROPOSAL_DIR/proposal-$TS.md"
-
-emdashLog() { printf "  %s %s\n" "$1" "$2" >&2; }
-emdashSection() { printf "\n▸ %s\n" "$1" >&2; }
-
-# --- 1. Inventory recent lint findings -------------------------------------
-emdashSection "Scanning lint history (last 30d)"
-LINT_LOGS=$(find "$HISTORY_DIR" -name '*.log' -mtime -30 2>/dev/null | wc -l | tr -d ' ')
-emdashLog "✓" "$LINT_LOGS log file(s) in window"
-
-if [ "$LINT_LOGS" = "0" ]; then
-  emdashLog "i" "No lint history yet — run 'npm run lint' a few times to populate"
-  emdashLog "i" "Add to lefthook.yml pre-commit step: '| tee .lint-history/lint-{date}.log'"
-  exit 0
+cd -- "${project:-$PWD}"
+meta=''
+if [[ "$json" == 1 ]]; then
+  meta="$(emit_meta_block "$PWD" "$(emit_iso_ts)" "$(emit_git_sha "$PWD")" "$filter")"
 fi
 
-# --- 2. Cluster by rule-id ------------------------------------------------
-emdashSection "Clustering violations by rule-id"
-# Match common ESLint/semgrep/sonarjs rule-id shapes:
-#   @scope/rule-name  ·  plugin/rule-name  ·  category/sub/rule
-CLUSTERED=$(grep -hoE '@?[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_/-]+' "$HISTORY_DIR"/*.log 2>/dev/null \
-  | sort | uniq -c | sort -rn | head -20)
+# One inventory for counting and clustering. No grep/head pipelines under pipefail.
+exec python3 -I - "$root" "$filter" "$meta" <<'PY'
+from collections import Counter
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 
-if [ -z "$CLUSTERED" ]; then
-  emdashLog "i" "No recognized rule patterns in logs"
-  exit 0
-fi
+root, mode, meta = sys.argv[1:]
+history = Path('.lint-history')
+output = history / 'proposals'
+now = time.time()
+stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now))
+counts = Counter()
+logs = 0
 
-echo "$CLUSTERED" | head -10 | while read -r count rest; do
-  emdashLog "·" "${count}x ${rest}"
-done
+def log(message):
+    print(message, file=sys.stderr)
 
-# --- 3. Promote clusters w/ ≥3 hits to proposals --------------------------
-emdashSection "Drafting proposal(s)"
-{
-  printf '# Lint Auto-Improve Proposal — %s\n\n' "$TS"
-  printf 'Source: `%s/.lint-history/`\n\n' "$PROJECT"
-  printf '## Recurring patterns (≥3 hits in 30d window)\n\n'
-  echo "$CLUSTERED" | awk '$1 >= 3' | while read -r count pattern; do
-    printf -- '- **%sx `%s`** — candidate for semgrep rule\n' "$count" "$pattern"
-  done
-  printf '\n## Suggested next action\n\n'
-  printf 'Run `claude` (or hand the top candidate to the AI) with:\n\n'
-  printf '> Draft a semgrep YAML rule that catches `%s` patterns under `~/.agentskills/templates/lint-stack/semgrep-custom/<topic>.yml`. Cite the owning rule in `~/.agentskills/rules/` and append to `lint-doctrine.md` § "Codified incidents".\n\n' \
-    "$(echo "$CLUSTERED" | awk 'NR==1{print $NF}')"
-  printf '## Self-improvement workflow\n\n'
-  printf '1. Author the semgrep rule + cross-link\n'
-  printf '2. Verify via `semgrep --test --config=<new-rule>`\n'
-  printf '3. Commit to agentskills repo (auto-pushed per Brian'\''s git policy)\n'
-  printf '4. Add row to `lint-doctrine.md` § "Codified incidents" table\n'
-  printf '5. Cross-link from owning domain rule (`code-style.md`, `rxjs-first-angular.md`, etc.)\n'
-  printf '\nThis closes the loop: lint output → recurring pattern detection → AI-drafted rule → human-approved merge → permanent codification.\n'
-} >"$PROPOSAL_FILE"
+# Match a diagnostic ID in the final column, never arbitrary path fragments.
+part = r'[A-Za-z][A-Za-z0-9_-]*'
+plugin = rf'@?{part}(?:/{part})+'
+core = r'[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)+'
+ansi = re.compile(r'\x1b\[[0-9;]*m')
+ending = re.compile(rf'(?:^|\s)({plugin})$')
+eslint = re.compile(rf'\b(?:error|warning)\s+.*\s+({core})$')
+shellcheck = re.compile(r'(?:^|\s)(SC\d{4})\b')
+semgrep = re.compile(rf'^[❯❱]+\s+((?:{part}\.)*{part})$')
 
-emdashLog "✓" "Proposal written: $PROPOSAL_FILE"
+def finding(line):
+    line = ansi.sub('', line).strip()
+    match = (ending.search(line) or eslint.search(line) or shellcheck.search(line)
+             or semgrep.fullmatch(line))
 
-# Track results for --json emit
-TOTAL_PATTERNS=$(echo "$CLUSTERED" | awk '$1 >= 3' | wc -l | tr -d ' ')
-DRAFT_EMITTED=0
-DRAFT_VALIDATED=0
-DRAFT_PATH=""
+    return match.group(1) if match else None
 
-# --- 3.5. Auto-draft via OpenCode + DeepSeek throughput tier (opt-in) ------
-# Per rules/agent-provider-policy.md (SSOT) + ADR-0057: this internal dev tool
-# must NOT use the Anthropic API. A lint-fix draft is routine throughput work, so
-# it runs on the DeepSeek tier via bin/opencode-deepseek.sh (which resolves
-# DEEPSEEK_API_KEY internally via get-secret — no key is handled here). The rail
-# prints plain text to stdout (run --pure), so there is no JSON response to parse.
-if [ "$AUTO_DRAFT" = "1" ]; then
-  emdashSection "Auto-drafting semgrep rule via OpenCode + DeepSeek"
-  DEEPSEEK_RAIL="$SKILLS_ROOT/bin/opencode-deepseek.sh"
-  MODEL="deepseek/deepseek-chat"
-  # Graceful degradation: if the rail launcher is missing, or opencode itself is
-  # not installed (the launcher exits 127), skip cleanly — never hard-fail the run.
-  if [ ! -x "$DEEPSEEK_RAIL" ]; then
-    emdashLog "!" "auto-draft unavailable — install the OpenCode DeepSeek tier (bin/opencode-deepseek.sh missing)"
-  elif ! command -v opencode >/dev/null 2>&1; then
-    emdashLog "!" "auto-draft unavailable — install the OpenCode DeepSeek tier (opencode not on PATH)"
-  else
-    TOP_RULE=$(echo "$CLUSTERED" | awk 'NR==1{print $NF}')
-    DRAFT_FILE="$PROPOSAL_DIR/draft-$TS.yml"
-    PROMPT="Draft a semgrep YAML rule that catches '$TOP_RULE' violations. Use languages: [generic] for cross-file patterns or specific language otherwise. Include a 'paths.include' filter and a clear 'message' citing the owning rule in ~/.agentskills/rules/. Output ONLY the YAML, no preamble."
-    # run --pure prints the model's answer as plain text to stdout (no JSON envelope).
-    # Guard with `set +e` so a non-zero rail exit degrades gracefully under `set -e`.
-    set +e
-    RESPONSE=$("$DEEPSEEK_RAIL" run --pure -m "$MODEL" "$PROMPT" 2>/dev/null)
-    RAIL_RC=$?
-    set -e
-    if [ "$RAIL_RC" != "0" ] || [ -z "$RESPONSE" ]; then
-      emdashLog "!" "DeepSeek draft call failed (rc=$RAIL_RC) — leaving proposal for manual completion"
-    else
-      # Write frontmatter header documenting model/timestamp/pattern for trend tracking
-      {
-        printf '# Auto-drafted by bin/lint-auto-improve.sh --auto-draft\n'
-        printf '# model: %s\n' "$MODEL"
-        printf '# timestamp: %s\n' "$TS"
-        printf '# cluster_pattern: %s\n' "$TOP_RULE"
-        printf '# project: %s\n' "$PROJECT"
-        printf '# review-before-merge: true\n'
-        printf '\n'
-        printf '%s\n' "$RESPONSE"
-      } >"$DRAFT_FILE"
-      if [ -s "$DRAFT_FILE" ]; then
-        emdashLog "✓" "Draft written ($MODEL): $DRAFT_FILE"
-        DRAFT_EMITTED=1
-        DRAFT_PATH="$DRAFT_FILE"
-        # Validate the drafted YAML via semgrep --validate
-        if command -v semgrep >/dev/null 2>&1; then
-          if semgrep --validate --config="$DRAFT_FILE" >/dev/null 2>&1; then
-            emdashLog "✓" "semgrep --validate: YAML structure valid"
-            DRAFT_VALIDATED=1
-          else
-            emdashLog "!" "semgrep --validate FAILED — manual review required before use"
-            mv "$DRAFT_FILE" "${DRAFT_FILE}.invalid"
-            emdashLog "i" "Renamed to ${DRAFT_FILE}.invalid"
-          fi
-        else
-          emdashLog "i" "semgrep not installed — skipped validation (brew install semgrep)"
-        fi
-        emdashLog "i" "Review + move to: $SEMGREP_CUSTOM_DIR/<topic>.yml"
-      else
-        emdashLog "!" "Empty draft — DeepSeek returned no content"
-      fi
-    fi
-  fi
-fi
+if history.is_symlink() or output.is_symlink():
+    sys.exit('Refusing linked lint history or proposals directory')
+if history.exists():
+    with os.scandir(history) as entries:
+        for item in entries:
+            if not item.name.endswith('.log') or not item.is_file(follow_symlinks=False):
+                continue
+            if not 0 <= now - item.stat(follow_symlinks=False).st_mtime < 30 * 86400:
+                continue
+            logs += 1
+            if item.name.startswith(("knip-", "jscpd-")):
+                continue
+            with open(item.path, encoding='utf-8', errors='replace') as stream:
+                for line in stream:
+                    key = finding(line)
+                    if key:
+                        counts[key] += 1
 
-# --- 4. Surface to Brian via stdout summary --------------------------------
-emdashSection "Done"
-emdashLog "i" "Review: $PROPOSAL_FILE"
-if [ "$AUTO_DRAFT" = "0" ]; then
-  emdashLog "i" "Auto-draft: add --auto-draft flag (drafts via OpenCode + DeepSeek)"
-fi
-emdashLog "i" "Codify a rule: copy proposal to AI prompt, generate YAML, drop into:"
-emdashLog "  " "$SEMGREP_CUSTOM_DIR/<topic>.yml"
-emdashLog "i" "Cross-link in rules/lint-doctrine.md § Codified incidents"
+log(f'{logs} log file(s) in the last 30 days')
+ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
+proposals = [{'pattern': key, 'count': count} for key, count in ranked[:20] if count >= 3]
+summary = dict(total=len(proposals), draft_emitted=0, draft_validated=0,
+               draft_path='', proposal_path='')
 
-# --- JSON emit per rules/uniform-json-output.md (uses bin/lib/emit-json.sh) ---
-if [ "$JSON" = "1" ]; then
-  # shellcheck source=lib/emit-json.sh
-  . "$SKILLS_ROOT/bin/lib/emit-json.sh"
+def artifact(prefix, suffix):
+    return tempfile.NamedTemporaryFile(mode='w', dir=output, encoding='utf-8',
+        prefix=f'{prefix}-{stamp}-', suffix=suffix, delete=False)
 
-  META_TS=$(emit_iso_ts)
-  META_GIT_SHA=$(emit_git_sha "$PROJECT")
-  FILTER_VAL="default"
-  [ "$AUTO_DRAFT" = "1" ] && FILTER_VAL="auto-draft"
+def draft(key):
+    rail = Path(root) / 'bin/opencode-deepseek.sh'
+    model = 'deepseek/deepseek-chat'
+    prompt = f'Draft one Semgrep rule for {key}. Return only YAML. Do not use tools or modify files.'
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            result = subprocess.run([rail, 'run', '--pure', '-m', model, prompt],
+                cwd=scratch, capture_output=True, timeout=120, check=True)
+    except (OSError, subprocess.SubprocessError):
+        log('Draft unavailable. Review the local proposal.')
+        return
+    if not result.stdout.strip():
+        log('No draft returned.')
+        return
+    with artifact('draft', '.yml') as stream:
+        stream.write(f'# Review before use. Model {model}, ID {key}, UTC {stamp}\n')
+        stream.write(result.stdout.decode('utf-8', 'replace'))
+    path = Path(stream.name)
+    if shutil.which('semgrep'):
+        try:
+            subprocess.run(['semgrep', '--validate', '--metrics=off', '--config', str(path)],
+                capture_output=True, timeout=60, check=True)
+            summary['draft_validated'] = 1
+        except (OSError, subprocess.SubprocessError):
+            path = path.rename(str(path) + '.invalid')
+            log('Draft validation failed.')
+    else:
+        log('Semgrep unavailable. Review and validate manually.')
+    summary.update(draft_emitted=1, draft_path=str(output / path.name))
+    log(f'Review draft at {summary["draft_path"]}')
 
-  PROPOSALS_JSON="["
-  FIRST=1
-  TMPF=$(mktemp)
-  echo "$CLUSTERED" | awk '$1 >= 3' | while read -r count pattern; do
-    [ -z "$pattern" ] && continue
-    if [ "$FIRST" = "1" ]; then FIRST=0; else PROPOSALS_JSON="${PROPOSALS_JSON},"; fi
-    PROPOSALS_JSON="${PROPOSALS_JSON}{\"pattern\":\"$(json_escape "$pattern")\",\"count\":${count}}"
-    printf '%s' "$PROPOSALS_JSON" >"$TMPF"
-  done
-  PROPOSALS_JSON=$(cat "$TMPF" 2>/dev/null || echo "[")
-  rm -f "$TMPF"
-  PROPOSALS_JSON="${PROPOSALS_JSON}]"
-
-  printf '{%s,"proposals":%s,"summary":{"total":%d,"draft_emitted":%d,"draft_validated":%d,"draft_path":"%s","proposal_path":"%s"}}\n' \
-    "$(emit_meta_block "$PROJECT" "$META_TS" "$META_GIT_SHA" "$FILTER_VAL")" \
-    "$PROPOSALS_JSON" \
-    "${TOTAL_PATTERNS:-0}" "$DRAFT_EMITTED" "$DRAFT_VALIDATED" \
-    "$(json_escape "$DRAFT_PATH")" "$(json_escape "$PROPOSAL_FILE")"
-fi
+if proposals:
+    output.mkdir(exist_ok=True)
+    with artifact('proposal', '.md') as stream:
+        stream.write(f'# Recurring lint findings at {stamp}\n\n')
+        for row in proposals:
+            line = f'{row["count"]}x `{row["pattern"]}`'
+            stream.write(f'- {line}\n')
+            log(line)
+        stream.write('\nReview existing coverage and test positive and negative examples before adoption.\n')
+    summary['proposal_path'] = str(output / Path(stream.name).name)
+    log(f'Review proposal at {summary["proposal_path"]}')
+    if mode == 'auto-draft':
+        draft(proposals[0]['pattern'])
+else:
+    log('No recurring lint IDs.')
+if meta:
+    result = json.loads('{' + meta + '}')
+    result.update(proposals=proposals, summary=summary)
+    print(json.dumps(result))
+PY

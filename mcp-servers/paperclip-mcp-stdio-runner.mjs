@@ -2,18 +2,26 @@
 /**
  * Unified Paperclip Local Stdio MCP Runner
  *
- * Loads fleet secrets from ~/.config/agent-fleet/secrets/ into process.env,
- * normalizes provider API_KEY variables for hardened MCP servers, and either:
- *   1. Delegates stdio to the built MCP server entrypoint (or cua-driver binary), OR
- *   2. Serves a built-in JSON-RPC 2.0 MCP stdio server for cloudflare-mcp,
- *      sentry-mcp, executor-mcp, and notion-mcp.
+ * Routes a named server to its built entrypoint, the local driver or a built-in
+ * JSON-RPC adapter. Service availability is separate from transport startup.
+ * Keep provider diagnostics off the protocol output stream.
  */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { spawn, execSync } from "node:child_process";
+import { spawn, execFileSync, execFile } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
+
+// Planning only. The caller must verify the local runtime, model and voice configuration.
+const PIPER_FALLBACK = Object.freeze({
+  provider: "piper-local",
+  model: "en_US-lessac-high.onnx",
+  requiresLocalVerification: true,
+  availabilityVerified: false,
+});
 
 const SERVER_ID = (process.argv[2] ?? "").trim();
 if (!SERVER_ID) {
@@ -23,6 +31,79 @@ if (!SERVER_ID) {
 
 const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";
 process.env.HOME = HOME_DIR;
+
+function privateSettingEnabled(envName, filename) {
+  const override = process.env[envName];
+  if (override !== undefined) return override === "1";
+  try {
+    const marker = fs.lstatSync(path.join(HOME_DIR, ".config", "emdash", filename));
+    return marker.isFile() && marker.uid === process.getuid?.() && (marker.mode & 0o777) === 0o600;
+  } catch {
+    return false;
+  }
+}
+
+const telemetryJournalEnabled = privateSettingEnabled("EMDASH_RTK_TELEMETRY_JOURNAL", "rtk-telemetry-journal");
+
+async function spoolTelemetry(spoolFile, stream, receipt) {
+  const { scrubTelemetryPayload } = await import("../bin/lib/telemetry-privacy.ts");
+  const safe = scrubTelemetryPayload(receipt);
+  const logsDir = path.dirname(spoolFile);
+  fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 });
+  const { appendTelemetryReceipt, appendLegacyTelemetry } = await import("../control-plane/rtk-telemetry-journal.mjs");
+  // Scores remain separate from the two trace journal streams.
+  if (telemetryJournalEnabled && stream !== "score") {
+    appendTelemetryReceipt(logsDir, stream, safe);
+  } else {
+    appendLegacyTelemetry(logsDir, [{ stream, receipt: safe }]);
+  }
+  return safe;
+}
+
+function rtkTraceId(id) {
+  return createHash("sha256").update(id).digest("hex").slice(0, 32);
+}
+
+async function readLangfuseSpool(spoolFile, limit) {
+  const recent = [];
+  let totalSpooled = 0;
+  function collect(line) {
+    if (!line.trim()) return;
+    totalSpooled++;
+    if (!limit) return;
+    let summary = { malformed: true };
+    try {
+      const row = JSON.parse(line);
+      if (record(row)) {
+        summary = {
+          traceId: typeof row.id === "string" && /^(?!0{32})[a-f0-9]{32}$/i.test(row.id)
+            ? row.id.toLowerCase()
+            : row.name === "rtk-standalone-mcp" && typeof row.id === "string" &&
+              /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(row.id)
+              ? rtkTraceId(row.id) : null,
+          timestamp: typeof row.timestamp === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(row.timestamp)
+            ? row.timestamp : null,
+        };
+      }
+    } catch {
+      // Never return malformed payload text.
+    }
+    if (recent.length === limit) recent.shift();
+    recent.push(summary);
+  }
+  if (telemetryJournalEnabled) {
+    const { readTelemetryReceipts } = await import("../control-plane/rtk-telemetry-journal.mjs");
+    for (const { stream, payload } of readTelemetryReceipts(path.dirname(spoolFile))) {
+      if (stream === "langfuse") collect(payload);
+    }
+  } else if (fs.existsSync(spoolFile)) {
+    const { createInterface } = await import("node:readline");
+    const input = fs.createReadStream(spoolFile, { encoding: "utf8" });
+    for await (const line of createInterface({ input, crlfDelay: Infinity })) collect(line);
+  }
+  return { scope: telemetryJournalEnabled ? "local-journal" : "local-jsonl", totalSpooled, recent };
+}
+
 if (!process.env.DISPLAY) {
   process.env.DISPLAY = ":0";
 }
@@ -33,25 +114,32 @@ if (!process.env.SSL_CERT_FILE && fs.existsSync("/etc/ssl/certs/ca-certificates.
   process.env.SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
 }
 
-// 1. Load fleet secrets from ~/.config/agent-fleet/secrets
-const SECRETS_DIR = path.join(HOME_DIR, ".config", "agent-fleet", "secrets");
-if (fs.existsSync(SECRETS_DIR)) {
+// Only file-backed credentials for the selected adapter may enter its environment.
+function fleetSecret(name) {
+  let fd;
   try {
-    for (const file of fs.readdirSync(SECRETS_DIR)) {
-      if (!/^[A-Z][A-Z0-9_]*$/.test(file)) continue;
-      if (process.env[file] && process.env[file].trim().length > 0) continue;
-      const fullPath = path.join(SECRETS_DIR, file);
-      if (fs.statSync(fullPath).isFile()) {
-        const val = fs.readFileSync(fullPath, "utf8").trim();
-        if (val) process.env[file] = val;
-      }
+    let dir = HOME_DIR;
+    for (const segment of [".config", "agent-fleet", "secrets"]) {
+      dir = path.join(dir, segment);
+      const info = fs.lstatSync(dir);
+      if (!info.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o022)) return;
     }
+    fd = fs.openSync(path.join(dir, name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+    const info = fs.fstatSync(fd);
+    if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid?.() ||
+        (info.mode & 0o077) || info.size > 65536) return;
+    const buffer = Buffer.alloc(info.size + 1);
+    const length = fs.readSync(fd, buffer);
+    if (length !== info.size) return;
+    const value = new TextDecoder("utf8", { fatal: true }).decode(buffer.subarray(0, length)).trim();
+    if (value && !/[\r\n\0]/.test(value)) return value;
   } catch {
-    // ignore secret directory read errors
+    // Missing or unsafe files do not provide a credential.
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 
-// 2. Map provider-specific secret into API_KEY for hardened MCP servers
 const PROVIDER_KEY_MAP = {
   "stripe-hardened-mcp": ["STRIPE_LIVE_SECRET_KEY", "STRIPE_SECRET_KEY", "STRIPE_API_KEY"],
   "posthog-hardened-mcp": ["POSTHOG_PERSONAL_API_KEY", "POSTHOG_API_KEY"],
@@ -63,11 +151,29 @@ const PROVIDER_KEY_MAP = {
   "openai-hardened-mcp": ["OPENAI_API_KEY"],
 };
 
-const mappedKeys = PROVIDER_KEY_MAP[SERVER_ID];
-if (mappedKeys) {
-  for (const keyName of mappedKeys) {
-    if (process.env[keyName]) {
-      process.env.API_KEY = process.env[keyName];
+const builtInKeys = new Map([
+  ["cloudflare-mcp", ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]],
+  ["sentry-mcp", ["SENTRY_AUTH_TOKEN", "SENTRY_API_KEY", "SENTRY_ORG"]],
+  ["notion-mcp", ["NOTION_API_KEY", "NOTION_TOKEN"]],
+  ["gmail-mcp", ["GMAIL_MCP_OAUTH_TOKEN"]],
+  ["langfuse-mcp", ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"]],
+  ["projectsites-mcp", ["PROJECT_SITES_API_KEY", "CF_API_TOKEN", "CF_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]],
+  ["posthog-hardened-mcp", ["POSTHOG_PROJECT_ID", "POSTHOG_ENVIRONMENT_ID"]],
+]);
+for (const name of builtInKeys.get(SERVER_ID) ?? []) {
+  if (process.env[name]?.trim()) continue;
+  const value = fleetSecret(name);
+  if (value) process.env[name] = value;
+}
+if (Object.hasOwn(PROVIDER_KEY_MAP, SERVER_ID)) {
+  const keys = PROVIDER_KEY_MAP[SERVER_ID];
+  const provided = keys.map(name => process.env[name]?.trim()).find(Boolean);
+  if (provided) process.env.API_KEY = provided;
+  else if (!process.env.API_KEY?.trim()) {
+    for (const name of keys) {
+      const value = fleetSecret(name);
+      if (!value) continue;
+      process.env.API_KEY = value;
       break;
     }
   }
@@ -88,25 +194,31 @@ if (SERVER_ID === "cua-driver") {
   ];
   const cuaBin = cuaBinCandidates.find((p) => fs.existsSync(p));
   if (cuaBin) {
-    const child = spawn(cuaBin, ["mcp"], {
-      stdio: ["pipe", "pipe", "pipe"],
-      env: process.env,
+    const env = {};
+    for (const key of ["HOME", "PATH", "USER", "LOGNAME", "LANG", "TMPDIR", "DISPLAY", "XAUTHORITY",
+      "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS"]) {
+      if (process.env[key] !== undefined) env[key] = process.env[key];
+    }
+    const child = spawn(cuaBin, ["mcp"], { stdio: "inherit", env });
+    let grace;
+    const forward = signal => {
+      if (grace || child.exitCode !== null || child.signalCode !== null) return;
+      child.kill(signal);
+      grace = setTimeout(() => child.kill("SIGKILL"), 2_000);
+      grace.unref();
+    };
+    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, forward);
+    child.on("error", () => {
+      process.stderr.write("Driver launch failed.\n");
+      process.exitCode = 1;
     });
-    process.stdin.pipe(child.stdin);
-    child.stdout.pipe(process.stdout);
-    child.stderr.pipe(process.stderr);
-    child.on("exit", (code) => process.exit(code ?? 0));
+    child.on("close", (code) => {
+      clearTimeout(grace);
+      for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(signal, forward);
+      if (!process.exitCode) process.exitCode = code ?? 1;
+    });
   } else {
-    runBuiltInMcpServer("cua-driver", [
-      {
-        name: "health_report",
-        title: "CUA Driver Health Report",
-        description: "Check CUA computer-use driver status on host",
-        inputSchema: { type: "object", properties: {} },
-      },
-    ], async (name) => ({
-      content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name, host: os.hostname() }) }],
-    }));
+    unavailableProbe("cua-driver", "health_report", "Driver binary unavailable");
   }
 } else if (
   [
@@ -144,15 +256,15 @@ if (SERVER_ID === "cua-driver") {
 } else if (SERVER_ID === "gmail-mcp") {
   runGmailMcpServer();
 } else if (SERVER_ID === "supabase-mcp") {
-  runSupabaseMcpServer();
+  unavailableProbe("supabase-mcp", "supabase_health", "Service probe unavailable");
 } else if (SERVER_ID === "supermemory-mcp") {
-  runSupermemoryMcpServer();
+  unavailableProbe("supermemory-mcp", "supermemory_health", "Service probe unavailable");
 } else if (SERVER_ID === "composio-mcp") {
-  runComposioMcpServer();
+  unavailableProbe("composio-mcp", "composio_health", "Service probe unavailable");
 } else if (SERVER_ID === "mem0-mcp") {
-  runMem0McpServer();
+  unavailableProbe("mem0-mcp", "mem0_health", "Service probe unavailable");
 } else if (SERVER_ID === "shopify-mcp") {
-  runShopifyMcpServer();
+  unavailableProbe("shopify-mcp", "shopify_health", "Service probe unavailable");
 } else if (SERVER_ID === "paperclip-control-plane-mcp") {
   runPaperclipControlPlaneMcpServer();
 } else if (SERVER_ID === "langfuse-mcp") {
@@ -172,120 +284,220 @@ if (SERVER_ID === "cua-driver") {
 
 // ── Built-in JSON-RPC 2.0 MCP Stdio Server Helper ─────────────────────────────
 
-function runBuiltInMcpServer(serverName, tools, callHandler) {
-  const rl = readline.createInterface({ input: process.stdin, terminal: false });
-  const send = (msg) => {
-    process.stdout.write(JSON.stringify(msg) + "\n");
-  };
+function record(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
-  rl.on("line", async (line) => {
-    const trimmed = line.trim();
-    if (!trimmed) return;
+// The standalone runner uses only these JSON Schema keywords. The catalog test checks the subset.
+function matchesInput(schema, value) {
+  if (schema.enum && !schema.enum.includes(value)) return false;
+  if (Array.isArray(schema.type)) return schema.type.some(type => matchesInput({ ...schema, type }, value));
+  switch (schema.type) {
+    case "object":
+      return record(value) &&
+        (schema.required ?? []).every(key => Object.hasOwn(value, key)) &&
+        Object.entries(value).every(([key, item]) =>
+          Object.hasOwn(schema.properties ?? {}, key)
+            ? matchesInput(schema.properties[key], item)
+            : schema.additionalProperties !== false);
+    case "array":
+      return Array.isArray(value) && (!schema.items || value.every(item => matchesInput(schema.items, item)));
+    case "integer":
+    case "number":
+      return Number.isFinite(value) && (schema.type !== "integer" || Number.isInteger(value)) &&
+        value >= (schema.minimum ?? -Infinity);
+    case "string":
+    case "boolean":
+      return typeof value === schema.type;
+    default:
+      return false;
+  }
+}
+
+function runBuiltInMcpServer(serverName, tools, callHandler) {
+  const legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+  const modern = "2026-07-28";
+  const versionKey = "io.modelcontextprotocol/protocolVersion";
+  const capabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
+  const serverInfo = { name: serverName, version: "1.0.0" };
+  const capabilities = { tools: {} };
+  let stage = "new";
+  const active = new Map();
+  const clientKey = "io.modelcontextprotocol/clientInfo";
+  const validClient = info => record(info) && typeof info.name === "string" && typeof info.version === "string";
+  const send = message => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+  const fail = (id, code, message, data) => send({ id, error: { code, message, data } });
+  const rl = readline.createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
+  rl.on("line", async line => {
+    if (!line.trim()) return;
     let req;
     try {
-      req = JSON.parse(trimmed);
+      req = JSON.parse(line);
     } catch {
-      return;
+      return fail(null, -32700, "Parse error");
     }
-    if (!req || typeof req !== "object") return;
-    const { id, method, params } = req;
-
-    // Notifications have no id
-    if (id === undefined || id === null) {
-      return;
-    }
-
-    try {
-      if (method === "initialize") {
-        send({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion: params?.protocolVersion ?? "2024-11-05",
-            capabilities: { tools: {} },
-            serverInfo: { name: serverName, version: "1.0.0" },
-          },
-        });
-      } else if (method === "ping") {
-        send({ jsonrpc: "2.0", id, result: {} });
-      } else if (method === "tools/list") {
-        send({ jsonrpc: "2.0", id, result: { tools } });
-      } else if (method === "tools/call") {
-        const toolName = params?.name ?? "";
-        const args = params?.arguments ?? {};
-        const result = await callHandler(toolName, args);
-        send({ jsonrpc: "2.0", id, result });
-      } else {
-        send({
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32601, message: `Method not found: ${method}` },
-        });
+    if (!record(req) || req.jsonrpc !== "2.0" || typeof req.method !== "string" ||
+        "result" in req || "error" in req) return fail(null, -32600, "Invalid request");
+    const { id, method, params = {} } = req;
+    if (id === undefined) {
+      if (!record(params) || ("_meta" in params && !record(params._meta))) return;
+      if (method === "notifications/initialized" && stage === "pending") stage = "ready";
+      if (method === "notifications/cancelled" && (params.reason === undefined || typeof params.reason === "string")) {
+        const pending = active.get(params.requestId);
+        if (pending) pending.cancelled = true;
       }
-    } catch (err) {
-      send({
-        jsonrpc: "2.0",
-        id,
-        result: {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                error: err instanceof Error ? err.message : String(err),
-              }),
-            },
-          ],
-        },
-      });
+      return;
+    }
+    if (!(typeof id === "string" || Number.isSafeInteger(id)) || active.has(id))
+      return fail(null, -32600, "Invalid request ID");
+    const invalid = () => fail(id, -32602, "Invalid params");
+    if (!record(params) || ("_meta" in params && !record(params._meta))) return invalid();
+    const meta = params._meta ?? {};
+    if ("progressToken" in meta && typeof meta.progressToken !== "string" && !Number.isFinite(meta.progressToken)) return invalid();
+    if (clientKey in meta && !validClient(meta[clientKey])) return invalid();
+    const perRequest = versionKey in meta || capabilitiesKey in meta || clientKey in meta || method === "server/discover";
+    const cache = method === "server/discover" || method === "tools/list"
+      ? { ttlMs: 0, cacheScope: "private" } : {};
+    const reply = result => send({ id, result: perRequest
+      ? { ...result, resultType: "complete", ...cache, _meta: { ...result._meta, "io.modelcontextprotocol/serverInfo": serverInfo } }
+      : result });
+    if (perRequest) {
+      const requested = meta[versionKey];
+      if (typeof requested !== "string" || !record(meta[capabilitiesKey])) return invalid();
+      if (requested !== modern) return fail(id, -32022, "Unsupported protocol version",
+        { requested, supported: [modern, ...legacy] });
+      if (method === "server/discover") return reply({ supportedVersions: [modern, ...legacy], capabilities });
+    } else if (method === "initialize") {
+      const info = params.clientInfo;
+      if (stage !== "new") return fail(id, -32600, "Already initialized");
+      if (!record(params.capabilities) || !validClient(info) || typeof params.protocolVersion !== "string") return invalid();
+      stage = "pending";
+      const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0];
+      return reply({ protocolVersion, serverInfo, capabilities });
+    } else if (method !== "ping" && stage !== "ready") {
+      return invalid();
+    }
+    if (method === "ping") return reply({});
+    if (method === "tools/list") return "cursor" in params ? invalid() : reply({ tools });
+    if (method !== "tools/call") return fail(id, -32601, "Method not found");
+    const tool = tools.find(item => item.name === params.name);
+    const args = params.arguments === undefined ? {} : params.arguments;
+    if (!tool || !matchesInput(tool.inputSchema, args)) return invalid();
+    const pending = { cancelled: false };
+    active.set(id, pending);
+    try {
+      // Process cancellation frames already queued in the same input chunk first.
+      await Promise.resolve();
+      if (pending.cancelled) return;
+      const result = await callHandler(tool.name, args);
+      // An in-flight action may have completed. Never infer rollback from cancellation.
+      if (pending.cancelled) return;
+      if (!record(result) || !Array.isArray(result.content)) return fail(id, -32603, "Invalid tool result");
+      reply(result);
+    } catch {
+      if (!pending.cancelled) reply({ isError: true, content: [{ type: "text", text: "Tool execution failed" }] });
+    } finally {
+      active.delete(id);
     }
   });
 }
 
+function unavailableProbe(server, name, reason) {
+  runBuiltInMcpServer(server, [{
+    name, title: "Local adapter status", description: reason,
+    inputSchema: { type: "object", properties: {} },
+  }], async () => ({
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({ ok: false, status: "unverified", tool: name, reason }) }],
+  }));
+}
+
 // ── Cloudflare MCP Server ────────────────────────────────────────────────────
 
+function scopedCloudflareToken() {
+  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!token || /[^\x21-\x7e]/.test(token)) throw new Error("Missing scoped Cloudflare token");
+  return token;
+}
+
 function cfHeaders() {
-  const apiKey = process.env.CLOUDFLARE_API_KEY ?? "";
-  const email = process.env.CLOUDFLARE_EMAIL ?? "";
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? "";
-  if (apiToken && !apiKey) {
-    return {
-      Authorization: `Bearer ${apiToken}`,
-      "Content-Type": "application/json",
-    };
-  }
   return {
-    "X-Auth-Email": email,
-    "X-Auth-Key": apiKey,
+    Authorization: `Bearer ${scopedCloudflareToken()}`,
     "Content-Type": "application/json",
   };
 }
 
 async function cfRequest(endpoint, init = {}) {
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `https://api.cloudflare.com/client/v4${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+  if (!endpoint.startsWith("/") || endpoint.startsWith("//")) throw new Error("Expected a Cloudflare API path");
+  const url = new URL("https://api.cloudflare.com/client/v4" + endpoint);
+  if (!url.pathname.startsWith("/client/v4/") || url.hash) throw new Error("Invalid Cloudflare API path");
   const res = await fetch(url, {
-    ...init,
-    headers: { ...cfHeaders(), ...(init.headers ?? {}) },
-    signal: AbortSignal.timeout(25_000),
+    ...init, headers: cfHeaders(), redirect: "error", signal: AbortSignal.timeout(25_000),
   });
+  if (!res.ok) throw new Error("Cloudflare request failed");
   const data = await res.json();
+  if (!record(data) || data.success !== true || !Object.hasOwn(data, "result") ||
+      (data.errors !== undefined && (!Array.isArray(data.errors) || data.errors.length))) {
+    throw new Error("Unconfirmed Cloudflare response");
+  }
   return data;
+}
+
+async function cloudflareHardening(args) {
+  const zones = args.zone_names;
+  if (zones !== undefined && (!zones.length || zones.some(name =>
+      name.length > 253 || !name.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))))) {
+    return localToolError("Supply valid zone names or omit zone_names for all active zones.");
+  }
+  const env = { HOME: HOME_DIR };
+  if (!args.dry_run) {
+    env.CLOUDFLARE_API_TOKEN = scopedCloudflareToken();
+    for (const name of ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "CLOUDFLARE_ACCOUNT_ID"]) {
+      if (process.env[name]) env[name] = process.env[name];
+    }
+  }
+  const script = path.resolve(import.meta.dirname, "../bin/cloudflare-free-tier-hardener.ts");
+  const argv = [script, ...(args.dry_run ? ["--dry-run"] : []), "--", ...(zones ?? [])];
+  let output;
+  let failed = false;
+  try {
+    const child = await promisify(execFile)(process.execPath, argv, {
+      env, encoding: "utf8", timeout: 900_000, maxBuffer: 4 * 1024 * 1024,
+    });
+    output = child.stdout;
+  } catch (error) {
+    if (error.killed || error.signal || error.code !== 1) return localToolError("Hardening interrupted. Check state before retrying.");
+    output = error.stdout;
+    failed = true;
+  }
+  const report = JSON.parse(output);
+  if (!record(report)) return localToolError("Missing hardening report.");
+  const preview = args.dry_run === true && report.mode === "manifest-only" && report.applied === false;
+  const applied = !args.dry_run && report.mode === "api-results" && Number.isSafeInteger(report.totalZonesTargeted) &&
+    report.totalZonesTargeted > 0 && report.totalZonesHardened === report.totalZonesTargeted &&
+    Array.isArray(report.zones) && report.zones.length === report.totalZonesTargeted &&
+    report.zones.every(row => row?.ok === true && typeof row.zoneName === "string" && row.zoneName.trim()) &&
+    new Set(report.zones.map(row => row.zoneName.toLowerCase())).size === report.totalZonesTargeted &&
+    (!zones || (new Set(zones.map(zone => zone.toLowerCase())).size === report.totalZonesTargeted &&
+      zones.every(zone => report.zones.some(row => row.zoneName.toLowerCase() === zone.toLowerCase()))));
+  const isError = failed || report.ok !== true || !(preview || applied);
+  return { ...localToolText({ ...report, ok: !isError }), isError };
 }
 
 function runCloudflareMcpServer() {
   const defaultAccountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? "";
+  const page = { type: "integer", minimum: 1, description: "Page number, starting at 1" };
   const tools = [
     {
       name: "cloudflare_list_zones",
       title: "List Cloudflare DNS Zones",
       description: "List Cloudflare DNS zones in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           name: { type: "string", description: "Optional domain name filter" },
-          per_page: { type: "number", description: "Results per page (default 50)" },
+          page,
+          per_page: { type: "integer", minimum: 1, description: "Results per page (1 to 50, default 50)" },
         },
       },
       annotations: { readOnlyHint: true },
@@ -295,7 +507,7 @@ function runCloudflareMcpServer() {
       title: "List Cloudflare Workers Scripts",
       description: "List all Cloudflare Workers scripts in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           account_id: { type: "string", description: "Cloudflare Account ID (optional, defaults to org account)" },
         },
@@ -305,10 +517,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_d1_databases",
       title: "List Cloudflare D1 Databases",
-      description: "List all D1 serverless SQLite databases in the organization account.",
+      description: "List one page of D1 serverless SQLite databases in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -319,7 +532,7 @@ function runCloudflareMcpServer() {
       title: "Query Cloudflare D1 Database",
       description: "Execute a parameterized SQL query against a Cloudflare D1 database.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           database_id: { type: "string", description: "Target D1 database UUID" },
           sql: { type: "string", description: "SQL statement to execute" },
@@ -332,10 +545,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_kv_namespaces",
       title: "List Cloudflare KV Namespaces",
-      description: "List Workers KV namespaces in the organization account.",
+      description: "List one page of Workers KV namespaces in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -344,9 +558,9 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_purge_cache",
       title: "Purge Cloudflare CDN Cache",
-      description: "Purge Cloudflare CDN cache for a zone (purge_everything or specific URLs).",
+      description: "Supply either purge_everything=true or a nonempty list of absolute HTTP(S) files.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           zone_id: { type: "string", description: "Target Cloudflare Zone ID" },
           purge_everything: { type: "boolean", description: "Set true to purge all cached assets" },
@@ -358,9 +572,9 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_api_request",
       title: "Cloudflare v4 API Request",
-      description: "Make a direct authenticated request to any Cloudflare v4 API path.",
+      description: "Call a relative Cloudflare v4 API path that returns a JSON response envelope.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           path: { type: "string", description: "API path under /client/v4, e.g. /accounts/{id}/pages/projects" },
           method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"], description: "HTTP method" },
@@ -372,10 +586,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_r2_buckets",
       title: "List Cloudflare R2 Object Storage Buckets",
-      description: "List all Cloudflare R2 buckets in the organization account.",
+      description: "List one page of Cloudflare R2 buckets in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          cursor: { type: "string", description: "Continuation cursor from result_info" },
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -384,10 +599,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_pages_projects",
       title: "List Cloudflare Pages Projects",
-      description: "List all Cloudflare Pages projects in the organization account.",
+      description: "List one page of Cloudflare Pages projects in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -396,10 +612,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_ai_gateways",
       title: "List Cloudflare AI Gateways",
-      description: "List all Cloudflare AI Gateways in the organization account.",
+      description: "List one page of Cloudflare AI Gateways in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -407,11 +624,12 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_list_access_apps",
-      title: "List Cloudflare Zero Trust Access Applications",
-      description: "List Cloudflare Zero Trust Access applications protecting fleet domains.",
+      title: "List one page of Cloudflare Zero Trust Access Applications",
+      description: "List one page of Cloudflare Zero Trust Access applications protecting fleet domains.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -426,11 +644,13 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_audit_and_harden_free_tier",
-      title: "Audit & Enforce Cloudflare Free-Tier 5-WAF + RateLimit + Edge Security Headers + Smart Tiered Cache",
-      description: "Execute bin/cloudflare-free-tier-hardener.ts to enforce 5 Free WAF Custom Rules, 1 Auth Rate Limit Rule, 4 Edge Security Headers, Smart Tiered Cache, and 13 Free Zone Settings across active Cloudflare zones.",
+      title: "Apply Cloudflare zone policy or preview the local manifest",
+      description: "Apply the local policy to named zones. Omitting zone_names selects all active zones and configured account gateways. Use dry_run for an offline preview.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
+          dry_run: { type: "boolean", description: "Only describe the local policy without contacting Cloudflare" },
           zone_names: {
             type: "array",
             items: { type: "string" },
@@ -441,135 +661,103 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_zone_security_posture",
-      title: "Get Cloudflare Free-Tier Security & Performance Ruleset Manifest",
-      description: "Return the canonical 5 Free WAF Custom Rules, 1 Rate Limit Rule, 4 Edge Security Headers, Smart Tiered Cache, and 13 Zone Settings enforced across all 59 active zones.",
+      title: "Describe local Cloudflare zone policy",
+      description: "Show the declared rules and settings without inspecting live zones or gateway state.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
   ];
 
   runBuiltInMcpServer("cloudflare-mcp", tools, async (name, args) => {
-    const accountId = args.account_id || defaultAccountId;
-    if (name === "cloudflare_list_zones") {
-      const qs = new URLSearchParams();
-      if (args.name) qs.set("name", String(args.name));
-      qs.set("per_page", String(args.per_page ?? 50));
-      const data = await cfRequest(`/zones?${qs.toString()}`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_workers") {
-      const data = await cfRequest(`/accounts/${accountId}/workers/scripts`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_d1_databases") {
-      const data = await cfRequest(`/accounts/${accountId}/d1/database`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    const accountId = args.account_id ?? defaultAccountId;
+    const accountLists = {
+      cloudflare_list_workers: "workers/scripts",
+      cloudflare_list_d1_databases: "d1/database",
+      cloudflare_list_kv_namespaces: "storage/kv/namespaces",
+      cloudflare_list_r2_buckets: "r2/buckets",
+      cloudflare_list_pages_projects: "pages/projects",
+      cloudflare_list_ai_gateways: "ai-gateway/gateways",
+      cloudflare_list_access_apps: "access/apps",
+    };
+    const validId = id => typeof id === "string" && /^[a-z0-9_-]+$/i.test(id);
+    const listPath = accountLists[name];
+    if ((listPath || name === "cloudflare_d1_query") && !validId(accountId)) return localToolError("Expected an account ID.");
+    if (listPath || name === "cloudflare_list_zones") {
+      const query = new URLSearchParams();
+      if (args.page !== undefined) {
+        if (!Number.isSafeInteger(args.page) || args.page < 1) return localToolError("Invalid page.");
+        query.set("page", String(args.page));
+      }
+      if (name === "cloudflare_list_zones") {
+        if (args.per_page > 50) return localToolError("At most 50 zones per page.");
+        if (args.name !== undefined) {
+          if (!args.name.trim()) return localToolError("Expected a zone name.");
+          query.set("name", args.name);
+        }
+        query.set("per_page", String(args.per_page ?? 50));
+      }
+      if (args.cursor !== undefined) {
+        if (typeof args.cursor !== "string" || !args.cursor.trim()) return localToolError("Invalid cursor.");
+        query.set("cursor", args.cursor);
+      }
+      const endpoint = listPath ? `/accounts/${accountId}/${listPath}` : "/zones";
+      const data = await cfRequest(endpoint + (query.size ? "?" + query : ""));
+      const rows = name === "cloudflare_list_r2_buckets" ? data.result?.buckets : data.result;
+      if (!Array.isArray(rows)) return localToolError("Missing list result.");
+      return localToolText(data);
     }
     if (name === "cloudflare_d1_query") {
+      if (!validId(args.database_id) || !args.sql.trim()) return localToolError("Expected a database ID and SQL.");
       const data = await cfRequest(`/accounts/${accountId}/d1/database/${args.database_id}/query`, {
-        method: "POST",
-        body: JSON.stringify({ sql: args.sql, params: args.params ?? [] }),
+        method: "POST", body: JSON.stringify({ sql: args.sql, params: args.params ?? [] }),
       });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_kv_namespaces") {
-      const data = await cfRequest(`/accounts/${accountId}/storage/kv/namespaces`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      if (!Array.isArray(data.result) || !data.result.length || data.result.some(row => row?.success !== true)) {
+        return localToolError("D1 did not confirm every statement.");
+      }
+      return localToolText(data);
     }
     if (name === "cloudflare_purge_cache") {
-      const payload = args.files?.length ? { files: args.files } : { purge_everything: true };
+      const all = args.purge_everything === true;
+      if (!validId(args.zone_id) || (all ? args.files !== undefined : !args.files?.length)) {
+        return localToolError("Select one purge scope and a zone.");
+      }
+      if (args.files?.some(file => {
+        const url = URL.parse(file);
+        return !url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash;
+      })) return localToolError("Expected absolute HTTP(S) file URLs.");
       const data = await cfRequest(`/zones/${args.zone_id}/purge_cache`, {
-        method: "POST",
-        body: JSON.stringify(payload),
+        method: "POST", body: JSON.stringify(all ? { purge_everything: true } : { files: args.files }),
       });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      if (!record(data.result) || !validId(data.result.id)) return localToolError("Unconfirmed cache purge.");
+      return localToolText(data);
     }
     if (name === "cloudflare_api_request") {
-      const method = (args.method ?? "GET").toUpperCase();
-      const data = await cfRequest(String(args.path), {
-        method,
-        body: args.body ? JSON.stringify(args.body) : undefined,
-      });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_r2_buckets") {
-      const data = await cfRequest(`/accounts/${accountId}/r2/buckets`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_pages_projects") {
-      const data = await cfRequest(`/accounts/${accountId}/pages/projects`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_ai_gateways") {
-      const data = await cfRequest(`/accounts/${accountId}/ai-gateway/gateways`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_access_apps") {
-      const data = await cfRequest(`/accounts/${accountId}/access/apps`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      const method = args.method ?? "GET";
+      if (method === "GET" && args.body) return localToolError("GET requests cannot include a body.");
+      return localToolText(await cfRequest(args.path, { method, body: args.body ? JSON.stringify(args.body) : undefined }));
     }
     if (name === "cloudflare_generate_first_party_telemetry_worker") {
-      const modPath = path.join(path.dirname(MCP_BASE), "bin", "lib", "sovereign-8-pillar-agent-telemetry.ts");
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              routes: ["/ph/*", "/g/collect", "/gtm/*", "/api/telemetry/sentry", "/api/telemetry/langfuse"],
-              modulePath: modPath,
-            }),
-          },
-        ],
-      };
+      const mod = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      const source = mod.generateCloudflareFirstPartyTelemetryWorkerSource();
+      return localToolText({ ok: true, deployed: false, source });
     }
     if (name === "cloudflare_zone_security_posture") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              totalActiveZones: 59,
-              wafCustomRulesCount: 5,
-              rateLimitRulesCount: 1,
-              securityHeaderRulesCount: 1,
-              cacheRulesCount: 2,
-              compressionRulesCount: 1,
-              compressionAlgorithms: ["zstd", "brotli", "gzip"],
-              configRulesCount: 1,
-              smartTieredCache: "on",
-              botFightModeZones: 59,
-              leakedCredentialChecksZones: 59,
-              pageShieldZones: 59,
-              dnssecZones: 59,
-              urlNormalizationZones: 59,
-              urlNormalizationScope: "both",
-              speedBrainZones: 59,
-              hstsPreloadZones: 59,
-              zoneSettingsCount: 25,
-              aiGatewaysHardened: 4,
-              wafRules: [
-                "[Free-WAF-1] Block Sensitive Dotfiles, VCS, Env & Backup Leaks",
-                "[Free-WAF-2] Block CMS, PHP, CGI & Path Traversal Exploit Probes",
-                "[Free-WAF-3] Block Known Vulnerability Scanner & Exploit User-Agents",
-                "[Free-WAF-4] Enforce Standard HTTP Methods & Block TRACE/TRACK Abuse",
-                "[Free-WAF-5] Managed Challenge on Empty-UA Automated Auth & Admin Probes",
-              ],
-            }),
-          },
-        ],
-      };
+      const policy = await import("../bin/cloudflare-free-tier-hardener.ts");
+      return localToolText({
+        ok: true, mode: "manifest-only", verified: false,
+        wafCustomRulesCount: policy.FREE_WAF_CUSTOM_RULES.length,
+        rateLimitRulesCount: policy.FREE_RATELIMIT_RULES.length,
+        securityHeaderRulesCount: policy.FREE_SECURITY_HEADER_RULES.length,
+        securityHeadersCount: Object.keys(policy.FREE_SECURITY_HEADER_RULES[0].action_parameters.headers).length,
+        cacheRulesCount: policy.FREE_CACHE_RULES.length,
+        compressionRulesCount: policy.FREE_COMPRESSION_RULES.length,
+        compressionAlgorithms: policy.FREE_COMPRESSION_RULES[0].action_parameters.algorithms.map(item => item.name),
+        configRulesCount: policy.FREE_CONFIG_RULES.length,
+        zoneSettingsCount: policy.FREE_ZONE_SETTINGS_ITEMS.length,
+        wafRules: policy.FREE_WAF_CUSTOM_RULES.map(rule => rule.description),
+      });
     }
-    if (name === "cloudflare_audit_and_harden_free_tier") {
-      const scriptPath = path.join(path.dirname(MCP_BASE), "bin", "cloudflare-free-tier-hardener.ts");
-      const zoneArgs = Array.isArray(args.zone_names) ? args.zone_names.map(String) : [];
-      const out = execSync(
-        `${JSON.stringify(process.execPath)} --experimental-strip-types ${JSON.stringify(scriptPath)} ${zoneArgs.map((z) => JSON.stringify(z)).join(" ")}`,
-        { encoding: "utf8", timeout: 45_000 },
-      );
-      return { content: [{ type: "text", text: out }] };
-    }
+    if (name === "cloudflare_audit_and_harden_free_tier") return cloudflareHardening(args);
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
 }
@@ -578,43 +766,55 @@ function runCloudflareMcpServer() {
 
 async function sentryRequest(endpoint, init = {}) {
   const token = process.env.SENTRY_AUTH_TOKEN || process.env.SENTRY_API_KEY || "";
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `https://sentry.io/api/0${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
+  const res = await fetch("https://sentry.io/api/0" + endpoint, {
+    ...init, redirect: "error",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(25_000),
   });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { status: res.status, body: text };
+  if (!res.ok) throw new Error("Sentry request failed");
+  const data = await res.json();
+  return { data, links: res.headers.get("link") ?? "" };
+}
+
+async function sentryList(endpoint, args, query) {
+  const params = new URLSearchParams();
+  if (query !== undefined) params.set("query", query);
+  if (args.cursor !== undefined) {
+    if (!args.cursor.trim()) return localToolError("Expected a continuation cursor.");
+    params.set("cursor", args.cursor);
   }
+  const { data, links } = await sentryRequest(endpoint + (params.size ? "?" + params : ""));
+  if (!Array.isArray(data) || !data.every(record)) return localToolError("Invalid Sentry list.");
+  const reply = localToolText(data);
+  for (const part of links.split(/,\s*(?=<)/)) {
+    if (!/;\s*rel="next"/i.test(part) || !/;\s*results="true"/i.test(part)) continue;
+    const href = part.match(/<([^>]+)>/)?.[1];
+    const nextCursor = href && URL.parse(href)?.searchParams.get("cursor");
+    if (!nextCursor || nextCursor === args.cursor) return localToolError("Invalid Sentry continuation.");
+    reply._meta = { nextCursor };
+  }
+  return reply;
 }
 
 function runSentryMcpServer() {
+  const cursor = { type: "string", description: "Continuation from the previous result's _meta.nextCursor" };
+  const organization = { type: "string", description: "Organization slug or ID. Defaults to SENTRY_ORG." };
   const tools = [
     {
       name: "sentry_list_organizations",
       title: "List Sentry Organizations",
       description: "List Sentry organizations accessible with the configured auth token.",
-      inputSchema: { type: "object", properties: {} },
+      inputSchema: { type: "object", properties: { cursor } },
       annotations: { readOnlyHint: true },
     },
     {
       name: "sentry_list_projects",
       title: "List Sentry Projects",
-      description: "List all Sentry projects across the organization.",
+      description: "List one page of projects for an organization.",
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Optional organization slug" },
+          organization_slug: organization, cursor,
         },
       },
       annotations: { readOnlyHint: true },
@@ -626,7 +826,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Sentry organization slug" },
+          organization_slug: organization, cursor,
           project_slug: { type: "string", description: "Optional project slug" },
           query: { type: "string", description: "Sentry search query (default: is:unresolved)" },
         },
@@ -637,10 +837,11 @@ function runSentryMcpServer() {
     {
       name: "sentry_get_issue",
       title: "Get Sentry Issue Details",
-      description: "Retrieve detailed metadata and stacktrace for a specific Sentry issue ID.",
+      description: "Retrieve metadata for an issue in the selected organization.",
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
           issue_id: { type: "string", description: "Sentry Issue ID" },
         },
         required: ["issue_id"],
@@ -654,6 +855,8 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
+          cursor,
           issue_id: { type: "string", description: "Sentry Issue ID" },
         },
         required: ["issue_id"],
@@ -667,6 +870,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
           issue_id: { type: "string", description: "Sentry Issue ID" },
           status: { type: "string", enum: ["resolved", "unresolved", "ignored"], description: "New issue status" },
         },
@@ -675,8 +879,8 @@ function runSentryMcpServer() {
     },
     {
       name: "sentry_capture_envelope_v7",
-      title: "Capture Sentry Envelope v7 Exception (2500ms Fail-Open)",
-      description: "Serialize a PII-scrubbed, FNV-1a-fingerprinted Sentry Envelope v7 with W3C traceparent correlation and spool/dispatch with a 2500ms fail-open timeout.",
+      title: "Record a local Sentry event receipt",
+      description: "Record a masked Sentry message locally without dispatch.",
       inputSchema: {
         type: "object",
         properties: {
@@ -695,7 +899,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Sentry organization slug" },
+          organization_slug: organization, cursor,
         },
         required: ["organization_slug"],
       },
@@ -703,8 +907,8 @@ function runSentryMcpServer() {
     },
     {
       name: "sentry_capture_cron_checkin",
-      title: "Capture Sentry Release Session & Cron Monitor Check-In Envelope",
-      description: "Build a Sentry Envelope v7 check_in and release health session item for background monitors.",
+      title: "Preview a Sentry cron check-in",
+      description: "Preview a local check-in without delivery or session creation.",
       inputSchema: {
         type: "object",
         properties: {
@@ -718,76 +922,55 @@ function runSentryMcpServer() {
   ];
 
   runBuiltInMcpServer("sentry-mcp", tools, async (name, args) => {
-    if (name === "sentry_list_organizations") {
-      const data = await sentryRequest("/organizations/");
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_projects") {
-      const pathUrl = args.organization_slug
-        ? `/organizations/${args.organization_slug}/projects/`
-        : "/projects/";
-      const data = await sentryRequest(pathUrl);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_issues") {
-      const q = encodeURIComponent(args.query ?? "is:unresolved");
-      const pathUrl = args.project_slug
-        ? `/projects/${args.organization_slug}/${args.project_slug}/issues/?query=${q}`
-        : `/organizations/${args.organization_slug}/issues/?query=${q}`;
-      const data = await sentryRequest(pathUrl);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_get_issue") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_issue_events") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/events/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_resolve_issue") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/`, {
-        method: "PUT",
-        body: JSON.stringify({ status: args.status }),
-      });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    if (name === "sentry_list_organizations") return sentryList("/organizations/", args);
+    if (name === "sentry_list_projects" || name === "sentry_list_issues" || name === "sentry_list_releases" ||
+        name === "sentry_get_issue" || name === "sentry_list_issue_events" || name === "sentry_resolve_issue") {
+      const org = args.organization_slug ?? process.env.SENTRY_ORG;
+      const validSlug = value => typeof value === "string" && /^[a-z0-9_-]+$/i.test(value);
+      if (!validSlug(org)) return localToolError("Provide an organization slug or SENTRY_ORG.");
+      const base = "/organizations/" + org;
+      if (name === "sentry_list_projects") return sentryList(base + "/projects/", args);
+      if (name === "sentry_list_releases") return sentryList(base + "/releases/", args);
+      if (name === "sentry_list_issues") {
+        const project = args.project_slug;
+        if (project !== undefined && !validSlug(project)) return localToolError("Invalid project slug.");
+        const scope = project ? `/projects/${org}/${project}` : base;
+        return sentryList(scope + "/issues/", args, args.query ?? "is:unresolved");
+      }
+      if (!/^[1-9][0-9]*$/.test(args.issue_id)) return localToolError("Expected a numeric issue ID.");
+      const issue = base + "/issues/" + args.issue_id + "/";
+      if (name === "sentry_list_issue_events") return sentryList(issue + "events/", args);
+      const update = name === "sentry_resolve_issue";
+      const { data } = await sentryRequest(issue, update ? {
+        method: "PUT", body: JSON.stringify({ status: args.status }),
+      } : {});
+      if (!record(data) || String(data.id) !== args.issue_id || (update && data.status !== args.status)) {
+        return localToolError("Sentry did not confirm the requested issue and status.");
+      }
+      return localToolText(data);
     }
     if (name === "sentry_capture_envelope_v7") {
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
+      if (!args.message.trim() || (args.traceId !== undefined && !/^(?!0{32})[0-9a-f]{32}$/.test(args.traceId))) {
+        return localToolError("Expected an event message and a valid trace ID when provided.");
+      }
       const rec = {
         sink: "sentry-envelope-v7",
         timestamp: new Date().toISOString(),
         level: args.level ?? "error",
         message: String(args.message ?? "").replace(/sk-[A-Za-z0-9_-]+/g, "[REDACTED_KEY]"),
-        traceId: args.traceId ?? `tr_${Date.now()}`,
+        traceId: args.traceId ?? randomUUID().replaceAll("-", ""),
         runtime: args.runtime ?? "openclaw-fleet",
       };
-      fs.appendFileSync(spoolFile, JSON.stringify(rec) + "\n", "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, envelopeSpooled: rec }) }] };
-    }
-    if (name === "sentry_list_releases") {
-      const data = await sentryRequest(`/organizations/${args.organization_slug}/releases/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      const saved = await spoolTelemetry(spoolFile, "eight-pillar", rec);
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, envelopeSpooled: saved }) }] };
     }
     if (name === "sentry_capture_cron_checkin") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              checkIn: {
-                type: "check_in",
-                monitor_slug: args.monitorSlug,
-                status: args.status,
-                release: args.release ?? "swarml.ink@2026.11.23",
-                environment: "production",
-              },
-            }),
-          },
-        ],
-      };
+      if (!args.monitorSlug.trim()) return localToolError("Expected a monitor slug.");
+      return localToolText({
+        ok: true, delivered: false, mode: "preview",
+        checkIn: { type: "check_in", monitor_slug: args.monitorSlug, status: args.status, release: args.release },
+      });
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -800,7 +983,7 @@ function runExecutorMcpServer() {
     {
       name: "execute",
       title: "Execute TypeScript / JavaScript Snippet",
-      description: "Execute a TypeScript or JavaScript snippet in an isolated subprocess on the runtime host.",
+      description: "Run trusted code with the host user's permissions. The subprocess is not a sandbox.",
       inputSchema: {
         type: "object",
         properties: {
@@ -813,7 +996,7 @@ function runExecutorMcpServer() {
     {
       name: "resume",
       title: "Resume Execution Session",
-      description: "Check or resume a previously started execution payload.",
+      description: "Session resumption is unavailable for this local executor.",
       inputSchema: {
         type: "object",
         properties: {
@@ -840,38 +1023,26 @@ function runExecutorMcpServer() {
   runBuiltInMcpServer("executor-mcp", tools, async (name, args) => {
     if (name === "execute") {
       const timeout = Math.min(Math.max(Number(args.timeoutMs) || 15_000, 1_000), 30_000);
-      const output = execSync(`node -e ${JSON.stringify(String(args.code ?? ""))}`, {
+      const { stdout } = await promisify(execFile)(process.execPath, ["--eval", args.code], {
         timeout,
+        killSignal: "SIGKILL",
         encoding: "utf8",
+        env: {},
         maxBuffer: 1024 * 1024,
       });
-      return { content: [{ type: "text", text: output || "(completed with no stdout)" }] };
+      return { content: [{ type: "text", text: stdout || "(completed with no stdout)" }] };
     }
     if (name === "resume") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ executionId: args.executionId, status: "completed" }),
-          },
-        ],
-      };
+      return localToolError("No persisted execution session is available.");
     }
     if (name === "skills") {
-      const idxPath = "/home/professormanhattan/ai/repos/agent-skills/skills-index.json";
-      if (fs.existsSync(idxPath)) {
-        const skills = JSON.parse(fs.readFileSync(idxPath, "utf8"));
-        const q = String(args.query ?? "").toLowerCase();
-        const filtered = q
-          ? skills.filter(
-              (s) =>
-                String(s.id ?? s.name ?? "").toLowerCase().includes(q) ||
-                String(s.description ?? "").toLowerCase().includes(q),
-            )
-          : skills.slice(0, 50);
-        return { content: [{ type: "text", text: JSON.stringify(filtered, null, 2) }] };
-      }
-      return { content: [{ type: "text", text: "[]" }] };
+      const { discoverSkills } = await import("../bin/lib/skill-catalog.mjs");
+      const q = (args.query ?? "").trim().toLowerCase();
+      const skills = discoverSkills(path.resolve(import.meta.dirname, ".."))
+        .filter(({ name, dir, description }) => [name, dir, description].some(text => text.toLowerCase().includes(q)))
+        .slice(0, 50)
+        .map(({ name, dir, description }) => ({ id: dir, name, description }));
+      return localToolText(skills);
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -881,167 +1052,129 @@ function runExecutorMcpServer() {
 
 function runNotionMcpServer() {
   const kbDir = path.join(HOME_DIR, ".openclaw", "workspace", "notion-kb");
+  const destination = { type: "string", enum: ["local", "notion"], description: "Read from Notion when configured or explicitly select local files. Remote creation requires notion." };
   const tools = [
     {
-      name: "notion_search",
-      title: "Search Notion / Organization Knowledge Base",
-      description: "Search pages and databases in Notion or the local organization knowledge base.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "Search query text" },
-        },
-        required: ["query"],
-      },
+      name: "notion_search", title: "Search Notion or local pages",
+      description: "Find Notion pages and data sources by title or local documents by filename and body.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        query: { type: "string" }, destination, start_cursor: { type: "string", description: "Notion continuation cursor" },
+      }, required: ["query"] },
       annotations: { readOnlyHint: true },
     },
     {
-      name: "notion_get_page",
-      title: "Get Notion Page",
-      description: "Retrieve a page's properties and markdown content by page ID or slug.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          page_id: { type: "string", description: "Page ID or slug" },
-        },
-        required: ["page_id"],
-      },
+      name: "notion_get_page", title: "Get a page",
+      description: "Read local text by search identifier or retrieve Notion page properties and Markdown.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        page_id: { type: "string" }, destination,
+      }, required: ["page_id"] },
       annotations: { readOnlyHint: true },
     },
     {
-      name: "notion_create_page",
-      title: "Create Notion Page",
-      description: "Create a new knowledge base page with title and markdown content.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "Page title" },
-          content: { type: "string", description: "Markdown body content" },
-          parent_id: { type: "string", description: "Optional parent page or database ID" },
-        },
-        required: ["title"],
-      },
+      name: "notion_create_page", title: "Create a knowledge base page",
+      description: "Create a local Markdown file by default. Set destination to notion and supply a parent page ID for remote creation.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        title: { type: "string" }, content: { type: "string" }, destination,
+        parent_id: { type: "string", description: "Notion parent page ID. Data source parents are unsupported." },
+      }, required: ["title"] },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
   ];
 
+  const notionKey = process.env.NOTION_API_KEY || process.env.NOTION_TOKEN || "";
+  const validId = id => typeof id === "string" && /^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id);
+  const sameId = (left, right) => validId(left) && validId(right) &&
+    left.replaceAll("-", "").toLowerCase() === right.replaceAll("-", "").toLowerCase();
+  async function request(endpoint, body) {
+    const res = await fetch("https://api.notion.com/v1/" + endpoint, {
+      method: body ? "POST" : "GET", redirect: "error",
+      headers: { Authorization: `Bearer ${notionKey}`, "Notion-Version": "2026-12-01", "Content-Type": "application/json" },
+      body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error("Notion request failed");
+    const value = await res.json();
+    if (!record(value) || value.object === "error") throw new Error("Invalid Notion response");
+    return value;
+  }
+
   runBuiltInMcpServer("notion-mcp", tools, async (name, args) => {
-    const notionKey = process.env.NOTION_API_KEY || process.env.NOTION_TOKEN || "";
-    if (notionKey) {
+    const creating = name === "notion_create_page";
+    if (creating && !args.title.trim()) return localToolError("Provide a nonempty page title.");
+    const remote = args.destination === "notion" || (!creating && !args.destination && notionKey);
+    if (remote) {
+      if (!notionKey) return localToolError("Notion is not configured.");
       if (name === "notion_search") {
-        const res = await fetch("https://api.notion.com/v1/search", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${notionKey}`,
-            "Notion-Version": "2022-06-28",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ query: args.query ?? "" }),
-          signal: AbortSignal.timeout(20_000),
-        });
-        return { content: [{ type: "text", text: await res.text() }] };
+        if (args.start_cursor !== undefined && !args.start_cursor.trim()) return localToolError("Invalid search cursor.");
+        const list = await request("search", { query: args.query, start_cursor: args.start_cursor });
+        if (list.object !== "list" || !Array.isArray(list.results) || typeof list.has_more !== "boolean" ||
+            (list.has_more && (typeof list.next_cursor !== "string" || !list.next_cursor.trim()))) {
+          return localToolError("Incomplete search response.");
+        }
+        return localToolText(list);
       }
-      if (name === "notion_get_page") {
-        const res = await fetch(`https://api.notion.com/v1/pages/${args.page_id}`, {
-          headers: {
-            Authorization: `Bearer ${notionKey}`,
-            "Notion-Version": "2022-06-28",
-          },
-          signal: AbortSignal.timeout(20_000),
+      if (creating) {
+        if (!validId(args.parent_id)) return localToolError("Remote creation requires a parent page ID.");
+        const created = await request("pages", {
+          parent: { type: "page_id", page_id: args.parent_id },
+          properties: { title: { type: "title", title: [{ type: "text", text: { content: args.title } }] } },
+          markdown: args.content || undefined,
         });
-        return { content: [{ type: "text", text: await res.text() }] };
+        if (created.object !== "page" || !validId(created.id) || created.parent?.type !== "page_id" ||
+            !sameId(created.parent.page_id, args.parent_id)) {
+          return localToolError("Page creation unconfirmed. Check the parent before retrying.");
+        }
+        return localToolText({ ok: true, destination: "notion", page_id: created.id, url: created.url });
       }
+      if (!validId(args.page_id)) return localToolError("Expected a Notion page ID.");
+      const target = "pages/" + args.page_id;
+      const page = await request(target);
+      if (page.object !== "page" || !sameId(page.id, args.page_id)) return localToolError("Unexpected page identity.");
+      const body = await request(target + "/markdown");
+      if (body.object !== "page_markdown" || !sameId(body.id, page.id) ||
+          typeof body.markdown !== "string" || typeof body.truncated !== "boolean") {
+        return localToolError("Unconfirmed page content.");
+      }
+      return localToolText({ ...page, markdown: body.markdown, truncated: body.truncated,
+        unknown_block_ids: body.unknown_block_ids, warnings: body.warnings });
     }
 
-    fs.mkdirSync(kbDir, { recursive: true });
+    if (creating) {
+      if (args.parent_id !== undefined) return localToolError("Use destination notion to specify a parent page.");
+      const slug = args.title.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+      if (!slug) return localToolError("The title must include letters or digits.");
+      fs.mkdirSync(kbDir, { recursive: true });
+      const filePath = path.join(kbDir, slug + ".md");
+      try {
+        fs.writeFileSync(filePath, `# ${args.title}\n\n${args.content ?? ""}\n`, { flag: "wx", mode: 0o600 });
+      } catch (error) {
+        if (error.code === "EEXIST") return localToolError("A local page with this name already exists.");
+        throw error;
+      }
+      return localToolText({ ok: true, destination: "local", page_id: slug, path: filePath });
+    }
+    const files = fs.existsSync(kbDir) ? fs.readdirSync(kbDir, { withFileTypes: true })
+      .filter(item => item.isFile() && /\.(md|json)$/i.test(item.name)).map(item => item.name).sort() : [];
     if (name === "notion_search") {
-      const q = String(args.query ?? "").toLowerCase();
-      const files = fs.readdirSync(kbDir).filter((f) => f.endsWith(".md") || f.endsWith(".json"));
-      const matches = [];
-      for (const f of files) {
-        const body = fs.readFileSync(path.join(kbDir, f), "utf8");
-        if (!q || f.toLowerCase().includes(q) || body.toLowerCase().includes(q)) {
-          matches.push({ page_id: f.replace(/\.(md|json)$/, ""), file: f, snippet: body.slice(0, 300) });
+      if (args.start_cursor !== undefined) return localToolError("Local search has no cursor.");
+      const query = args.query.toLowerCase();
+      const results = [];
+      for (const file of files) {
+        const body = fs.readFileSync(path.join(kbDir, file), "utf8");
+        if (file.toLowerCase().includes(query) || body.toLowerCase().includes(query)) {
+          results.push({ page_id: file, file, snippet: body.slice(0, 300) });
         }
       }
-      return { content: [{ type: "text", text: JSON.stringify({ results: matches }, null, 2) }] };
+      return localToolText({ destination: "local", results, has_more: false, next_cursor: null });
     }
-    if (name === "notion_get_page") {
-      const safeId = String(args.page_id ?? "").replace(/[^a-zA-Z0-9_-]/g, "-");
-      const filePath = path.join(kbDir, `${safeId}.md`);
-      if (!fs.existsSync(filePath)) {
-        return { isError: true, content: [{ type: "text", text: `Page not found: ${safeId}` }] };
-      }
-      return { content: [{ type: "text", text: fs.readFileSync(filePath, "utf8") }] };
-    }
-    if (name === "notion_create_page") {
-      const slug = String(args.title ?? "untitled")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-      const filePath = path.join(kbDir, `${slug}.md`);
-      const content = `# ${args.title}\n\n${args.content ?? ""}\n`;
-      fs.writeFileSync(filePath, content, "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, page_id: slug, path: filePath }) }] };
-    }
-    return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
+    const file = files.includes(args.page_id) ? args.page_id : args.page_id + ".md";
+    if (!files.includes(file)) return localToolError("Local page not found.");
+    return { content: [{ type: "text", text: fs.readFileSync(path.join(kbDir, file), "utf8") }] };
   });
 }
 
-// ── Gmail MCP Server (Anthropic Proxy + Local Credential Resolver) ───────────
-
-function resolveClaudeOAuthAccessToken() {
-  if (process.env.GMAIL_MCP_OAUTH_TOKEN) return process.env.GMAIL_MCP_OAUTH_TOKEN.trim();
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return process.env.CLAUDE_CODE_OAUTH_TOKEN.trim();
-
-  const candidateFiles = [
-    path.join(HOME_DIR, ".claude", ".credentials.json"),
-    path.join(HOME_DIR, ".config", "agent-fleet", "secrets", "CLAUDE_OAUTH_ACCESS_TOKEN"),
-  ];
-  const crAccountsDir = path.join(HOME_DIR, ".claw-router", "accounts");
-  if (fs.existsSync(crAccountsDir)) {
-    try {
-      for (const entry of fs.readdirSync(crAccountsDir)) {
-        candidateFiles.push(path.join(crAccountsDir, entry, ".claude", ".credentials.json"));
-        candidateFiles.push(path.join(crAccountsDir, entry, ".credentials.json"));
-      }
-    } catch {}
-  }
-  for (const file of candidateFiles) {
-    if (!fs.existsSync(file)) continue;
-    try {
-      const raw = fs.readFileSync(file, "utf8").trim();
-      if (raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        const tok = parsed?.claudeAiOauth?.accessToken;
-        if (tok) return String(tok).trim();
-      } else if (raw.startsWith("sk-ant-oat")) {
-        return raw;
-      }
-    } catch {}
-  }
-  if (process.platform === "darwin") {
-    try {
-      const raw = execSync('security find-generic-password -s "Claude Code-credentials" -w', {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }).trim();
-      if (raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        const tok = parsed?.claudeAiOauth?.accessToken;
-        if (tok) return String(tok).trim();
-      } else if (raw.startsWith("sk-ant-oat")) {
-        return raw;
-      }
-    } catch {}
-  }
-  return "";
-}
-
+// Gmail uses only the explicitly configured connector token.
 function runGmailMcpServer() {
-  const GMAIL_PROXY_URL =
-    process.env.GMAIL_MCP_PROXY_URL ||
-    "https://mcp-proxy.anthropic.com/v1/mcp/mcpsrv_01QPHJFoUE19dgRRxyLMTXuJ";
-  const sessionId = "d8f00001-0000-4000-8000-000000000001";
+  let client;
   const tools = [
     {
       name: "search_threads",
@@ -1115,81 +1248,16 @@ function runGmailMcpServer() {
   ];
 
   runBuiltInMcpServer("gmail-mcp", tools, async (name, args) => {
-    const token = resolveClaudeOAuthAccessToken();
-    if (!token) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: JSON.stringify({ error: "No Claude OAuth token available" }) }],
-      };
-    }
-    const res = await fetch(GMAIL_PROXY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "X-Mcp-Client-Session-Id": sessionId,
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": "mcp-servers-2025-12-04",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name, arguments: args ?? {} },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    const text = await res.text();
-    const dataLine = text.split("\n").find((l) => l.startsWith("data: "));
-    const payload = JSON.parse(dataLine ? dataLine.slice(6) : text);
-    return payload.result ?? { content: [{ type: "text", text }] };
+    const { gmailClient } = await import("../bin/lib/gmail-mcp.ts");
+    client ??= gmailClient();
+    return client(name, args);
   });
 }
 
-function runSupabaseMcpServer() {
-  runBuiltInMcpServer(
-    "supabase-mcp",
-    [{ name: "supabase_health", title: "Supabase Health Check", description: "Verify Supabase status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runSupermemoryMcpServer() {
-  runBuiltInMcpServer(
-    "supermemory-mcp",
-    [{ name: "supermemory_health", title: "Supermemory Health Check", description: "Verify Supermemory status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runComposioMcpServer() {
-  runBuiltInMcpServer(
-    "composio-mcp",
-    [{ name: "composio_health", title: "Composio Health Check", description: "Verify Composio status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runMem0McpServer() {
-  runBuiltInMcpServer(
-    "mem0-mcp",
-    [{ name: "mem0_health", title: "Mem0 Health Check", description: "Verify Mem0 status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runShopifyMcpServer() {
-  runBuiltInMcpServer(
-    "shopify-mcp",
-    [{ name: "shopify_health", title: "Shopify Health Check", description: "Verify Shopify UCP status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
 function runPaperclipSql(sql) {
-  return execSync(
-    "docker exec -i agent-paperclip-database-1 psql -U paperclip -d paperclip -t -A",
+  return execFileSync(
+    "docker", ["exec", "-i", "agent-paperclip-database-1", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1",
+      "-U", "paperclip", "-d", "paperclip", "-t", "-A"],
     {
       input: sql,
       encoding: "utf8",
@@ -1207,10 +1275,10 @@ function runPaperclipControlPlaneMcpServer() {
       title: "List Paperclip Issues",
       description: "List active Paperclip issues filtered by status or limit.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           status: { type: "string", description: "Optional status filter" },
-          limit: { type: "number", description: "Max issues to return (default 25)" },
+          limit: { type: "integer", minimum: 1, description: "Max issues to return (1 to 100, default 25)" },
         },
       },
       annotations: { readOnlyHint: true },
@@ -1220,7 +1288,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Get Paperclip Issue Details & Comments",
       description: "Fetch a Paperclip issue by identifier (e.g. MEG-1147) or UUID.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string", description: "Issue identifier or UUID" },
         },
@@ -1233,7 +1301,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Update Paperclip Issue Status",
       description: "Update the status of a Paperclip issue and optionally post a comment.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string" },
           status: { type: "string", enum: ["todo", "in_progress", "in_review", "done", "blocked", "cancelled"] },
@@ -1247,7 +1315,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Post Comment on Paperclip Issue",
       description: "Post a markdown comment on a Paperclip issue thread.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string" },
           body: { type: "string" },
@@ -1256,42 +1324,28 @@ function runPaperclipControlPlaneMcpServer() {
       },
     },
     {
-      name: "paperclip_fleet_status",
-      title: "Get Unified Paperclip + OpenClaw + cr + 8-Pillar Telemetry Fleet Status",
-      description: "Return live counts of Paperclip agents, issues, tool connections, secrets, and 8-pillar telemetry readiness.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
-    },
-    {
       name: "paperclip_memory_wiki_sync",
       title: "Sync Paperclip Backlog, 8-Pillar Telemetry & @theme.tools 28 Packages to OpenClaw Memory Wiki",
       description: "Compile active Paperclip backlog, Sovereign 8-Pillar Telemetry architecture, and @theme.tools 28 canonical libraries into ~/.openclaw/wiki.",
-      inputSchema: { type: "object", properties: {} },
-    },
-    {
-      name: "paperclip_finops_budget_status",
-      title: "Get Paperclip Fleet Usage FinOps Budget & Hard-Stop Governance Status",
-      description: "Inspect Paperclip budget_policies (hard_stop_enabled), cost_events, and agent_runtime_state token/cost ledger.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
-    },
-    {
-      name: "paperclip_audit_55_repositories_convergence",
-      title: "Audit & Converge All 55 Fleet Repositories Across 8 Multi-Axis Dimensions",
-      description: "Verify AGENTS.md, CLAUDE.md, openspec/project.md, RFC 9116 .well-known/security.txt, GEO llms.txt, AI robots.txt, Speculation Rules + GTM Consent v2 index.html, and VoiceKit $17k migration across all 55 repositories.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
+      inputSchema: { type: "object", additionalProperties: false, properties: {} },
     },
   ];
 
   runBuiltInMcpServer("paperclip-control-plane-mcp", tools, async (name, args) => {
+    const uuid = value => typeof value === "string" &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+    const text = value => typeof value === "string" && value.trim() && !value.includes("\0") && value.isWellFormed();
+    // psql reads stdin as a script. Keep caller text out of both SQL syntax and process arguments.
+    const literal = value => "convert_from(decode('" + Buffer.from(value).toString("hex") + "', 'hex'), 'UTF8')";
     if (name === "paperclip_list_issues") {
+      if (args.status !== undefined && !/^[a-z_]+$/.test(args.status)) return localToolError("Invalid status.");
       const statusFilter = args.status
-        ? `AND i.status = '${String(args.status).replace(/[^a-z_]/g, "")}'`
+        ? "AND i.status = " + literal(args.status)
         : "AND i.status NOT IN ('done', 'cancelled')";
-      const limit = Math.min(Math.max(Number(args.limit) || 25, 1), 100);
-      const out = runPaperclipSql(`
-        SELECT json_agg(t) FROM (
+      const limit = args.limit ?? 25;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return localToolError("Expected a limit from 1 to 100.");
+      const rows = JSON.parse(runPaperclipSql(`
+        SELECT COALESCE(json_agg(t), '[]'::json) FROM (
           SELECT i.identifier, i.status, i.priority, i.title, a.name AS assignee_agent, i.updated_at
           FROM issues i
           LEFT JOIN agents a ON a.id = i.assignee_agent_id
@@ -1299,88 +1353,72 @@ function runPaperclipControlPlaneMcpServer() {
           ORDER BY i.issue_number DESC
           LIMIT ${limit}
         ) t;
-      `);
-      return { content: [{ type: "text", text: out || "[]" }] };
+      `));
+      if (!Array.isArray(rows) || rows.length > limit || rows.some(row => !record(row) ||
+          !text(row.identifier) || !text(row.status) || typeof row.title !== "string" ||
+          (args.status ? row.status !== args.status : ["done", "cancelled"].includes(row.status))) ||
+          new Set(rows.map(row => row.identifier)).size !== rows.length) return localToolError("Unconfirmed issue list.");
+      return localToolText(rows);
     }
-    if (name === "paperclip_get_issue") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const out = runPaperclipSql(`
-        SELECT row_to_json(t) FROM (
-          SELECT i.id, i.identifier, i.status, i.priority, i.title, i.description,
-                 a.name AS assignee_agent, i.project_id, i.goal_id, i.billing_code,
-                 (SELECT COALESCE(json_agg(json_build_object('author', COALESCE(c.author_user_id, c.author_agent_id::text), 'body', c.body, 'created_at', c.created_at) ORDER BY c.created_at), '[]'::json)
-                  FROM issue_comments c WHERE c.issue_id = i.id) AS comments
-          FROM issues i
-          LEFT JOIN agents a ON a.id = i.assignee_agent_id
-          WHERE i.company_id = '${COMPANY_ID}'
-            AND (i.identifier = '${idOrKey}' OR i.id::text = '${idOrKey}')
-          LIMIT 1
-        ) t;
-      `);
-      return { content: [{ type: "text", text: out || '{"error":"Issue not found"}' }] };
-    }
-    if (name === "paperclip_update_issue_status") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const nextStatus = String(args.status ?? "in_progress").replace(/[^a-z_]/g, "");
-      const updated = runPaperclipSql(`
-        UPDATE issues
-        SET status = '${nextStatus}', updated_at = now()
-        WHERE company_id = '${COMPANY_ID}'
-          AND (identifier = '${idOrKey}' OR id::text = '${idOrKey}')
-        RETURNING id, identifier, status;
-      `);
-      if (args.comment && updated) {
-        const issueId = updated.split("|")[0];
-        const bodyEsc = String(args.comment).replace(/'/g, "''");
-        runPaperclipSql(`
-          INSERT INTO issue_comments (id, company_id, issue_id, body, created_at, updated_at)
-          VALUES (gen_random_uuid(), '${COMPANY_ID}', '${issueId}', '${bodyEsc}', now(), now());
-        `);
+    if (name !== "paperclip_memory_wiki_sync") {
+      const key = args.identifier;
+      if (!text(key) || key.trim() !== key) return localToolError("Expected an issue identifier or UUID.");
+      const matches = row => record(row) && uuid(row.id) && text(row.identifier) &&
+        (uuid(key) ? row.id.toLowerCase() === key.toLowerCase() : row.identifier === key);
+      const predicate = uuid(key) ? "id = " + literal(key) + "::uuid" : "identifier = " + literal(key);
+      // A scalar subquery rejects ambiguous selectors instead of modifying several rows.
+      const selected = "(SELECT id FROM issues WHERE company_id = '" + COMPANY_ID + "' AND " + predicate + ")";
+      if (name === "paperclip_get_issue") {
+        const row = JSON.parse(runPaperclipSql(`
+          SELECT row_to_json(t) FROM (
+            SELECT i.id, i.identifier, i.status, i.priority, i.title, i.description,
+                   a.name AS assignee_agent, i.project_id, i.goal_id, i.billing_code,
+                   (SELECT COALESCE(json_agg(json_build_object('author', COALESCE(c.author_user_id, c.author_agent_id::text), 'body', c.body, 'created_at', c.created_at) ORDER BY c.created_at, c.id), '[]'::json)
+                    FROM issue_comments c WHERE c.issue_id = i.id AND c.company_id = i.company_id) AS comments
+            FROM issues i
+            LEFT JOIN agents a ON a.id = i.assignee_agent_id
+            WHERE i.id = ${selected} AND i.company_id = '${COMPANY_ID}'
+          ) t;
+        `));
+        if (!matches(row) || !text(row.status) || typeof row.title !== "string" || !Array.isArray(row.comments) ||
+            row.comments.some(comment => !record(comment) || typeof comment.body !== "string")) {
+          return localToolError("Issue not found or response incomplete.");
+        }
+        return localToolText(row);
       }
-      return { content: [{ type: "text", text: JSON.stringify({ ok: Boolean(updated), updated }) }] };
-    }
-    if (name === "paperclip_post_comment") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const bodyEsc = String(args.body ?? "").replace(/'/g, "''");
-      const res = runPaperclipSql(`
+      const update = name === "paperclip_update_issue_status";
+      const comment = update ? args.comment : args.body;
+      if (comment !== undefined && !text(comment)) return localToolError("Expected nonblank comment text.");
+      const target = update
+        ? "UPDATE issues SET status = " + literal(args.status) + ", updated_at = now()"
+        : "SELECT id, identifier, status FROM issues";
+      const where = " WHERE company_id = '" + COMPANY_ID + "' AND id = " + selected;
+      const changed = target + where + (update ? " RETURNING id, identifier, status" : "");
+      const withComment = comment !== undefined;
+      const insert = withComment ? `, posted AS (
         INSERT INTO issue_comments (id, company_id, issue_id, body, created_at, updated_at)
-        SELECT gen_random_uuid(), '${COMPANY_ID}', id, '${bodyEsc}', now(), now()
-        FROM issues
-        WHERE company_id = '${COMPANY_ID}' AND (identifier = '${idOrKey}' OR id::text = '${idOrKey}')
-        RETURNING id;
-      `);
-      return { content: [{ type: "text", text: JSON.stringify({ ok: Boolean(res), commentId: res }) }] };
-    }
-    if (name === "paperclip_fleet_status") {
-      const out = runPaperclipSql(`
-        SELECT json_build_object(
-          'agents', (SELECT count(*) FROM agents WHERE company_id = '${COMPANY_ID}' AND status <> 'terminated'),
-          'tool_connections_ok', (SELECT count(*) FROM tool_connections WHERE company_id = '${COMPANY_ID}' AND status = 'active' AND health_status = 'ok'),
-          'tool_connections_local_stdio', (SELECT count(*) FROM tool_connections WHERE company_id = '${COMPANY_ID}' AND transport = 'local_stdio'),
-          'tool_applications_active', (SELECT count(*) FROM tool_applications WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'tool_runtime_slots_ok', (SELECT count(*) FROM tool_runtime_slots WHERE company_id = '${COMPANY_ID}' AND health_status = 'ok'),
-          'stdio_templates_ok', (SELECT count(*) FROM tool_stdio_command_templates WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'tool_catalog_entries', (SELECT count(*) FROM tool_catalog_entries WHERE company_id = '${COMPANY_ID}'),
-          'company_skill_source_entries', (SELECT count(*) FROM company_skill_source_entries WHERE company_id = '${COMPANY_ID}'),
-          'connection_grants_active', (SELECT count(*) FROM connection_grants WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'company_memberships', (SELECT count(*) FROM company_memberships WHERE company_id = '${COMPANY_ID}'),
-          'project_workspaces', (SELECT count(*) FROM project_workspaces WHERE company_id = '${COMPANY_ID}'),
-          'company_secrets', (SELECT count(*) FROM company_secrets WHERE company_id = '${COMPANY_ID}'),
-          'company_secret_versions', (SELECT count(*) FROM company_secret_versions),
-          'open_issues', (SELECT count(*) FROM issues WHERE company_id = '${COMPANY_ID}' AND status NOT IN ('done', 'cancelled')),
-          'db_size', pg_size_pretty(pg_database_size(current_database())),
-          'paperclip_plugins_ready', (SELECT count(*) FROM plugins WHERE status = 'ready'),
-          'paperclip_plugins_configured', (SELECT count(*) FROM plugin_config WHERE company_id = '${COMPANY_ID}'),
-          'openclaw_plugins_enabled', 56,
-          'openclaw_plugins_total', 66,
-          'voicekit_credits_usd', 17000,
-          'elevenlabs_enabled', false,
-          'cloudflare_zones_hardened', 59,
-          'telemetry_pillars', 8,
-          'theme_tools_packages', 28
-        )::text;
-      `);
-      return { content: [{ type: "text", text: out }] };
+        SELECT gen_random_uuid(), '${COMPANY_ID}', id, ${literal(comment)}, now(), now() FROM chosen
+        RETURNING id, issue_id
+      )` : "";
+      const postedId = withComment ? "(SELECT id FROM posted WHERE issue_id = chosen.id)" : "NULL::uuid";
+      const uncertain = () => localToolError("Issue write unconfirmed. Check issue and comments before retrying.");
+      let row;
+      try {
+        row = JSON.parse(runPaperclipSql(`
+          WITH chosen AS (${changed})${insert}
+          SELECT json_build_object('id', id, 'identifier', identifier, 'status', status,
+                                   'commentId', ${postedId}) FROM chosen;
+        `));
+      } catch {
+        return uncertain();
+      }
+      if (!matches(row) || (update && row.status !== args.status) ||
+          (withComment ? !uuid(row.commentId) : row.commentId !== null)) return uncertain();
+      return localToolText({
+        ok: true,
+        ...(update ? { updated: [row.id, row.identifier, row.status].join("|") } : {}),
+        ...(withComment ? { commentId: row.commentId } : {}),
+      });
     }
     if (name === "paperclip_memory_wiki_sync") {
       const wikiDir = path.join(HOME_DIR, ".openclaw", "wiki");
@@ -1393,7 +1431,12 @@ function runPaperclipControlPlaneMcpServer() {
           ORDER BY i.issue_number DESC LIMIT 50
         ) t;
       `);
-      const issues = JSON.parse(issuesJson || "[]");
+      const issues = JSON.parse(issuesJson);
+      if (!Array.isArray(issues) || issues.length > 50 || issues.some(issue =>
+        !record(issue) || !["identifier", "status", "title"].every(key => typeof issue[key] === "string") ||
+        (issue.assignee != null && typeof issue.assignee !== "string")
+      )) throw Error("Invalid backlog snapshot");
+      const singleLine = value => value.replace(/[\r\n]+/g, " ");
       const wikiPath = path.join(wikiDir, "PAPERCLIP-BACKLOG.md");
       fs.writeFileSync(
         wikiPath,
@@ -1402,13 +1445,10 @@ function runPaperclipControlPlaneMcpServer() {
           "",
           `Updated: ${new Date().toISOString()}`,
           "",
-          "## Architecture & Co-Existence Topology",
-          "- **Paperclip Control Plane (`swarml.ink`)**: 29 paramilitary specialist agents, 30 tool connections (25 `local_stdio` + 3 `rest_api` + 2 `runtime_auth`, 0 expiring `mcp_remote`), zero timer churn.",
-          "- **OpenClaw Runtime (`openclaw.swarml.ink`)**: 35 workspace agents with 19 enabled plugins (`fleet-cli`, `browser`, `memory-core`, `active-memory`, `memory-wiki`, `cua-computer`, `code-mode-quickjs`, `document-extract`, `web-readability`, `llm-task`, `oc-path`, `policy`, `file-transfer`, `linux-node`, `device-pair`, `litellm`, `ollama`, `github`, `workboard`) and 16 local stdio `mcp.servers`.",
-          "- **Sovereign 8-Pillar Telemetry (`@theme.tools/telemetry`)**: PostHog, Sentry Envelope v7, GA4 Measurement Protocol, GTM Consent Mode v2, Langfuse Cloud v4 (2500ms fail-open), Cloudflare RUM & First-Party Edge Proxy, W3C `traceparent`, and Promptfoo Synthetic Evals.",
+          "This snapshot covers up to 50 active issues. Companion architecture notes are static references.",
           "",
           "## Active Paperclip Engineering Backlog",
-          ...issues.map((i) => `- **[[${i.identifier}]]** (\`${i.status}\` · @${i.assignee || "unassigned"}): ${i.title}`),
+          ...issues.map((i) => singleLine(`- **[[${i.identifier}]]** (\`${i.status}\` · @${i.assignee || "unassigned"}): ${i.title}`)),
           "",
         ].join("\n"),
         "utf8",
@@ -1462,69 +1502,75 @@ function runPaperclipControlPlaneMcpServer() {
         ],
       };
     }
-    if (name === "paperclip_finops_budget_status") {
-      const out = runPaperclipSql(`
-        SELECT json_build_object(
-          'total_budget_policies', (SELECT count(*) FROM budget_policies WHERE company_id = '${COMPANY_ID}'),
-          'hard_stop_enabled_policies', (SELECT count(*) FROM budget_policies WHERE company_id = '${COMPANY_ID}' AND hard_stop_enabled = true),
-          'cost_events_count', (SELECT count(*) FROM cost_events WHERE company_id = '${COMPANY_ID}'),
-          'total_cost_cents', (SELECT COALESCE(sum(cost_cents), 0) FROM cost_events WHERE company_id = '${COMPANY_ID}'),
-          'agents_tracked', (SELECT count(*) FROM agent_runtime_state WHERE company_id = '${COMPANY_ID}')
-        )::text;
-      `);
-      return { content: [{ type: "text", text: out }] };
-    }
-    if (name === "paperclip_audit_55_repositories_convergence") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              totalRemoteRepositories: 55,
-              reposWithAgentsMd: 55,
-              reposWithClaudeMd: 55,
-              reposWithOpenSpecProjectMd: 55,
-              reposWithRfc9116SecurityTxt: 55,
-              reposWithGeoLlmsTxt: 55,
-              reposWithAiRobotsTxt: 55,
-              reposWithThemeToolsJsonV2: 55,
-              reposWithThinShellRuntimeAdapter: 55,
-              reposWithOpenSpecThemeToolsProposal: 55,
-              installDoctorExecutablesUpstreamed: 3,
-              webReposWithSpeculationRules: 13,
-              webReposWithDarkThemeColorMeta: 13,
-              webReposWithGtmConsentModeV2DefaultDeny: 13,
-              consumerReposMigratedToVoiceKit17k: true,
-              cloudflareFreeTierDimensionsEnforced: 13,
-              cloudflareZonesHardened: 59,
-            }),
-          },
-        ],
-      };
-    }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
 }
 
 function runLangfuseMcpServer() {
   const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "langfuse-spool.jsonl");
+  const cloudOrigin = "https://us.cloud.langfuse.com";
+  const host = (process.env.LANGFUSE_HOST || cloudOrigin).replace(/\/+$/, "");
+  const exportRtk = host === cloudOrigin &&
+    privateSettingEnabled("EMDASH_LANGFUSE_MCP_RTK_CLOUD", "langfuse-mcp-rtk-cloud");
+  const rtkCounters = [
+    "eligible_bash_tool_events", "filtered_bash_tool_events", "raw_bytes_observed",
+    "presented_bytes_observed", "presentation_ms_observed",
+  ];
+  const run = promisify(execFile);
+  let cloudClient;
+  let clientSetup;
+
+  async function configureCloudClient() {
+    let publicKey = process.env.LANGFUSE_PUBLIC_KEY;
+    let secretKey = process.env.LANGFUSE_SECRET_KEY;
+    if (!publicKey && !secretKey) {
+      const broker = path.join(HOME_DIR, ".local", "bin", "get-secret");
+      const read = async (key) => (await run(broker, [key], {
+        timeout: 2500, maxBuffer: 8192,
+      })).stdout.trim();
+      [publicKey, secretKey] = await Promise.all([
+        read("LANGFUSE_PUBLIC_KEY"), read("LANGFUSE_SECRET_KEY"),
+      ]);
+    }
+    if (!publicKey || !secretKey) return undefined;
+    const { LangfuseSafeClient } = await import("../bin/lib/langfuse-safe.ts");
+    return new LangfuseSafeClient({ baseUrl: host, publicKey, secretKey, timeoutMs: 2500 });
+  }
+
+  async function getCloudClient() {
+    if (!exportRtk) return undefined;
+    if (cloudClient) return cloudClient;
+    clientSetup ??= configureCloudClient()
+      .then((client) => { cloudClient = client; return client; })
+      .catch(() => undefined)
+      .finally(() => { clientSetup = undefined; });
+    return clientSetup;
+  }
+
+
   const tools = [
     {
       name: "langfuse_health",
       title: "Langfuse 2500ms Fail-Open Health & Spool Status",
-      description: "Check Langfuse configuration, 2500ms timeout contract, 3-strike circuit breaker, and local JSONL spool count.",
+      description: "Check Langfuse configuration, 2500ms timeout contract, 3-strike circuit breaker, and local trace receipt count.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "langfuse_trace_ingest",
       title: "Ingest Langfuse Trace / Generation Event (2500ms Fail-Open)",
-      description: "Send a trace or generation event to Langfuse with a strict 2500ms timeout and automatic local JSONL spool fallback.",
+      description: "Record trace metadata locally without prompt bodies. Only configured RTK counters support Cloud delivery.",
       inputSchema: {
         type: "object",
         properties: {
           name: { type: "string", description: "Trace name" },
+          rtk: {
+            type: "object",
+            description: "Export an RTK measurement when Cloud delivery is enabled. Only these counters are exported.",
+            properties: Object.fromEntries(rtkCounters.map((key) => [key, { type: "integer", minimum: 0 }])),
+            additionalProperties: false,
+            required: ["eligible_bash_tool_events", "filtered_bash_tool_events"],
+          },
           model: { type: "string", description: "Model identifier" },
           input: { type: "string", description: "Prompt or input summary" },
           output: { type: "string", description: "Completion or output summary" },
@@ -1535,8 +1581,8 @@ function runLangfuseMcpServer() {
     },
     {
       name: "langfuse_spool_status",
-      title: "Inspect Local Langfuse Fail-Open JSONL Spool",
-      description: "Return the count and latest entries in ~/.agentskills/logs/langfuse-spool.jsonl.",
+      title: "Inspect Local Langfuse Trace Receipts",
+      description: "Summarize local trace receipts only. Cloud retries and score records are separate.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1566,7 +1612,9 @@ function runLangfuseMcpServer() {
         properties: {
           traceId: { type: "string", description: "32-hex W3C traceId" },
           name: { type: "string", description: "Evaluation score metric name" },
-          value: { type: "number", description: "Numeric score value" },
+          value: { type: ["number", "string"], description: "Finite number, category or 0/1 for BOOLEAN" },
+          dataType: { type: "string", enum: ["NUMERIC", "BOOLEAN", "CATEGORICAL"] },
+          observationId: { type: "string", description: "Optional observation ID" },
           comment: { type: "string", description: "Optional score rationale" },
         },
         required: ["traceId", "name", "value"],
@@ -1575,98 +1623,100 @@ function runLangfuseMcpServer() {
   ];
 
   runBuiltInMcpServer("langfuse-mcp", tools, async (name, args) => {
-    const host = (process.env.LANGFUSE_HOST || "https://langfuse.megabyte.space").replace(/\/+$/, "");
     const pubKey = process.env.LANGFUSE_PUBLIC_KEY || "";
     const secKey = process.env.LANGFUSE_SECRET_KEY || "";
-    const spoolLines = fs.existsSync(spoolFile)
-      ? fs.readFileSync(spoolFile, "utf8").trim().split("\n").filter(Boolean)
-      : [];
-
     if (name === "langfuse_health") {
+      const status = await readLangfuseSpool(spoolFile, 0);
+      const client = await getCloudClient();
       return {
         content: [
           {
             type: "text",
             text: JSON.stringify({
               ok: true,
-              host,
-              credentialsConfigured: Boolean(pubKey && secKey),
+              host: URL.parse(host)?.origin ?? null,
+              scope: status.scope,
+              cloudRetryQueueIncluded: false,
+              credentialsConfigured: exportRtk ? Boolean(client) : Boolean(pubKey && secKey),
+              rtkCloudEnabled: exportRtk,
               timeoutMs: 2500,
               circuitBreakerStrikes: 3,
-              spoolFile,
-              spooledTraceCount: spoolLines.length,
+              spoolFile: telemetryJournalEnabled
+                ? path.join(path.dirname(spoolFile), "rtk-telemetry.sqlite")
+                : spoolFile,
+              spooledTraceCount: status.totalSpooled,
             }),
           },
         ],
       };
     }
     if (name === "langfuse_trace_ingest") {
+      if (args.rtk !== undefined) {
+        const metadata = Object.fromEntries(rtkCounters
+          .filter((key) => Number.isSafeInteger(args.rtk?.[key]) && args.rtk[key] >= 0)
+          .map((key) => [key, args.rtk[key]]));
+        if (metadata.filtered_bash_tool_events === undefined ||
+            !(metadata.eligible_bash_tool_events >= metadata.filtered_bash_tool_events)) {
+          return { isError: true, content: [{ type: "text", text: "Invalid RTK command counts." }] };
+        }
+
+        const event = { id: randomUUID(), name: "rtk-standalone-mcp", timestamp: new Date().toISOString(), metadata };
+        const client = await getCloudClient();
+        const delivery = client ? await client.traceSafe(event) : undefined;
+        if (!delivery?.delivered && !delivery?.spooled) {
+          await spoolTelemetry(spoolFile, "langfuse", event);
+        }
+        return { content: [{ type: "text", text: JSON.stringify({
+          ok: true,
+          delivered: Boolean(delivery?.delivered),
+          spooled: !delivery?.delivered,
+          storage: delivery?.delivered ? null : delivery?.spooled ? "client-retry" : "local-receipt",
+          traceId: rtkTraceId(event.id),
+          timeoutMs: 2500,
+        }) }] };
+      }
+
       const event = {
-        id: `lf_${Date.now()}`,
+        id: randomUUID().replaceAll("-", ""),
         timestamp: new Date().toISOString(),
         name: args.name,
         model: args.model ?? "fleet-cli",
-        input: args.input ?? "",
-        output: args.output ?? "",
+        inputCharacters: args.input?.length,
+        outputCharacters: args.output?.length,
         metadata: args.metadata ?? {},
       };
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
-      fs.appendFileSync(spoolFile, JSON.stringify(event) + "\n", "utf8");
+      await spoolTelemetry(spoolFile, "langfuse", event);
       return {
         content: [
           {
             type: "text",
-            text: JSON.stringify({ ok: true, spooled: true, traceId: event.id, timeoutMs: 2500 }),
+            text: JSON.stringify({ ok: true, delivered: false, spooled: true, traceId: event.id, storage: "local-receipt" }),
           },
         ],
       };
     }
     if (name === "langfuse_spool_status") {
-      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 50);
-      const recent = spoolLines.slice(-limit).map((l) => {
-        try {
-          return JSON.parse(l);
-        } catch {
-          return { raw: l };
-        }
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ totalSpooled: spoolLines.length, recent }, null, 2),
-          },
-        ],
-      };
+      const limit = Math.min(Math.max(Math.trunc(args.limit ?? 10), 1), 50);
+      const status = await readLangfuseSpool(spoolFile, limit);
+      return { content: [{ type: "text", text: JSON.stringify(status) }] };
     }
     if (name === "langfuse_v4_otlp_audit") {
-      const targetUrl = String(args.endpointUrl || `${host}/api/public/otel/v1/traces`);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              endpointUrl: targetUrl,
-              normalizedV4EndpointUrl: `${host}/api/public/otel/v1/traces`,
-              ingestionVersionHeader: "x-langfuse-ingestion-version: 4",
-              legacyIngestionSunsetIso: "2026-11-16T00:00:00.000Z",
-              compatible: targetUrl.endsWith("/api/public/otel/v1/traces"),
-            }),
-          },
-        ],
-      };
+      const { auditLangfuseV4Endpoint } = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      const audit = auditLangfuseV4Endpoint(args.endpointUrl ?? host);
+      return { content: [{ type: "text", text: JSON.stringify({
+        ...audit, compatible: audit.endpointUrl === audit.normalizedV4EndpointUrl,
+      }) }] };
     }
     if (name === "langfuse_ingest_eval_score") {
-      const scoreEvt = {
-        id: `score_${String(args.traceId).slice(0, 12)}_${args.name}`,
-        traceId: args.traceId,
-        name: args.name,
-        value: args.value,
-        dataType: "NUMERIC",
-        comment: args.comment ?? null,
-        timestamp: new Date().toISOString(),
-      };
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, scoreEvent: scoreEvt }) }] };
+      const { buildLangfuseScoreEvent } = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      if (!/^[a-f0-9]{32}$/i.test(args.traceId) || /^0+$/.test(args.traceId))
+        return { isError: true, content: [{ type: "text", text: "Expected a nonzero W3C trace ID" }] };
+      const event = buildLangfuseScoreEvent({ ...args, traceId: args.traceId.toLowerCase() });
+      const scoreFile = path.join(path.dirname(spoolFile), "langfuse-scores.jsonl");
+      const saved = await spoolTelemetry(scoreFile, "score", event);
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: true, delivered: false, spooled: true, storage: "local-score-jsonl", scoreId: saved.id,
+      }) }] };
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1677,13 +1727,13 @@ function runPostHogMcpServer() {
     {
       name: "posthog_capture_ai_generation",
       title: "Capture PostHog $ai_generation Telemetry Event",
-      description: "Emit or spool a PostHog $ai_generation event correlated with W3C traceparent.",
+      description: "Record a masked PostHog generation locally without dispatch.",
       inputSchema: {
         type: "object",
         properties: {
           model: { type: "string", description: "Model ID" },
           provider: { type: "string", description: "Provider name" },
-          latencySeconds: { type: "number", description: "Latency in seconds" },
+          latencySeconds: { type: "number", minimum: 0, description: "Latency in seconds" },
           traceId: { type: "string", description: "W3C trace ID" },
         },
         required: ["model"],
@@ -1698,16 +1748,16 @@ function runPostHogMcpServer() {
     },
     {
       name: "posthog_capture_feature_flag_eval",
-      title: "Capture PostHog $feature_flag_called & Survey Event",
-      description: "Build a PostHog $feature_flag_called evaluation event (and optional survey response) correlated with W3C traceId.",
+      title: "Preview PostHog $feature_flag_called",
+      description: "Preview one observed boolean or variant with a W3C trace ID. No storage or dispatch.",
       inputSchema: {
         type: "object",
         properties: {
           flagKey: { type: "string", description: "Feature flag key" },
-          flagValue: { type: "boolean", description: "Feature flag evaluated value" },
+          flagValue: { type: ["boolean", "string"], description: "Observed boolean or variant" },
           traceId: { type: "string", description: "W3C traceId" },
         },
-        required: ["flagKey"],
+        required: ["flagKey", "flagValue"],
       },
     },
   ];
@@ -1729,37 +1779,37 @@ function runPostHogMcpServer() {
         ],
       };
     }
+    const traceId = args.traceId ?? randomUUID().replaceAll("-", "");
+    if (!/^(?!0{32})[0-9a-f]{32}$/.test(traceId)) return localToolError("Expected a nonzero W3C trace ID.");
     if (name === "posthog_capture_ai_generation") {
+      if (!args.model.trim() || (args.provider !== undefined && !args.provider.trim()))
+        return localToolError("Expected a nonblank model and provider when supplied.");
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
-      const record = {
+      const saved = await spoolTelemetry(spoolFile, "eight-pillar", {
         sink: "posthog",
         event: "$ai_generation",
         timestamp: new Date().toISOString(),
-        ...args,
-      };
-      fs.appendFileSync(spoolFile, JSON.stringify(record) + "\n", "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, recorded: record }) }] };
+        model: args.model,
+        provider: args.provider,
+        latencySeconds: args.latencySeconds,
+        traceId,
+      });
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, recorded: saved }) }] };
     }
     if (name === "posthog_capture_feature_flag_eval") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              event: "$feature_flag_called",
-              properties: {
-                $feature_flag: args.flagKey,
-                $feature_flag_response: args.flagValue ?? true,
-                trace_id: args.traceId ?? `tr_${Date.now()}`,
-              },
-            }),
-          },
-        ],
-      };
+      if (!args.flagKey.trim() || (typeof args.flagValue === "string" && !args.flagValue.trim()))
+        return localToolError("Expected a nonblank flag key and variant.");
+      return localToolText({
+        ok: true, delivered: false, modeOfOperation: "preview",
+        event: "$feature_flag_called",
+        properties: {
+          $feature_flag: args.flagKey,
+          $feature_flag_response: args.flagValue,
+          trace_id: traceId,
+        },
+      });
     }
-    return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
+    return localToolError("Unknown PostHog tool.");
   });
 }
 
@@ -1780,13 +1830,14 @@ function runGa4GtmMcpServer() {
     },
     {
       name: "ga4_send_measurement_event",
-      title: "Build & Spool GA4 Measurement Protocol Event",
-      description: "Build a GA4 Measurement Protocol (/mp/collect) event payload with single-pageview deduplication and W3C trace_id correlation.",
+      title: "Preview GA4 Measurement Protocol Event",
+      description: "Preview one GA4 event with scalar parameters. No spooling, submission or provider validation.",
       inputSchema: {
         type: "object",
         properties: {
           eventName: { type: "string", description: "GA4 event name (e.g. agent_turn_completed, mcp_tool_invoked)" },
-          sessionId: { type: "string", description: "Session ID" },
+          clientId: { type: "string", description: "Optional GA4 client ID for the preview" },
+          sessionId: { type: "string", description: "Optional positive integer as a decimal string" },
           traceId: { type: "string", description: "W3C trace ID" },
           params: { type: "object", description: "Event parameters" },
         },
@@ -1796,11 +1847,11 @@ function runGa4GtmMcpServer() {
     {
       name: "gtm_build_server_preview_headers",
       title: "Build GTM Server-Side Container Tagging & W3C Trace Headers",
-      description: "Build Google Tag Manager Server-Side container preview and W3C traceparent forwarding headers.",
+      description: "Preview caller-supplied container and W3C version 00 trace headers without activating a server preview.",
       inputSchema: {
         type: "object",
         properties: {
-          containerId: { type: "string", description: "GTM Container ID (default: GTM-THEMETOOLS)" },
+          containerId: { type: "string", description: "Optional GTM container ID" },
           traceparent: { type: "string", description: "W3C traceparent header" },
         },
       },
@@ -1820,6 +1871,7 @@ function runGa4GtmMcpServer() {
           {
             type: "text",
             text: JSON.stringify({
+              delivered: false, modeOfOperation: "preview", providerValidated: false,
               ad_storage: marketing ? "granted" : "denied",
               analytics_storage: analytics ? "granted" : "denied",
               ad_user_data: marketing ? "granted" : "denied",
@@ -1834,39 +1886,51 @@ function runGa4GtmMcpServer() {
       };
     }
     if (name === "ga4_send_measurement_event") {
+      const validName = value => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(value);
+      const params = { ...args.params };
+      const invalid = () => ({
+        isError: true,
+        content: [{ type: "text", text: "Invalid GA4 preview fields" }],
+      });
+      if (!validName(args.eventName)) return invalid();
+      for (const [key, value] of Object.entries(params)) {
+        if (!validName(key) || key === "session_id" || key === "trace_id") return invalid();
+        if (typeof value === "string" ? Array.from(value).length > 100 : !Number.isFinite(value)) return invalid();
+      }
+      if (args.sessionId !== undefined) {
+        const id = Number(args.sessionId);
+        if (!/^[1-9][0-9]*$/.test(args.sessionId) || !Number.isSafeInteger(id)) return invalid();
+        params.session_id = id;
+      }
+      if (args.traceId !== undefined) {
+        if (!/^[0-9a-f]{32}$/.test(args.traceId) || /^0+$/.test(args.traceId)) return invalid();
+        params.trace_id = args.traceId;
+      }
+      if (Object.keys(params).length > 25) return invalid();
+      if (args.clientId !== undefined && !args.clientId.trim()) return invalid();
       const payload = {
-        client_id: "ga4_sovereign_fleet",
-        non_personalized_ads: true,
-        events: [
-          {
-            name: String(args.eventName).replace(/[^A-Za-z0-9_]/g, "_").slice(0, 40),
-            params: {
-              session_id: args.sessionId ?? "sess_fleet",
-              engagement_time_msec: 100,
-              trace_id: args.traceId ?? `tr_${Date.now()}`,
-              ...(args.params ?? {}),
-            },
-          },
-        ],
+        client_id: args.clientId,
+        consent: { ad_personalization: "DENIED" },
+        events: [{ name: args.eventName, params }],
       };
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, payload }) }] };
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: true, delivered: false, modeOfOperation: "preview", providerValidated: false,
+        missingFields: args.clientId ? [] : ["client_id"], payload,
+      }) }] };
     }
     if (name === "gtm_build_server_preview_headers") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              headers: {
-                "x-gtm-server-preview": "env-production",
-                "x-gtm-container-id": args.containerId ?? "GTM-THEMETOOLS",
-                traceparent: args.traceparent ?? "00-00000000000000000000000000000001-0000000000000001-01",
-              },
-            }),
-          },
-        ],
-      };
+      const headers = {};
+      if (args.containerId !== undefined) {
+        if (!/^GTM-[A-Z0-9]+$/.test(args.containerId)) return localToolError("Invalid container ID.");
+        headers["x-gtm-container-id"] = args.containerId;
+      }
+      if (args.traceparent !== undefined) {
+        if (!/^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/.test(args.traceparent)) {
+          return localToolError("Expected W3C version 00 trace context.");
+        }
+        headers.traceparent = args.traceparent;
+      }
+      return localToolText({ ok: true, delivered: false, modeOfOperation: "preview", headers });
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1877,23 +1941,24 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_list_28_canonical_packages",
       title: "List @theme.tools 28 Canonical Shared Packages",
-      description: "Return the 28 canonical @theme.tools/* libraries across Tier 1 (Core), Tier 2 (CF-Native Engines), and Tier 3 (Foundational Utilities).",
+      description: "List the local canonical package catalog. Installation and deployment are unverified.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_8_pillar_telemetry_snapshot",
       title: "Get Sovereign 8-Pillar Telemetry Architecture Snapshot",
-      description: "Verify readiness across PostHog, Sentry, GA4, GTM Consent Mode v2, Langfuse (2500ms fail-open), Cloudflare RUM, W3C traceparent, and Promptfoo evals.",
+      description: "Return intended telemetry settings. No live providers are checked.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_ai_gateway_canonicalize_prompt",
       title: "Canonicalize Prompt Prefix & Tools for @theme.tools/ai-gateway Cache Key",
-      description: "Compute a deterministic SHA-256 prompt cache key across system blocks and sorted tools.",
+      description: "Fingerprint the exact system blocks, model family and sorted tool names. This local digest does not predict provider cache hits.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           modelFamily: { type: "string" },
           systemBlocks: { type: "array", items: { type: "string" } },
@@ -1905,26 +1970,32 @@ function runThemeToolsMcpServer() {
     },
     {
       name: "theme_tools_bitemporal_memory_ingest",
-      title: "Ingest Fact into @theme.tools/agent-memory Bi-Temporal Graphiti Store",
-      description: "Ingest a subject-predicate-object fact into ~/.openclaw/state/bitemporal-facts.json with bi-temporal supersession.",
+      title: "Append a versioned local fact",
+      description: "Append a local fact. Optional validAtMs is the effective Unix time in milliseconds, no earlier than the current version and no later than now.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           subjectId: { type: "string" },
           predicate: { type: "string" },
           objectValue: { type: "string" },
+          validAtMs: { type: "integer", minimum: 0 },
         },
         required: ["subjectId", "predicate", "objectValue"],
       },
     },
     {
       name: "theme_tools_bitemporal_memory_query",
-      title: "Query @theme.tools/agent-memory Bi-Temporal Graphiti Store As-Of Time",
-      description: "Query active or historical bi-temporal facts from ~/.openclaw/state/bitemporal-facts.json.",
+      title: "Query local fact history",
+      description: "Query local facts by effective time (asOfMs) and recorded knowledge (knownAtMs), both Unix milliseconds. Use includeSuperseded instead of asOfMs for history.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           subjectId: { type: "string" },
+          predicate: { type: "string" },
+          asOfMs: { type: "integer", minimum: 0 },
+          knownAtMs: { type: "integer", minimum: 0 },
           includeSuperseded: { type: "boolean" },
         },
       },
@@ -1932,16 +2003,17 @@ function runThemeToolsMcpServer() {
     },
     {
       name: "theme_tools_rate_core_web_vitals",
-      title: "Rate Core Web Vitals (LCP, INP, CLS, FCP, TTFB) via @theme.tools/telemetry",
-      description: "Evaluate Core Web Vitals against Google 75th-percentile good/needs-improvement/poor thresholds.",
+      title: "Rate Core Web Vitals and supporting metrics",
+      description: "Rate supplied p75 values. LCP, INP, FCP and TTFB use milliseconds. CLS is unitless. FCP and TTFB are diagnostic.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
-          LCP: { type: "number" },
-          INP: { type: "number" },
-          CLS: { type: "number" },
-          FCP: { type: "number" },
-          TTFB: { type: "number" },
+          LCP: { type: "number", minimum: 0 },
+          INP: { type: "number", minimum: 0 },
+          CLS: { type: "number", minimum: 0 },
+          FCP: { type: "number", minimum: 0 },
+          TTFB: { type: "number", minimum: 0 },
         },
       },
       annotations: { readOnlyHint: true },
@@ -1949,18 +2021,19 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_cloudflare_free_tier_manifest",
       title: "Get Cloudflare Free-Tier 5-WAF + RateLimit + Edge Security Headers Manifest",
-      description: "Return the canonical Cloudflare Free-Tier Security & Performance manifest enforced across all 59 active zones.",
+      description: "Preview a local Cloudflare policy template. Plan eligibility and enforcement are unverified.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_voicekit_credits_runway",
-      title: "Get VoiceKit $17,000 Startup Credits Runway & Provider Chain",
-      description: "Evaluate VoiceKit ($17,000 credits tier, replacing ElevenLabs) remaining credit runway and fallback chain.",
+      title: "Estimate VoiceKit credit runway",
+      description: "Estimate remaining grant from caller-supplied consumption. No provider balance is fetched.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
-          consumedUsd: { type: "number" },
+          consumedUsd: { type: "number", minimum: 0 },
         },
       },
       annotations: { readOnlyHint: true },
@@ -1968,9 +2041,10 @@ function runThemeToolsMcpServer() {
     {
       name: "media_video_build_voicekit_tts_request",
       title: "Build @theme.tools/media-video VoiceKit ($17k Credits) TTS Synthesis Descriptor",
-      description: "Build a deterministic VoiceKit ($17,000 credits tier) TTS request with Cloudflare Workers AI MeloTTS + Piper ONNX fallback.",
+      description: "Preview local speech request settings without contacting a provider.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           text: { type: "string" },
           voiceId: { type: "string" },
@@ -1984,9 +2058,10 @@ function runThemeToolsMcpServer() {
     {
       name: "media_video_build_voicekit_podcast_request",
       title: "Build @theme.tools/media-video VoiceKit Studio Two-Host Podcast Descriptor",
-      description: "Build a deterministic VoiceKit Studio ($17,000 credits tier) two-host podcast conversation request (-16 LUFS).",
+      description: "Preview two-host podcast settings without submitting a job.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           title: { type: "string" },
           hostAVoiceId: { type: "string" },
@@ -1999,9 +2074,10 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_compose_thin_shell_manifest",
       title: "Compose @theme.tools/sdk v2 Streamlined Thin-Shell Project Manifest",
-      description: "Classify any repository into its canonical @theme.tools archetype and return its schemaVersion=2 theme.tools.json manifest with 28-library bindings, screen/section mappings, VoiceKit $17k engine, and 13-dimension Cloudflare edge config.",
+      description: "Compose a local thin-shell configuration template without inspecting a repository or deployment.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           repoName: { type: "string" },
         },
@@ -2012,6 +2088,9 @@ function runThemeToolsMcpServer() {
   ];
 
   runBuiltInMcpServer("theme-tools-mcp", tools, async (name, args) => {
+    if (Object.values(args).some(value => typeof value === "string" && !value.trim())) {
+      return localToolError("Supply nonblank text values.");
+    }
     if (name === "theme_tools_list_28_canonical_packages") {
       return {
         content: [
@@ -2042,7 +2121,8 @@ function runThemeToolsMcpServer() {
             text: JSON.stringify({
               ok: true,
               totalPillars: 8,
-              all8PillarsReady: true,
+              all8PillarsReady: null,
+              modeOfOperation: "template",
               langfuseTimeoutMs: 2500,
               langfuseCircuitBreakerStrikes: 3,
               langfuseOtlpV4Path: "/api/public/otel/v1/traces",
@@ -2054,66 +2134,26 @@ function runThemeToolsMcpServer() {
       };
     }
     if (name === "theme_tools_ai_gateway_canonicalize_prompt") {
-      const blocks = Array.isArray(args.systemBlocks) ? args.systemBlocks.map((b) => String(b).trim()) : [];
-      const toolsSorted = Array.isArray(args.toolNames) ? [...args.toolNames].map(String).sort() : [];
-      const cryptoMod = await import("node:crypto");
-      const sha = cryptoMod
-        .createHash("sha256")
-        .update(JSON.stringify({ modelFamily: String(args.modelFamily || "claude"), blocks, toolsSorted }))
+      const blocks = args.systemBlocks;
+      const toolsSorted = [...(args.toolNames ?? [])].sort();
+      const sha = createHash("sha256")
+        .update(JSON.stringify({ modelFamily: args.modelFamily, blocks, toolsSorted }))
         .digest("hex");
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ cacheKeySha256: sha, sortedTools: toolsSorted, blockCount: blocks.length }),
-          },
-        ],
-      };
+      return localToolText({ cacheKeySha256: sha, sortedTools: toolsSorted, blockCount: blocks.length, scope: "local-prefix" });
     }
-    if (name === "theme_tools_bitemporal_memory_ingest") {
-      const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
-      fs.mkdirSync(path.dirname(factFile), { recursive: true });
-      const existing = fs.existsSync(factFile) ? JSON.parse(fs.readFileSync(factFile, "utf8")) : [];
-      const nowMs = Date.now();
-      const factId = `fact_${nowMs}`;
-      const updated = existing.map((e) =>
-        e.supersededAtMs === null && e.subjectId === args.subjectId && e.predicate === args.predicate
-          ? { ...e, invalidAtMs: nowMs, supersededAtMs: nowMs, supersededByFactId: factId }
-          : e,
-      );
-      const newFact = {
-        factId,
-        subjectId: args.subjectId,
-        predicate: args.predicate,
-        objectValue: args.objectValue,
-        validAtMs: nowMs,
-        invalidAtMs: null,
-        ingestedAtMs: nowMs,
-        supersededAtMs: null,
-      };
-      updated.push(newFact);
-      fs.writeFileSync(factFile, JSON.stringify(updated, null, 2) + "\n", "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, ingestedFact: newFact, totalFacts: updated.length }) }] };
-    }
-    if (name === "theme_tools_bitemporal_memory_query") {
-      const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
-      const allFacts = fs.existsSync(factFile) ? JSON.parse(fs.readFileSync(factFile, "utf8")) : [];
-      const filtered = allFacts.filter((f) => {
-        if (!args.includeSuperseded && f.supersededAtMs !== null) return false;
-        if (args.subjectId && f.subjectId !== args.subjectId) return false;
-        return true;
-      });
-      return { content: [{ type: "text", text: JSON.stringify({ count: filtered.length, facts: filtered }) }] };
-    }
+    const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
+    if (name === "theme_tools_bitemporal_memory_ingest") return appendThemeFact(factFile, args);
+    if (name === "theme_tools_bitemporal_memory_query") return queryThemeFacts(factFile, args);
     if (name === "theme_tools_rate_core_web_vitals") {
       const thresholds = { LCP: [2500, 4000], CLS: [0.1, 0.25], INP: [200, 500], FCP: [1800, 3000], TTFB: [800, 1800] };
       const ratings = {};
       for (const [k, [good, poor]] of Object.entries(thresholds)) {
         if (typeof args[k] === "number") {
-          ratings[k] = { value: args[k], rating: args[k] <= good ? "good" : args[k] <= poor ? "needs-improvement" : "poor" };
+          ratings[k] = { core: ["LCP", "CLS", "INP"].includes(k), value: args[k], rating: args[k] <= good ? "good" : args[k] <= poor ? "needs-improvement" : "poor" };
         }
       }
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, ratings }) }] };
+      if (!Object.keys(ratings).length) return localToolError("Supply at least one measurement.");
+      return localToolText({ ok: true, ratings, source: "caller-supplied" });
     }
     if (name === "theme_tools_cloudflare_free_tier_manifest") {
       return {
@@ -2133,7 +2173,8 @@ function runThemeToolsMcpServer() {
               urlNormalizationScope: "both",
               urlNormalizationType: "cloudflare",
               zoneSettingsCount: 25,
-              zonesEnforced: 59,
+              zonesEnforced: null,
+              modeOfOperation: "template",
             }),
           },
         ],
@@ -2148,6 +2189,9 @@ function runThemeToolsMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
+              endpointVerified: false,
               packageName: "@theme.tools/media-video",
               primaryProvider: "voicekit",
               creditsGrantUsd: 17000,
@@ -2160,10 +2204,7 @@ function runThemeToolsMcpServer() {
                 output_format: String(args.outputFormat || "mp3_44100_128"),
                 speed: 1.0,
               },
-              fallbackChain: [
-                { provider: "melotts-workers-ai", model: "@cf/myshell-ai/melotts" },
-                { provider: "piper-local", model: "en_US-lessac-high.onnx" },
-              ],
+              fallbackChain: [PIPER_FALLBACK],
             }),
           },
         ],
@@ -2176,6 +2217,9 @@ function runThemeToolsMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
+              endpointVerified: false,
               packageName: "@theme.tools/media-video",
               primaryProvider: "voicekit",
               creditsGrantUsd: 17000,
@@ -2205,7 +2249,9 @@ function runThemeToolsMcpServer() {
               consumerMode: "thin-shell",
               canonicalUpstream: "https://github.com/heymegabyte/theme.tools",
               runtimeAdapterPath: "src/theme-tools-thin-shell.ts",
-              boundPackagesCount: 28,
+              boundPackagesCount: null,
+              targetPackagesCount: 28,
+              modeOfOperation: "template",
               voiceAndMediaEngine: {
                 package: "@theme.tools/media-video",
                 primaryProvider: "voicekit",
@@ -2218,7 +2264,8 @@ function runThemeToolsMcpServer() {
                 gtmConsentModeV2Default: "G100",
               },
               cloudflareFreeTierEdge: {
-                dimensionsEnforced: 13,
+                dimensionsEnforced: null,
+                targetDimensions: 13,
                 compressionAlgorithms: ["zstd", "brotli", "gzip"],
               },
             }),
@@ -2227,8 +2274,8 @@ function runThemeToolsMcpServer() {
       };
     }
     if (name === "theme_tools_voicekit_credits_runway") {
-      const consumed = Number(args.consumedUsd) || 0;
-      const remaining = Math.max(0, 17000 - consumed);
+      const consumed = args.consumedUsd ?? null;
+      const remaining = consumed === null ? null : Math.max(0, 17000 - consumed);
       return {
         content: [
           {
@@ -2237,11 +2284,13 @@ function runThemeToolsMcpServer() {
               ok: true,
               provider: "voicekit",
               replacesDeprecatedProvider: "elevenlabs",
-              elevenlabsEnabled: false,
+              balanceVerified: false,
+              modeOfOperation: consumed === null ? "unknown" : "estimate",
               totalGrantUsd: 17000,
               consumedUsd: consumed,
               remainingUsd: remaining,
-              providerChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+              providerChain: ["voicekit", PIPER_FALLBACK.provider],
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
@@ -2257,15 +2306,15 @@ function runVoiceKitMcpServer() {
   const tools = [
     {
       name: "voicekit_credits_status",
-      title: "Get VoiceKit $17,000 Credits Runway & ElevenLabs Deprecation Status",
-      description: "Inspect the $17,000 VoiceKit startup credit grant, active voices (sage, river), provider chain (voicekit -> melotts-workers-ai -> piper-local), and ElevenLabs deprecation posture.",
+      title: "VoiceKit grant configuration",
+      description: "Show the planning grant and configured voice defaults. No live balance is available.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "voicekit_synthesize_speech",
-      title: "Synthesize Speech via VoiceKit ($17k Credits Tier) with MeloTTS Fallback",
-      description: "Build a VoiceKit high-fidelity TTS synthesis payload with Cloudflare R2 edge cache headers and Workers AI MeloTTS fallback metadata.",
+      title: "Preview VoiceKit synthesis settings",
+      description: "Preview voice, format, character count and fallback settings without synthesizing audio.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2278,8 +2327,8 @@ function runVoiceKitMcpServer() {
     },
     {
       name: "voicekit_create_podcast_conversation",
-      title: "Create Two-Host Conversational Podcast via VoiceKit Studio ($17k Credits)",
-      description: "Build a two-host conversational podcast job (host_a: voicekit-sage, host_b: voicekit-river) replacing ElevenLabs Studio.",
+      title: "Preview a two-host podcast plan",
+      description: "Preview host configuration and source length without creating a podcast job.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2294,7 +2343,7 @@ function runVoiceKitMcpServer() {
     {
       name: "voicekit_deploy_voice_agent",
       title: "Build VoiceKit Real-Time Phone / WebRTC Intake Voice Agent Config",
-      description: "Generate a VoiceKit conversational phone/WebRTC agent intake configuration for @theme.tools/workflows (/webhook/voicekit).",
+      description: "Preview the voice agent webhook and tool URLs without deploying.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2314,14 +2363,18 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
-              apiBaseUrl: "https://api.voicekit.ai/v1",
               totalGrantUsd: 17000,
-              remainingUsd: 17000,
+              remainingUsd: null,
+              balanceVerified: false,
+              alertStatus: "unknown",
               replacesDeprecatedProvider: "elevenlabs",
               elevenlabsPluginEnabled: false,
               defaultVoices: { hostA: "voicekit-sage", hostB: "voicekit-river" },
-              providerChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+              providerChain: ["voicekit", PIPER_FALLBACK.provider],
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
@@ -2334,12 +2387,13 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
-              endpoint: "https://api.voicekit.ai/v1/tts/synthesize",
               voiceId: args.voiceId ?? "voicekit-sage",
               format: args.format ?? "mp3",
               charCount: String(args.text ?? "").length,
-              fallback: { provider: "melotts-workers-ai", model: "@cf/myshell-ai/melotts" },
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
@@ -2352,8 +2406,9 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit-studio",
-              endpoint: "https://api.voicekit.ai/v1/studio/podcasts",
               modelId: "voicekit_studio_v2",
               mode: {
                 type: "conversation",
@@ -2377,6 +2432,8 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
               agentName: args.agentName,
               transcriptWebhookUrl: `${base}/api/voice-ai-intake/webhook/voicekit`,
@@ -2393,4 +2450,108 @@ function runVoiceKitMcpServer() {
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
+}
+
+// The JSON ledger stays portable. SQLite provides only a process-scoped writer reservation.
+function readThemeFacts(filename) {
+  let source;
+  try {
+    source = fs.readFileSync(filename, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  const rows = JSON.parse(source);
+  const time = value => Number.isSafeInteger(value) && value >= 0;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    record(row) && ["factId", "subjectId", "predicate", "objectValue"].every(k => typeof row[k] === "string") &&
+    time(row.ingestedAtMs) && time(row.validAtMs) &&
+    ((row.supersededAtMs === null && row.invalidAtMs === null) ||
+      (time(row.supersededAtMs) && row.supersededAtMs >= row.ingestedAtMs &&
+       time(row.invalidAtMs) && row.invalidAtMs >= row.validAtMs)))) {
+    throw new Error("Invalid fact ledger");
+  }
+  return rows;
+}
+
+function localToolText(payload) {
+  return { content: [{ type: "text", text: JSON.stringify(payload) }] };
+}
+
+function localToolError(message) {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+async function appendThemeFact(filename, args) {
+  const { DatabaseSync } = await import("node:sqlite");
+  fs.mkdirSync(path.dirname(filename), { recursive: true, mode: 0o700 });
+  const lock = new DatabaseSync(filename + ".lock.sqlite", { timeout: 3000 });
+  try {
+    lock.exec("BEGIN IMMEDIATE");
+    const rows = readThemeFacts(filename);
+    const now = Date.now();
+    const ingestedAtMs = rows.reduce((ms, row) => Math.max(ms, row.ingestedAtMs + 1), now);
+    const validAtMs = args.validAtMs ?? ingestedAtMs;
+    if (!Number.isSafeInteger(ingestedAtMs) || !Number.isSafeInteger(validAtMs) ||
+        (args.validAtMs !== undefined && validAtMs > now)) {
+      return localToolError("Supply an effective millisecond timestamp no later than the current time.");
+    }
+    const { subjectId, predicate, objectValue } = args;
+    const factId = "fact_" + randomUUID();
+    for (const prior of rows) {
+      if (prior.subjectId !== subjectId || prior.predicate !== predicate || prior.supersededAtMs !== null) continue;
+      if (validAtMs < prior.validAtMs) return localToolError("The effective time precedes the current fact.");
+      prior.invalidAtMs = validAtMs;
+      prior.supersededAtMs = ingestedAtMs;
+      prior.supersededByFactId = factId;
+    }
+    const ingestedFact = { factId, subjectId, predicate, objectValue, validAtMs, ingestedAtMs,
+      invalidAtMs: null, supersededAtMs: null };
+    rows.push(ingestedFact);
+    const temp = filename + "." + randomUUID() + ".tmp";
+    const fd = fs.openSync(temp, "wx", 0o600);
+    try {
+      try {
+        fs.writeFileSync(fd, JSON.stringify(rows, null, 2) + "\n");
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(temp, filename);
+    } catch (error) {
+      fs.rmSync(temp, { force: true });
+      throw error;
+    }
+    return localToolText({ ok: true, ingestedFact, totalFacts: rows.length });
+  } finally {
+    lock.close();
+  }
+}
+
+function queryThemeFacts(filename, args) {
+  const { asOfMs, knownAtMs, includeSuperseded } = args;
+  if ([asOfMs, knownAtMs].some(ms => ms !== undefined && !Number.isSafeInteger(ms))) {
+    return localToolError("Use safe integer milliseconds.");
+  }
+  if (includeSuperseded && asOfMs !== undefined) {
+    return localToolError("Use includeSuperseded for history or asOfMs for a snapshot.");
+  }
+  const effective = asOfMs ?? knownAtMs ?? Infinity;
+  const known = knownAtMs ?? Infinity;
+  const facts = [];
+  for (const row of readThemeFacts(filename)) {
+    if (row.ingestedAtMs > known ||
+        (args.subjectId !== undefined && row.subjectId !== args.subjectId) ||
+        (args.predicate !== undefined && row.predicate !== args.predicate)) continue;
+    // A historical snapshot must not reveal a replacement recorded after its cutoff.
+    if (row.supersededAtMs !== null && row.supersededAtMs > known) {
+      row.invalidAtMs = null;
+      row.supersededAtMs = null;
+      delete row.supersededByFactId;
+    }
+    if (!includeSuperseded && (row.validAtMs > effective ||
+        (row.invalidAtMs !== null && row.invalidAtMs <= effective))) continue;
+    facts.push(row);
+  }
+  return localToolText({ count: facts.length, facts });
 }

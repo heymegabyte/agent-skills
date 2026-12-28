@@ -1,99 +1,92 @@
 ---
 name: "Evidence Collection"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Every automated form submission creates a complete evidence package: Playwright video, annotated screenshots, action log, manifest.json. R2 storage patterns with presigned URLs. Accessible from user dashboard."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Capture approved synthetic browser evidence, finalize video, store private R2 artifacts and list committed manifests."
 ---
 
-# Evidence Collection Pattern
+# Evidence collection
 
-## Per-Submission Package
+## Choose the minimum record
 
-Every `fillForm()` call creates:
+Use a synthetic fixture for recordings. Record the release, operation ID, start and end times, reviewed action names and observed outcome in the run ledger. Avoid raw field values, personal data and request bodies. Use an outcome-only record when capture is inappropriate.
 
-- EvidenceCollector instance
-- Screenshots at each step
-- Red circle overlays on button clicks (Node canvas, 30px radius `rgba(255,0,0,0.9)`)
-- Action log
-- `manifest.json`
-- Video via Playwright `recordVideo` API
+## Finalize the browser recording
 
-Package uploaded to R2 at `evidence/{echoId}/{appId}/{packageId}/`.
+Run this portion in a Playwright job. Supply a unique temporary directory and a journey that verifies the intended outcome. Use one page. Record failures separately if the journey or capture throws.
 
-## R2 Storage Patterns
-
-```typescript
-// Upload evidence package to R2
-async function uploadEvidencePackage(env: Env, pkg: EvidencePackage): Promise<string> {
-  const prefix = `evidence/${pkg.echoId}/${pkg.appId}/${pkg.packageId}`;
-
-  // Upload screenshots in parallel — never sequential
-  await Promise.all(pkg.screenshots.map(async (ss, i) => {
-    await env.R2.put(`${prefix}/screenshots/${i}-${ss.label}.png`, ss.buffer, {
-      httpMetadata: { contentType: 'image/png' },
-      customMetadata: { label: ss.label, timestamp: ss.timestamp, buttonClicked: ss.buttonClicked ?? '' },
-    });
-  }));
-
-  // Upload video (WebM from Playwright recordVideo)
-  if (pkg.videoPath) {
-    const videoBuffer = await readFile(pkg.videoPath);
-    await env.R2.put(`${prefix}/session.webm`, videoBuffer, {
-      httpMetadata: { contentType: 'video/webm' },
-    });
+```js
+export async function record(browser, dir, journey) {
+  const context = await browser.newContext({ recordVideo: { dir } });
+  let video, image;
+  try {
+    const page = await context.newPage();
+    video = page.video();
+    await journey(page);
+    image = await page.screenshot({ type: 'png' });
+  } finally {
+    await context.close();
   }
+  return { image, path: await video.path() };
+}
+```
 
-  // Upload manifest last (signals package is complete)
-  await env.R2.put(`${prefix}/manifest.json`, JSON.stringify(pkg.manifest), {
+The local path belongs to the runner. For a remote browser use `video.saveAs` after closure. Inspect the whole video as well as screenshots before transferring approved bytes. Delete temporary files on every exit.
+
+## Commit a small package in a Worker
+
+Derive tenant and application IDs from authorized server state. Accept reviewed PNG and optional WebM bytes through the internal job interface. Check formats and enforce request limits before buffering. Stream larger recordings separately.
+
+```js
+function scope(tenant, app) {
+  if (![tenant, app].every(x => typeof x === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(x))) {
+    throw Error('Invalid scope');
+  }
+  return 'evidence/' + tenant + '/' + app + '/';
+}
+
+export async function commit(bucket, tenant, app, { image, video, outcome }) {
+  const id = crypto.randomUUID();
+  const prefix = scope(tenant, app) + id + '/';
+  if (!['success', 'failed', 'partial'].includes(outcome)) throw Error('Missing outcome');
+  const parts = [['end.png', image, 'image/png']];
+  if (video !== undefined) parts.push(['run.webm', video, 'video/webm']);
+  if (parts.some(([, data]) => !(data instanceof Uint8Array) ||
+      !data.byteLength || data.byteLength > 8388608)) throw Error('Invalid artifact');
+  const files = [];
+  for (const [name, bytes, contentType] of parts) {
+    const stored = await bucket.put(prefix + name, bytes, { httpMetadata: { contentType } });
+    if (stored?.size !== bytes.byteLength) throw Error('Incomplete upload');
+    files.push({ name, size: stored.size, contentType });
+  }
+  const manifest = { version: 1, id, outcome, files };
+  const written = await bucket.put(prefix + 'manifest.json', JSON.stringify(manifest), {
     httpMetadata: { contentType: 'application/json' },
   });
-
-  return `${prefix}/manifest.json`;
+  if (!written) throw Error('Missing manifest');
+  return manifest;
 }
 
-// Generate presigned URL for user access (1hr expiry)
-async function getEvidenceUrl(env: Env, key: string): Promise<string> {
-  const obj = await env.R2.get(key);
-  if (!obj) throw new Error(`Evidence not found: ${key}`);
-  // R2 presigned URLs via Workers — return public URL pattern
-  return `${env.R2_PUBLIC_URL}/${key}`;
-}
-
-// List all packages for an application
-async function listEvidencePackages(env: Env, echoId: string, appId: string) {
-  const prefix = `evidence/${echoId}/${appId}/`;
-  const listed = await env.R2.list({ prefix, delimiter: '/' });
-  return listed.delimitedPrefixes.map(p => p.replace(prefix, '').replace('/', ''));
-}
-```
-
-## Video Recording
-
-- `context.newContext({ recordVideo: { dir, size: { width:1280, height:720 } } })` captures full session
-- Video finalized on `page.close()`
-- Uploaded to R2 as WebM
-- Public URL returned in API response + stored in application record
-
-## Manifest Schema
-
-```typescript
-interface EvidenceManifest {
-  packageId: string; echoId: string; appId: string; program: string;
-  startTime: string; endTime: string; status: 'success'|'partial'|'failed';
-  screenshots: { index: number; label: string; timestamp: string; size: number; buttonClicked?: string }[];
-  actions: { type: string; label: string; timestamp: string; selector?: string }[];
-  videoKey?: string; // R2 key for WebM
+export async function* committed(bucket, tenant, app) {
+  const prefix = scope(tenant, app);
+  let cursor;
+  do {
+    const page = await bucket.list({ prefix, cursor });
+    for (const { key } of page.objects) {
+      if (!key.startsWith(prefix)) continue;
+      const match = /^([0-9a-f-]{36})\/manifest\.json$/.exec(key.slice(prefix.length));
+      if (match) yield match[1];
+    }
+    if (!page.truncated) return;
+    if (!page.cursor || page.cursor === cursor) throw Error('Missing listing progress');
+    cursor = page.cursor;
+  } while (cursor);
 }
 ```
 
-## Access Patterns
+A manifest marks completed storage, including a captured failed journey. Track acknowledged package IDs in the run ledger. Reconcile ambiguous writes and clean up abandoned prefixes. Paginated listings discover candidates. Validate the manifest and verify referenced objects before displaying a download.
 
-- **Dashboard** — status cards show video play button when `videoUrl` exists
-- **Your Data panel** — "Submission Videos" section lists all recordings with R2 presigned URLs
-- **Chat** — AI surfaces video via `application-video` widget
-- **API** — `GET /api/evidence/:appId` returns manifest + URLs
-
-## R2 Binding (wrangler.toml)
+## Private access and retention
 
 ```toml
 [[r2_buckets]]
@@ -101,5 +94,6 @@ binding = "R2"
 bucket_name = "evidence-bucket"
 ```
 
-- **Public access:** enable R2 public development URL or custom domain for `R2_PUBLIC_URL`
-- **Retention:** 90-day lifecycle rule on bucket (legal compliance without unbounded storage)
+Keep the bucket private. Authorize each request against the application and package, then serve only listed files through the application. Return private, non-cacheable responses. Dashboard and chat links should open the authorized view.
+
+Set a retention period from the approved data policy. Scope lifecycle rules to the intended prefix, test expiration and withdrawal, and reconcile ledger entries with removed artifacts.

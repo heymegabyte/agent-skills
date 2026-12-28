@@ -1,0 +1,65 @@
+{
+  "server": "stripe-hardened-mcp",
+  "tests": [
+    {
+      "id": "created-bounds",
+      "tool": "GetSubscriptions",
+      "input": {
+        "created": {
+          "gte": 1704067200,
+          "lt": 1704153600
+        },
+        "limit": 5
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions?created%5Bgte%5D=1704067200&created%5Blt%5D=1704153600&limit=5"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false,
+          "url": "/v1/subscriptions"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false,
+        "url": "/v1/subscriptions"
+      }
+    },
+    {
+      "id": "subscription-cursor",
+      "tool": "GetSubscriptions",
+      "input": {
+        "limit": 2,
+        "starting_after": "sub_fixture",
+        "status": "all"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions?limit=2&starting_after=sub_fixture&status=all"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false,
+          "url": "/v1/subscriptions"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false,
+        "url": "/v1/subscriptions"
+      }
+    }
+  ]
+}

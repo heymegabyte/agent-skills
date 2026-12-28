@@ -8,31 +8,29 @@
  *   - round-trip: add → list → show → update(link) → close
  *   - stable monotonic R-IDs
  *   - coverage detects an uncovered `must` (exit 2) and passes once covered
- *   - close refuses without acceptance, and without test+golden-path
+ *   - close requires acceptance and either a test or a golden path unless forced
  *   - ledger file is well-formed JSONL (one parseable object per line)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, existsSync, symlinkSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'req.mjs');
 
-/** Run the CLI in `cwd`; returns {status, stdout, stderr}. Never throws on non-zero. */
-function run(cwd, args) {
-  try {
-    const stdout = execFileSync(process.execPath, [CLI, ...args], {
-      cwd,
-      encoding: 'utf8',
-      env: { ...process.env, NO_COLOR: '1' },
-    });
-    return { status: 0, stdout, stderr: '' };
-  } catch (e) {
-    return { status: e.status ?? 1, stdout: e.stdout ?? '', stderr: e.stderr ?? '' };
-  }
+function run(cwd, args, expected = 0) {
+  const result = spawnSync(process.execPath, [CLI, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' },
+    timeout: 10000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, expected, args.join(' ') + ': ' + result.stderr);
+  return result;
 }
 
 function withTmp(fn) {
@@ -134,7 +132,8 @@ test('full round-trip: add → list → show → update(link) → close', () =>
     assert.equal(afterUpdate.status, 'in-progress');
 
     // link dedup: re-linking the same test does not duplicate
-    run(dir, ['update', 'R-001', '--link-test', 'e2e/checkout.spec.ts']);
+    const duplicate = run(dir, ['update', 'R-001', '--link-test', 'e2e/checkout.spec.ts'], 1);
+    assert.match(duplicate.stderr, /nothing to update/);
     assert.deepEqual(readRecords(dir)[0].tests, ['e2e/checkout.spec.ts']);
 
     // close succeeds (has acceptance + has test/golden)
@@ -153,7 +152,7 @@ test('coverage gate FAILS (exit 2) on an uncovered must, PASSES once covered', (
     run(dir, ['add', '--title', 'Critical thing', '--priority', 'must', '--acceptance', 'it works']);
 
     // uncovered must → exit 2, listed under must_uncovered + no_test + no_golden_path
-    const bad = run(dir, ['coverage', '--json']);
+    const bad = run(dir, ['coverage', '--json'], 2);
     assert.equal(bad.status, 2, 'uncovered must must fail the gate');
     const badJson = JSON.parse(bad.stdout);
     assert.equal(badJson.gate, 'fail');
@@ -177,7 +176,10 @@ test('coverage gate ignores must requirements once closed', () =>
     run(dir, ['close', 'R-001']);
     const cov = run(dir, ['coverage', '--json']);
     assert.equal(cov.status, 0);
-    assert.equal(JSON.parse(cov.stdout).must_uncovered.length, 0);
+    const report = JSON.parse(cov.stdout);
+    assert.equal(report.closed, 1);
+    assert.equal(report.open, 0);
+    assert.deepEqual(report.must_uncovered, []);
   }));
 
 test('close REFUSES without acceptance (exit 1), --force overrides', () =>
@@ -186,7 +188,7 @@ test('close REFUSES without acceptance (exit 1), --force overrides', () =>
     run(dir, ['add', '--title', 'No criteria', '--priority', 'should']);
     run(dir, ['update', 'R-001', '--link-test', 'e2e/x.spec.ts']);
 
-    const refused = run(dir, ['close', 'R-001']);
+    const refused = run(dir, ['close', 'R-001'], 1);
     assert.equal(refused.status, 1, 'close must refuse with zero acceptance');
     assert.match(refused.stderr, /acceptance/i);
     assert.equal(readRecords(dir)[0].status, 'open', 'record stays open after refusal');
@@ -196,10 +198,10 @@ test('close REFUSES without acceptance (exit 1), --force overrides', () =>
     assert.equal(readRecords(dir)[0].status, 'closed');
   }));
 
-test('close REFUSES without test+golden-path even when acceptance exists', () =>
+test('close refuses when neither a test nor a golden path exists', () =>
   withTmp((dir) => {
     run(dir, ['add', '--title', 'Has criteria only', '--priority', 'should', '--acceptance', 'spec']);
-    const refused = run(dir, ['close', 'R-001']);
+    const refused = run(dir, ['close', 'R-001'], 1);
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /test.*golden|golden.*path/i);
     assert.equal(readRecords(dir)[0].status, 'open');
@@ -217,6 +219,49 @@ test('empty ledger: list is empty, coverage passes (no musts to fail)', () =>
 
 test('unknown command and missing id fail with a clear non-zero', () =>
   withTmp((dir) => {
-    assert.equal(run(dir, ['frobnicate']).status, 1);
-    assert.equal(run(dir, ['show', 'R-999']).status, 1);
+    assert.match(run(dir, ['frobnicate'], 1).stderr, /unknown command/);
+    assert.match(run(dir, ['show', 'R-999'], 1).stderr, /no such requirement/);
+    assert.match(run(dir, ['show'], 1).stderr, /missing argument/);
   }));
+
+test('blocked and in-progress musts still require a test or golden path', () =>
+  withTmp((dir) => {
+    run(dir, ['add', '--title', 'Critical', '--priority', 'must']);
+    for (const status of ['blocked', 'in-progress']) {
+      run(dir, ['update', 'R1', '--status', status]);
+      const report = JSON.parse(run(dir, ['coverage', '--json'], 2).stdout);
+      assert.deepEqual(report.must_uncovered, ['R-001']);
+      assert.equal(report.open, 1);
+      assert.equal(report.exit, 2);
+    }
+    run(dir, ['update', 'R1', '--link-golden-path', 'gp']);
+    assert.equal(JSON.parse(run(dir, ['coverage', '--json']).stdout).gate, 'pass');
+  }));
+
+test('dangling ledger links cannot pass coverage as empty projects', () =>
+  withTmp((dir) => {
+    mkdirSync(dirname(ledgerPath(dir)), { recursive: true });
+    symlinkSync(join(dir, 'missing'), ledgerPath(dir));
+    const result = run(dir, ['coverage', '--json'], 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /regular file/);
+    run(dir, ['add', '--title', 'Rejected'], 1);
+    assert.equal(existsSync(ledgerPath(dir) + '.lock'), false);
+  }));
+
+for (const component of ['.pcc', '.pcc/ledger']) {
+  test('linked ' + component + ' directory cannot redirect project operations', () =>
+    withTmp((base) => {
+      const project = join(base, 'project');
+      const target = join(base, 'external');
+      mkdirSync(target);
+      mkdirSync(dirname(join(project, component)), { recursive: true });
+      symlinkSync(target, join(project, component), 'dir');
+      const add = run(project, ['add', '--title', 'Rejected'], 1);
+      assert.match(add.stderr, /directory/);
+      assert.deepEqual(readdirSync(target), []);
+      for (const command of ['list', 'coverage']) {
+        assert.equal(run(project, [command, '--json'], 1).stdout, '');
+      }
+    }));
+}

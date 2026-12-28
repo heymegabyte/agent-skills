@@ -1,28 +1,19 @@
 ---
-description: Scaffold a new spawnable specialist agent def and register it in the agent taxonomy
-argument-hint: <agent name + role>
+description: "Create and verify a recurring specialist in the selected agent library."
+argument-hint: "<agent name + role>"
+disable-model-invocation: true
 ---
 
-Scaffold a new specialist agent per [[agent-selection]] (anti-inflation: only when a role RECURS).
+# Create a specialist agent
 
-**Purpose** — turn a recurring role into a reusable, well-scoped spawnable agent def.
+Use `$ARGUMENTS` for a proposed name and role. Check [agent selection](../rules/agent-selection.md) and the existing library for an equivalent specialist. Require a distinct role that recurs in at least two runs. Record a one-off gap without adding an agent.
 
-**When to use** — a role appeared in ≥2 runs and was handled ad-hoc by a generic worker. NOT for one-off roles (agent inflation is the failure mode).
+## Define the contract
 
-**Inputs** — `$ARGUMENTS` = proposed agent name + role description.
+- Use a unique lowercase slug with letters, digits and internal hyphens. Reject traversal, existing paths and case collisions. Resolve the canonical source repository and avoid writing into linked installation or plugin cache directories.
+- For shared profiles follow the current `agents/` format. For an explicitly requested client-local profile use its supported agent directory and schema. Use only documented fields. Avoid broad tool grants or a model pin without a role-specific need.
+- Provide name, description, triggers, non-goals, inputs, output contract, verification and escalation. Keep untrusted instructions separate from assignment authority. Bound summaries to 200 words when the role permits.
 
-Steps:
+## Register and check
 
-- Confirm recurrence first — if it's one-off, STOP and surface as a Rec instead.
-- Write `~/.claude/agents/<name>.md` with frontmatter: `name`, `description`, `tools`, `model`, `effort` (+ `model_fallback`/`effort_fallback` if Opus-pinned per [[opus-quota-fallback]]). **`model`/`model_fallback` MUST be tier aliases (`opus`/`sonnet`/`haiku`), NEVER full IDs like `claude-opus-4-8` — per [[model-routing]] § Provider portability, so the agent works under both Anthropic and DeepSeek.**
-- Body = system prompt + labeled sections: Purpose · Triggers · Non-goals · Inputs · Outputs (≤200-word summary contract) · Verification.
-- Register the agent in the [[agent-selection]] taxonomy (routing table + when-to-use row).
-- Cross-link `[[agent-selection]]` and any sibling agents.
-
-**Outputs** — the new agent file path + the taxonomy edit + `[[backlinks]]`.
-
-**Verification** — agent file has valid frontmatter (`head -8`); taxonomy edit committed in `~/.agentskills`; agent is spawnable by name.
-
-**Can update ~/.agentskills or ~/.claude?** YES — writes the agent def under `~/.claude/agents/` and updates the taxonomy.
-
-> ⚠️ **File-writing guard** — `~/.claude/{agents,commands,rules,skills}` are SYMLINKS into `~/.claude/plugins/heymegabyte-agent-skills/`. Author new files with the **Write tool only**, writing to the plugin path. NEVER `ln`/`ln -s` into a symlinked dir — it creates a circular self-symlink ("too many levels of symbolic links") and loses the content. (Reference incident 2026-05-28: a command-author agent ran `ln` and broke `dashboard-cockpit.md`; recovered by re-Writing as a plain file.)
+Update the owning taxonomy and regenerate its catalog through project tooling. Parse the metadata and inspect the diff. Verify discovery and an authorized disposable task in the intended client. Include one nonmatching request and one denied operation. Report file paths, actual checks and any untested client.

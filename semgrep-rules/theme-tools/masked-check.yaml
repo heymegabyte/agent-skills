@@ -1,0 +1,26 @@
+rules:
+  - id: theme-bash-masked-check
+    languages: [bash]
+    severity: WARNING
+    message: >-
+      This fallback can hide a failed check. If the check is required,
+      propagate the failure or collect the exit status and fail at the end.
+    metadata:
+      category: correctness
+      confidence: MEDIUM
+      references:
+        - https://man7.org/linux/man-pages/man1/bash.1.html
+        - https://semgrep.dev/docs/writing-rules/pattern-syntax
+    # Match direct OR lists. A fallback on an independent command is unrelated.
+    patterns:
+      - pattern-either:
+          - pattern: "$MANAGER $CHECK ... || true"
+          - pattern: "$MANAGER $CHECK ... || :"
+          - pattern: "$MANAGER run $CHECK ... || true"
+          - pattern: "$MANAGER run $CHECK ... || :"
+      - metavariable-regex:
+          metavariable: $MANAGER
+          regex: "^(?:npm|pnpm|yarn|bun)$"
+      - metavariable-regex:
+          metavariable: $CHECK
+          regex: "^(?:lint|test|typecheck)$"

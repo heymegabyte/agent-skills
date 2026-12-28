@@ -1,225 +1,84 @@
 ---
 name: "Starter Scaffold"
-description: "Pre-wired Hono+D1+Clerk+Stripe+Inngest skeleton for one-prompt SaaS deploys"
+description: "Start a Hono Worker locally and verify each service before enabling a SaaS workflow."
 ---
 
 # Starter Scaffold Template
 
-Deploy this skeleton on first prompt. Folder name = domain. All bindings pre-wired.
+Inspect the selected repository, existing template and deployment target first. A directory name cannot establish ownership of a domain. Start locally with a health route. Add the product journey, integrations and release checks before deploying.
 
 ## File Structure
 
-```
-├── .claude/
-│   ├── settings.json         # Project-level permissions, hooks, env
-│   ├── CLAUDE.md             # Project architecture, conventions, product brief
-│   └── rules/
-│       ├── api-design.md     # Path-scoped: src/routes/**
-│       └── testing.md        # Path-scoped: tests/**
-├── .mcp.json                 # Project MCP servers (if any beyond global)
-├── .gitignore                # Includes: .claude/settings.local.json, CLAUDE.local.md
-├── SPEC.md                   # Acceptance criteria (generated from brief)
+```text
+project-root/
+├── AGENTS.md                 # Project instructions and ownership
+├── openspec/                 # Requirements and verification records
 ├── src/
-│   ├── index.ts              # Hono app entry, middleware stack, routes
-│   ├── routes/
-│   │   ├── health.ts         # GET /health { status, version, timestamp }
-│   │   ├── auth.ts           # Clerk webhook + session middleware
-│   │   ├── billing.ts        # Stripe checkout, portal, webhooks
-│   │   ├── api.ts            # Domain-specific API routes
-│   │   └── inngest.ts        # Inngest serve endpoint
-│   ├── db/
-│   │   ├── schema.ts         # Drizzle schema (users, subscriptions, ...)
-│   │   └── migrations/       # Drizzle Kit migrations
-│   ├── lib/
-│   │   ├── auth.ts           # Clerk middleware (verifyToken)
-│   │   ├── billing.ts        # Stripe helpers (createCheckout, createPortal)
-│   │   ├── inngest.ts        # Inngest client + functions
-│   │   ├── email.ts          # Resend transactional wrapper
-│   │   └── turnstile.ts      # CF Turnstile verification
-│   └── types.ts              # Env bindings type
-├── public/
-│   ├── index.html            # SPA shell or landing page
-│   ├── favicon.ico
-│   └── robots.txt
-├── tests/
-│   ├── homepage.spec.ts      # Homepage E2E (ALWAYS FIRST)
-│   └── health.spec.ts        # Health endpoint test
-├── wrangler.toml             # CF Workers config with all bindings
-├── drizzle.config.ts
-├── eslint.config.ts          # ESLint flat config + typescript-eslint
-├── .prettierrc               # Prettier formatting config
-├── package.json
+│   ├── index.ts              # Hono entry point
+│   ├── routes/               # Validated handlers and tenant checks
+│   ├── db/                   # Schema and versioned migrations if selected
+│   └── web/                  # React application and routes
+├── public/                   # Static assets
+├── tests/                    # Worker tests and homepage-first journeys
+├── package.json              # Scripts and selected dependencies
 ├── tsconfig.json
-└── CLAUDE.md                 # Project-specific instructions
+└── wrangler.toml
 ```
+
+Retain native client settings only when needed. Ignore local secrets, credentials, machine state and private test artifacts. Keep the project's approved package manager and lockfile.
 
 ## wrangler.toml Skeleton
 
+Use one authoritative configuration. Replace the sample name and verify compatibility before adopting the date. This example defines no remote bindings or domain routes.
+
 ```toml
-name = "DOMAIN_NAME"
+name = "example-health"
 main = "src/index.ts"
 compatibility_date = "2025-04-01"
-compatibility_flags = ["nodejs_compat"]
-
-[vars]
-SITE_NAME = "DOMAIN_NAME"
-SITE_DESCRIPTION = ""
-ENVIRONMENT = "production"
-
-[[d1_databases]]
-binding = "DB"
-database_name = "DOMAIN_NAME-db"
-database_id = "" # Created via: wrangler d1 create DOMAIN_NAME-db
-
-[[kv_namespaces]]
-binding = "KV"
-id = "" # Created via: wrangler kv namespace create KV
-
-[ai]
-binding = "AI"
-
-# [vectorize] — uncomment when AI Search needed
-# binding = "VECTORIZE"
-# index_name = "DOMAIN_NAME-index"
+workers_dev = false
+preview_urls = false
 ```
 
 ## src/index.ts Skeleton
 
-```typescript
-import { Hono } from 'hono';
-import { secureHeaders } from 'hono/secure-headers';
-import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
-import type { Env } from './types';
-import { healthRoute } from './routes/health';
-import { authRoute } from './routes/auth';
-import { billingRoute } from './routes/billing';
-import { apiRoute } from './routes/api';
-
-const app = new Hono<{ Bindings: Env }>();
-
-// Global middleware
-app.use('*', logger());
-app.use('*', secureHeaders());
-app.use('/api/*', cors({ origin: ['https://DOMAIN'] }));
-
-// Routes
-app.route('/health', healthRoute);
-app.route('/auth', authRoute);
-app.route('/billing', billingRoute);
-app.route('/api', apiRoute);
-
-// Error handling
-app.onError((err, c) => {
-  console.error(err);
-  return c.json({ error: 'Internal server error', code: 'INTERNAL' }, 500);
-});
-app.notFound((c) => c.json({ error: 'Not found', code: 'NOT_FOUND' }, 404));
-
-export type AppType = typeof app;
-export default app;
-```
-
-## src/types.ts
+Install Hono as a runtime dependency and Wrangler as a development dependency. The route tests handler availability only. Verify the running revision and dependent services separately.
 
 ```typescript
-export interface Env {
-  DB: D1Database;
-  KV: KVNamespace;
-  AI: Ai;
-  CLERK_SECRET_KEY: string;
-  CLERK_WEBHOOK_SECRET: string;
-  STRIPE_SECRET_KEY: string;
-  STRIPE_WEBHOOK_SECRET: string;
-  TURNSTILE_SECRET: string;
-  RESEND_API_KEY: string;
-  INNGEST_EVENT_KEY: string;
-  INNGEST_SIGNING_KEY: string;
-  SITE_NAME: string;
-  SITE_DESCRIPTION: string;
-  ENVIRONMENT: string;
-}
+import { Hono } from 'hono'
+import { secureHeaders } from 'hono/secure-headers'
+
+const app = new Hono()
+  .use('*', secureHeaders())
+  .get('/api/health', (c) => {
+    c.header('Cache-Control', 'no-store')
+    return c.json({ status: 'ok' })
+  })
+
+app.notFound((c) => c.json({ code: 'NOT_FOUND' }, 404))
+app.onError((_error, c) => c.json({ code: 'INTERNAL' }, 500))
+
+export type AppType = typeof app
+export default app
 ```
 
-## src/db/schema.ts
+## Bindings and services
 
-```typescript
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+- Define bindings only for enabled services. Generate runtime types with the project's local `wrangler types` after configuration changes. Supply credentials through platform secrets and local ignored files.
+- For D1, bind the verified database ID and set the migration directory to match generated SQL. Use Drizzle, exercise migrations on disposable data and check compatibility with both the new and previous Worker.
+- Use Better Auth by default. Keep compatible existing authentication when required. Validate inputs with Zod and enforce tenant membership on every protected operation.
+- For Stripe, verify signatures against the original body before processing. Record event IDs, handle retries and reconcile entitlements server-side. Use test credentials during development.
+- Verify Turnstile on the server for protected forms. Use Amazon SES for transactional mail and a delivery sink in tests. Avoid logging request bodies, session tokens or personal data.
 
-export const users = sqliteTable('users', {
-  id: text('id').primaryKey(), // Clerk user ID
-  email: text('email').notNull(),
-  name: text('name'),
-  stripeCustomerId: text('stripe_customer_id'),
-  plan: text('plan').default('free').notNull(), // free | pro
-  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
-});
+## Product and dependency checks
 
-export const subscriptions = sqliteTable('subscriptions', {
-  id: text('id').primaryKey(), // Stripe subscription ID
-  userId: text('user_id').notNull().references(() => users.id),
-  status: text('status').notNull(), // active | canceled | past_due
-  priceId: text('price_id').notNull(),
-  currentPeriodEnd: integer('current_period_end', { mode: 'timestamp' }).notNull(),
-});
-```
+Compose React 19 and Vite routes with `@theme.tools/ui` and the shared libraries. Build the UI and configure the resulting assets. Ensure missing API paths cannot fall back to a successful HTML response.
 
-## package.json Dependencies
-
-```json
-{
-  "dependencies": {
-    "hono": "^4.13.5",
-    "@hono/zod-validator": "^0.4",
-    "drizzle-orm": "1.0.0-rc.4",
-    "zod": "^4",
-    "@clerk/backend": "^2",
-    "stripe": "^18",
-    "inngest": "^4",
-    "resend": "^4"
-  },
-  "devDependencies": {
-    "wrangler": "^4",
-    "drizzle-kit": "^1.0",
-    "eslint": "^9",
-    "prettier": "^3",
-    "@playwright/test": "^1.63",
-    "typescript": "^7.0"
-  }
-}
-```
-
-> TS 7.1 (stable ~2026-11-24) ships the native API — alias TS 6.x only where typescript-eslint/ts-morph still require it.
-> `drizzle-orm` pinned EXACT to `1.0.0-rc.4` — v1 is prerelease-only (`@latest`=0.45.x stable, `@rc`=1.0.0-rc.4); `^1.0` installs NOTHING (npm excludes prereleases) and a range risks grabbing hash-suffixed canaries. Bump via `npm i drizzle-orm@rc` when a newer rc/GA lands. `hono` floor `^4.13.5` = the query-parser CVE fix.
+Resolve compatible versions against the approved registry and test a clean lockfile install. Review dependency and lifecycle-script changes. Use the repository's actual type, lint, unit and browser commands.
 
 ## First Deploy Sequence
 
-```bash
-# 1. Create bindings
-wrangler d1 create DOMAIN-db
-wrangler kv namespace create KV
-
-# 2. Update wrangler.toml with IDs from step 1
-
-# 3. Apply migrations
-wrangler d1 migrations apply DOMAIN-db --remote
-
-# 4. Set secrets
-wrangler secret put CLERK_SECRET_KEY
-wrangler secret put STRIPE_SECRET_KEY
-wrangler secret put STRIPE_WEBHOOK_SECRET
-wrangler secret put TURNSTILE_SECRET
-wrangler secret put RESEND_API_KEY
-
-# 5. Deploy
-npx wrangler deploy
-
-# 6. Purge cache
-curl -sX POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
-  -H "Authorization: Bearer ${CF_API_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{"purge_everything":true}'
-
-# 7. Test
-PROD_URL=https://DOMAIN npx playwright test
-```
+1. Start the Worker locally with `wrangler dev --local`. Assert JSON and no-store on `GET /api/health` and a 404 for an unknown API path. Test authentication failures and business behavior separately.
+2. Check account, project, release owner, environment, existing bindings, flags and recovery procedure. A local dry run cannot certify production access.
+3. Verify the migration plan, backups and rollback limits. Apply only authorized migrations to the selected database. Recheck data before switching traffic.
+4. Publish the reviewed build through the project release path. Purge the affected cache entries using the authorized zone and approved scope.
+5. Verify the actual deployed revision, health, direct navigation and primary customer journey with isolated data. Record evidence and stop on mismatches before announcing availability.

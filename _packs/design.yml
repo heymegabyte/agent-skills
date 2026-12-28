@@ -19,3 +19,4 @@ members:
   - rules/ui-first-mock-data
   - rules/self-demoing-product
   - rules/kill-the-cliche
+  - rules/universal-mega-menu-navbar

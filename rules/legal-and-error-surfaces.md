@@ -15,46 +15,42 @@ paths:
   - "org:website_build"
 ---
 
-# Legal & Error Surfaces (Every Site)
+# Legal and Error Surfaces
 
-A site is NOT shippable without its legal + error surfaces. The build doctrine mandates analytics (`[[production-observability-default-on]]`) and forms collect PII, so consent + privacy are effectively ALWAYS required — not optional polish. This rule details what each surface must contain and when it is mandatory; loads on website prompts only.
+Use these release defaults on every site. Verify legal requirements separately for the operator, market, data flows and service.
 
-## Error pages (every site, always)
+## Error pages
 
-> **Implementation: `[[custom-error-pages]]`** — that submodule carries the full impl (404 / 500 / 503-maintenance / offline-PWA, the Hono `notFound`/`onError` handlers, brand-rendered templates). THIS section is the requirement + the status-code/SEO gate; delegate the build to it rather than writing a second error-page system.
+- Follow [[custom-error-pages]]. Serve a genuine 404 for missing pages, 500 for unexpected server failures and 503 for temporary unavailability.
+- Offer navigation, contact and a safe retry where appropriate. Keep traces, tokens and personal data out of public responses. Never replay writes automatically.
 
-- **Branded 404** — site nav + search + top links + on-brand copy + working "go home" CTA; never the framework default. Served with a real `404` HTTP status (Worker/SSG), not a 200 SPA fallback.
-- **Branded 500 / error boundary** — on-brand, NO stack trace or internal detail to the user, retry + contact CTA. React error boundary + Worker catch.
-- Both server-rendered with the correct status code — a client-only 404 returns 200 to crawlers and pollutes the index. (`[[custom-error-pages]]` also covers 503 maintenance + PWA offline.)
+- Exercise direct requests and client navigation. Check the actual HTTP response before relying on a branded error view. Test offline fallback separately.
 
-## Privacy Policy (mandatory with ANY analytics, form, or non-essential cookie)
+## Privacy Policy
 
-- Dedicated `/privacy` page: what's collected (analytics events, form fields, IP), why, retention, the exact third parties used (PostHog, Amazon SES, Cloudflare, Turnstile, Square/Stripe), and user rights (access / delete / port / opt-out).
-- Footer link on EVERY page · effective/updated date · contact channel for data requests.
-- **Deletion right impl: `[[compliance]]`** — once a form or account stores PII in D1 (a contact-form submission is PII), GDPR Art. 17 / CCPA require an automated deletion path (CF Workflows v2). State the right here; build it from that rule (its `gdpr`/`rtbf` triggers don't fire on a bare site prompt).
+- Link `/privacy` from the footer. Identify the operator, purposes, legal bases where applicable, data categories, recipients, retention, transfers and rights.
+- Match disclosures to observed collection, including logs and forms. Include effective date and a usable request channel.
+- Follow [[compliance]] for proportionate verification, exceptions, retention and deletion. Avoid promising unconditional erasure or a universal statutory workflow.
 
-## Cookie / tracking consent (GDPR + ePrivacy + CCPA/CPRA)
+## Cookie and tracking controls
 
-- Required when non-essential cookies or analytics load AND EU/UK/CA traffic is possible — assume YES for any public site.
-- **Consent-gate analytics**: PostHog / GA fire ONLY after opt-in; GA via Consent Mode v2 (default-denied). Turnstile + strictly-essential cookies are exempt.
-- Banner offers accept / reject / preferences — reject as easy as accept (no dark pattern, per `[[always]]` § Ethics). Persist the choice; re-prompt on policy change.
+- Default optional analytics and advertising off. Offer equally accessible accept, reject and preference controls. Make withdrawal easy.
+- Assess essential storage and third-party security tools by purpose and jurisdiction. Document any exemption instead of assuming it.
 
-## Accessibility Statement (ADA Title II / EAA)
+- For a no-transmission-before-consent policy, block optional tags before opt-in. Advanced Consent Mode can send cookieless signals despite denied storage.
+- Inspect storage and network activity before choice, after refusal, after acceptance and after withdrawal.
 
-- Dedicated `/accessibility` page: conformance target (WCAG 2.2 AA), known limitations, feedback contact, last-assessed date. Footer-linked.
-- Required for gov/edu (ADA Title II — extended 2026-04: ≥50K pop due 2027-04-26, <50K due 2028-04-26) and EU commerce (EAA, live Jun-28-2025); ship it by default — it is cheap and signals trust.
+- Check applicable sale and sharing opt-outs, including Global Privacy Control. A cookie banner alone cannot satisfy every rights request.
 
-## Terms of Service (when accounts / payments / UGC)
+## Accessibility statement
 
-- Required once the site has login, takes payment, or hosts user content. Footer link + updated date. Skip for a pure brochure site with no accounts/commerce.
+- Link `/accessibility` with the project WCAG 2.2 AA target, actual assessment scope and date, known limitations and feedback channel.
 
-## Gate
+- Check the current US Title II requirements for covered public entities. Keep project targets distinct from the legally applicable standard.
 
-- Footer links Privacy + Accessibility Statement on every page (+ Terms when accounts/payments/UGC exist).
-- **Build-fail**: analytics present but no consent gate · a PII-collecting form but no `/privacy` · a custom-domain site serving the framework-default 404.
+- For EU services, verify European Accessibility Act scope, applicable national law, exceptions and transition dates.
 
-## Cross-links
+## Terms and release gate
 
-- `[[production-observability-default-on]]` — the analytics that triggers the consent requirement
-- `[[data-residency-by-default]]` · `[[pii-handling-discipline]]` — backend data-handling this surfaces to users
-- `[[email-deliverability]]` · `[[feature-flags]]` · `[[website-page-and-site-gates]]` (§ Every site) · `[[always]]` (§ Ethics)
+- Include reviewed, dated terms for accounts, payments or user content. Verify entity, pricing, cancellation and user responsibilities with the owner.
+- Test footer destinations, request channels, error codes and tracking choices. Hold release for missing required pages or misleading disclosures.

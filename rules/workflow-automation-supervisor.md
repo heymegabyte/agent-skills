@@ -23,7 +23,7 @@ Durable, long-running, and scheduled work runs as typed workflows with status, r
 
 ## Tooling + when to use
 
-- **Cloudflare Workflows** / **Dynamic Workflows** — the DEFAULT durable step engine per `cloudflare-lock-in-is-leverage` (`step.do`/`step.sleep`/`step.waitForEvent`)
+- **Cloudflare Workflows** for durable product jobs per `cloudflare-lock-in-is-leverage` (`step.do`/`step.sleep`/`step.waitForEvent`)
 - **Inngest** — event-driven/fan-out workflows where its DX/observability fits; behind an adapter
 - **svix** — webhook delivery within a workflow per `notifications-email-webhooks-supervisor`
 - **Playwright** — browser automation steps per `crawling-testing-browser-supervisor`
@@ -33,10 +33,11 @@ Durable, long-running, and scheduled work runs as typed workflows with status, r
 
 - **Typed input** + **Zod validation** at the entry per `validation-error-handling-supervisor`
 - A **status model** (queued → running → succeeded/failed/cancelled)
-- **Retry behavior** (backoff + jitter) + an **idempotency key** where useful
+- **Retry behavior** with bounded backoff, jitter and durable idempotency for effects. Reconcile ambiguous outcomes before replay.
 - **Logs** + **trace IDs** (`workflow_run_id`) flowing to `observability-ops-supervisor`
 - **User-facing progress** where useful (event-sourced per `event-sourced-build-progress`)
-- An **admin debugging panel** (inspect runs, replay, inspect step IO)
+- An authorized operations view with redacted summaries. Require scoped replay permissions and check the durable receipt first.
+- Reserve cron for monitoring. Explicitly authorize product jobs, checkpoint cancellation and guard late completions.
 
 ## Crawlee doctrine
 
@@ -45,4 +46,4 @@ Durable, long-running, and scheduled work runs as typed workflows with status, r
 - **Never in the frontend bundle** — run in backend jobs/workflows only
 - **Validate + sanitize all crawled content** per `validation-error-handling-supervisor` (treat as untrusted)
 - **Respect robots.txt, legal constraints, rate limits, customer authorization** per `fetch-defaults`
-- **Store crawl runs** with status, logs, timing, errors, extracted artifacts, trace IDs
+- Store approved artifacts and minimized diagnostics under a defined retention policy. Enforce destination and size limits on retrieval.

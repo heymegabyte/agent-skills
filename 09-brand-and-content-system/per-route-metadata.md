@@ -1,12 +1,12 @@
 ---
 name: "per-route-metadata"
-description: "Static head metadata contract per route. RouteMetadata interface, hydrated <head> template, per-route OG image (Satori-rendered, never hero photo reuse), generous internal linking, publication+external-source linking patterns."
-updated: "2026-05-01"
+description: "Static head metadata contract per route. RouteMetadata interface, server-rendered <head> template, per-route OG image (Satori-rendered, never hero photo reuse), generous internal linking, publication+external-source linking patterns."
+updated: "2026-12-21"
 ---
 
 # Per-Route Static Head Metadata (***BUILD-BREAKING — EVERY ROUTE***)
 
-Every route emits a fully-hydrated static `<head>` at SSG / prerender time. NEVER client-router-only — crawlers and AI agents read the raw HTML before JS executes.
+For every public page render metadata in the initial SSG or SSR response. Check client navigation separately. Protect private data with authorization and keep private URLs out of the public inventory. A robots directive cannot provide access control.
 
 ## RouteMetadata Interface (SSOT — type-checked at build)
 
@@ -24,11 +24,24 @@ interface RouteMetadata {
 }
 ```
 
-**Source:** `src/data/page-meta.ts` exports `Record<route, RouteMetadata>`. Blog / dynamic routes derive at build via the same factory.
+Use a typed route inventory and one factory for static and dynamic pages. Compare the TanStack Router inventory with published data and the sitemap. Fail on missing entries or fallback homepage metadata. Test unknown paths and unpublished records separately.
 
-**Hard gate:** every `<Route path>` in `App.tsx` has an entry — fail if any route resolves to `index.html`'s static title.
+## Per-route head template
 
-## Per-Route Head Template (paste verbatim — SSOT)
+Render these fields through the shared SEO helper. Escape text and attribute values, validate canonical and image origins and emit only one owner per field. Map internal page types to supported Open Graph types and render literal robots tokens from booleans. Use the approved brand token for `brandThemeColor`.
+
+```ts
+export function headValues(meta: RouteMetadata) {
+  return {
+    ogType: ['article', 'profile'].includes(meta.type) ? meta.type : 'website',
+    index: meta.robots.index ? 'index' : 'noindex',
+    follow: meta.robots.follow ? 'follow' : 'nofollow',
+    jsonLd: JSON.stringify(meta.jsonLd).replaceAll('<', '\\u003c'),
+  };
+}
+```
+
+Insert only serialized JSON as raw script data. Never interpolate arbitrary HTML there. Omit an empty script and fail the gate if required data is missing.
 
 ```html
 <title>{{title}}</title>
@@ -36,7 +49,7 @@ interface RouteMetadata {
 <link rel="canonical" href="{{canonicalUrl}}" />
 <meta property="og:title" content="{{title}}" />
 <meta property="og:description" content="{{description}}" />
-<meta property="og:type" content="{{type}}" />
+<meta property="og:type" content="{{ogType}}" />
 <meta property="og:url" content="{{canonicalUrl}}" />
 <meta property="og:site_name" content="{{siteName}}" />
 <meta property="og:locale" content="{{locale}}" />
@@ -67,21 +80,17 @@ interface RouteMetadata {
 - **NEVER** — reuse homepage hero photo as OG image — must be a designed card
 - **Store at** `r2://sites/<slug>/og/<route-slug>.jpg` (≤100KB, JPEG q=85, 1200×630)
 - Each route gets a unique card
-- **Build gate** — every route's `og:image` URL HEADs 200 + size ≤100KB + dimensions 1200×630
+- **Build gate** — GET each public card, verify 200, actual image bytes, size ≤100KB and decoded dimensions 1200×630
 
-## Generous Internal Linking (***≥5 PER PAGE — body-copy contextual***)
+## Contextual internal links
 
-- Every page contains **≥5 internal links woven into body copy** with descriptive anchor text (never "click here", "learn more")
-- When body mentions: institutions / journals / conferences / awards / organizations / people / places, link them
-- Internal where a relevant page exists; outbound `rel="noopener" target="_blank"` to authoritative source otherwise (journal name → journal homepage, university → official site, conference → official site)
-- Anchor text varies — never repeat identical text site-wide
-- **Hard gate:** `validate-internal-links.mjs` counts contextual `<a>` per page, flags pages with <5 or with repeated identical anchors >2×
+Use crawlable links and descriptive anchors. Aim for three useful internal destinations, or five on substantial pages with enough relevant material. Verify links and fragments. Never pad a short page with unrelated destinations. For institutions, journals or events link the most relevant authoritative source.
 
 ## Publication / External-Source Linking (***FOR PORTFOLIO/ACADEMIC/PRESS LISTINGS***)
 
 When site lists publications, papers, articles, talks, press, awards, podcasts, each item card MUST contain:
 
-1. Auto-extracted ~40-word summary from the original detail page (crawled at research time)
+1. Original summary of about 40 words based on a verified, accessible source
 2. Deep-link to original (`target="_blank" rel="noopener"`)
 3. Hyperlinked source name (journal / publisher / conference) → its homepage or DOI
 
@@ -111,7 +120,7 @@ interface PublicationItem {
 ## Sub-Page Type Mapping
 
 - **homepage** → `website`
-- **about / team / bio** → `profile`
+- **individual bio** → `profile`, general team and about pages → `website`
 - **service / product detail** → `service` / `product`
 - **blog post** → `article`
 - **restaurant / salon / clinic** → `local_business`
@@ -126,24 +135,17 @@ interface PublicationItem {
 - **local** — LocalBusiness + PostalAddress + GeoCoordinates
 - **nonprofit** — NGO + Organization
 
-Always + BreadcrumbList on non-home routes.
+Use BreadcrumbList where the page has a real hierarchy. Verify all names, locations and relationships before including them.
 
 ## Anchor Text Variation (anti-templating)
 
-Never reuse identical anchor text across the site. Vary phrasing per occurrence: "her work at Boston University" / "Boston University doctoral program" / "BU's nutrition department". Each occurrence reads naturally in context.
+Use consistent wording for the same navigation destination. In narrative text, describe the specific resource, such as “Boston University doctoral program”. Avoid forced variation.
 
 ## Validator: validate-route-metadata.mjs
 
-For every route in `sitemap.xml`:
+Use the project validator when present or implement equivalent checks in the build gate. Exercise a direct request and a client navigation.
 
-- Fetch raw HTML (NOT executed JS)
-- Assert:
-  - Title 50-60ch
-  - Desc 120-156ch
-  - Canonical present
-  - `og:image` + `og:title` + `og:description` present non-empty
-  - `twitter:card=summary_large_image`
-  - JSON-LD parseable + ≥4 blocks
-  - h1 in raw HTML before any `<script>`
-- Fail build on any violation
-- Wired into `gate` script (skill 07 `quality-gates.md`)
+- Compare HTTP status, visible H1, title and description with the route record. Treat 50–60 and 120–156 characters as local editorial targets.
+- Check the [canonical](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), [Open Graph](https://ogp.me/) fields and social image against the intended public destination.
+- Parse each JSON-LD script. Require accurate entities consistent with the visible page. One graph can describe multiple entities. Reject fabricated claims and [unsupported markup](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).
+- Check the rendered page for duplicate head entries and stale metadata after navigation. Confirm an unknown path returns 404 and a private path exposes no record details.

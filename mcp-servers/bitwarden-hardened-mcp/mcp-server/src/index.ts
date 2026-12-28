@@ -2,59 +2,14 @@
 // API: bitwarden-hardened-mcp
 // DO NOT EDIT — re-run forge to regenerate
 
+import { createCallBudget } from './rate-limiter.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-
-// ── Hardening constants ────────────────────────────────────────────────────────
-const MAX_ARGS_BYTES = 65536;   // 64 KB
-const MAX_RESPONSE_BYTES = 1024 * 1024; // 1 MB
-const FETCH_TIMEOUT_MS = 30_000; // 30s
-
-// ── Hardening helpers ─────────────────────────────────────────────────────────
-function guardArgs(args: unknown): void {
-  const argsStr = JSON.stringify(args);
-  if (argsStr.length > MAX_ARGS_BYTES) throw new Error('Request args exceed 64 KB limit');
-}
-
-async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function guardedJson(res: Response): Promise<unknown> {
-  if (res.status === 204) return {};
-  const text = await res.text();
-  if (text.length > MAX_RESPONSE_BYTES) throw new Error('Response exceeds 1 MB limit');
-  try { return JSON.parse(text); } catch { return {}; }
-}
+import { mcpFetch, mcpValidationError, mcpSizeLimitError, mcpCaughtError } from './mcp-error-response.js';
 
 // ── Zod input schemas (one per operation) — all .strict() ────────────────────
-
-export const ListItemsInputSchema = z.object({}).strict();
-
-export const GetItemInputSchema = z.object({
-  id: z.string().describe("The item's ID"),
-}).strict();
-
-export const EditItemInputSchema = z.object({
-  id: z.string().describe("The item's ID"),
-  body: z.record(z.unknown()).optional(),
-}).strict();
-
-export const DeleteItemInputSchema = z.object({
-  id: z.string().describe("The item's ID"),
-}).strict();
-
-export const CreateItemInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
-}).strict();
 
 export const ListOrgCollectionsInputSchema = z.object({}).strict();
 
@@ -128,7 +83,7 @@ export const GetOrgGroupMemberIdsInputSchema = z.object({
 
 export const UpdateOrgGroupMembersInputSchema = z.object({
   id: z.string().describe("The group's ID"),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.string()),
 }).strict();
 
 export const GetOrgEventsInputSchema = z.object({
@@ -160,70 +115,6 @@ const server = new Server(
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
   {
-    "name": "list_items",
-    "description": "List all items in the organization vault",
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_item",
-    "description": "Retrieve a vault item",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "The item's ID"
-        }
-      },
-      "required": ["id"],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "edit_item",
-    "description": "Update a vault item",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "The item's ID"
-        }
-      },
-      "required": ["id"],
-      "additionalProperties": false
-    }
-  },
-  /** @dangerous */
-  {
-    "name": "delete_item",
-    "description": "Delete a vault item",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "The item's ID"
-        }
-      },
-      "required": ["id"],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "create_item",
-    "description": "Create a new vault item in an existing collection",
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    }
-  },
-  {
     "name": "list_org_collections",
     "description": "List all collections in the organization",
     "inputSchema": {
@@ -237,7 +128,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new collection",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -265,6 +161,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The collection's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -301,7 +201,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Invite a new member to the organization",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -329,6 +234,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The member's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -399,7 +308,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new group",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -427,6 +341,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -473,9 +391,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
-      "required": ["id"],
+      "required": [
+        "id",
+        "body"
+      ],
       "additionalProperties": false
     }
   },
@@ -534,6 +461,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "integer",
           "description": "Policy type"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["type"],
@@ -545,660 +476,629 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
+const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    if (request.params.name === "list_items") {
-      const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ListItemsInputSchema.parse(args);
-      void input;
-      const url = "https://api.bitwarden.com/public/ciphers";
-      try {
-        const res = await fetchWithTimeout(url, {
-          method: "GET",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
-          },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-      } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
-      }
-    }
-
-    if (request.params.name === "get_item") {
-      const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetItemInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/ciphers/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      try {
-        const res = await fetchWithTimeout(url, {
-          method: "GET",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
-          },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-      } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
-      }
-    }
-
-    if (request.params.name === "edit_item") {
-      const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = EditItemInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/ciphers/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
-      try {
-        const res = await fetchWithTimeout(url, {
-          method: "PUT",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
-          },
-          body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-      } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
-      }
-    }
-
-    if (request.params.name === "delete_item") {
-      const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = DeleteItemInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/ciphers/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      try {
-        const res = await fetchWithTimeout(url, {
-          method: "DELETE",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
-          },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-      } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
-      }
-    }
-
-    if (request.params.name === "create_item") {
-      const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = CreateItemInputSchema.parse(args);
-      const url = "https://api.bitwarden.com/public/ciphers/create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
-      try {
-        const res = await fetchWithTimeout(url, {
-          method: "POST",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
-          },
-          body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-      } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
-      }
-    }
-
+  const limited = checkCallBudget();
+  if (limited) return limited;
     if (request.params.name === "list_org_collections") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ListOrgCollectionsInputSchema.parse(args);
-      void input;
-      const url = "https://api.bitwarden.com/public/collections";
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ListOrgCollectionsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        void input;
+        const url = "https://api.bitwarden.com/public/collections";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "create_org_collection") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = CreateOrgCollectionInputSchema.parse(args);
-      const url = "https://api.bitwarden.com/public/collections";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = CreateOrgCollectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        const url = "https://api.bitwarden.com/public/collections";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_collection") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgCollectionInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/collections/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgCollectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/collections/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "edit_org_collection") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = EditOrgCollectionInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/collections/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = EditOrgCollectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/collections/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete_org_collection") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = DeleteOrgCollectionInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/collections/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = DeleteOrgCollectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/collections/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "list_org_members") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ListOrgMembersInputSchema.parse(args);
-      void input;
-      const url = "https://api.bitwarden.com/public/members";
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ListOrgMembersInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        void input;
+        const url = "https://api.bitwarden.com/public/members";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "invite_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = InviteOrgMemberInputSchema.parse(args);
-      const url = "https://api.bitwarden.com/public/members";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = InviteOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        const url = "https://api.bitwarden.com/public/members";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgMemberInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/members/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/members/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "update_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = UpdateOrgMemberInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/members/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = UpdateOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/members/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "remove_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = RemoveOrgMemberInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/members/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = RemoveOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/members/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "reinvite_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ReinviteOrgMemberInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/members/{id}/reinvite";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ReinviteOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/members/{id}/reinvite";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "confirm_org_member") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ConfirmOrgMemberInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/members/{id}/confirm";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ConfirmOrgMemberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/members/{id}/confirm";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyKeys = new Set(["id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "list_org_groups") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ListOrgGroupsInputSchema.parse(args);
-      void input;
-      const url = "https://api.bitwarden.com/public/groups";
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ListOrgGroupsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        void input;
+        const url = "https://api.bitwarden.com/public/groups";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "create_org_group") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = CreateOrgGroupInputSchema.parse(args);
-      const url = "https://api.bitwarden.com/public/groups";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = CreateOrgGroupInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        const url = "https://api.bitwarden.com/public/groups";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_group") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgGroupInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/groups/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgGroupInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/groups/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "update_org_group") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = UpdateOrgGroupInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/groups/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = UpdateOrgGroupInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/groups/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "delete_org_group") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = DeleteOrgGroupInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/groups/{id}";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = DeleteOrgGroupInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/groups/{id}";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_group_member_ids") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgGroupMemberIdsInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgGroupMemberIdsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "update_org_group_members") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = UpdateOrgGroupMembersInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = UpdateOrgGroupMembersInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_events") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgEventsInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/events";
-      const qs = new URLSearchParams();
-      if (input.start !== undefined) qs.set('start', String(input.start));
-      if (input.end !== undefined) qs.set('end', String(input.end));
-      if (input.continuationToken !== undefined) qs.set('continuationToken', String(input.continuationToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgEventsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/events";
+        const qs = new URLSearchParams();
+        if (input.start !== undefined) qs.set('start', String(input.start));
+        if (input.end !== undefined) qs.set('end', String(input.end));
+        if (input.continuationToken !== undefined) qs.set('continuationToken', String(input.continuationToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "list_org_policies") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = ListOrgPoliciesInputSchema.parse(args);
-      void input;
-      const url = "https://api.bitwarden.com/public/policies";
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = ListOrgPoliciesInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        void input;
+        const url = "https://api.bitwarden.com/public/policies";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "get_org_policy") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = GetOrgPolicyInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/policies/{type}";
-      url = url.replace('{type}', encodeURIComponent(String(input.type)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = GetOrgPolicyInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/policies/{type}";
+        url = url.replace('{type}', encodeURIComponent(String(input.type)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "update_org_policy") {
       const args = request.params.arguments ?? {};
-      guardArgs(args);
-      const input = UpdateOrgPolicyInputSchema.parse(args);
-      let url = "https://api.bitwarden.com/public/policies/{type}";
-      url = url.replace('{type}', encodeURIComponent(String(input.type)));
-      const bodyKeys = new Set(["type"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
+      }
+      const parsed = UpdateOrgPolicyInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetchWithTimeout(url, {
+        let url = "https://api.bitwarden.com/public/policies/{type}";
+        url = url.replace('{type}', encodeURIComponent(String(input.type)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = await guardedJson(res);
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: `Unknown tool: ${request.params.name}` }],
-  };
+  throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
 });
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -1209,7 +1109,7 @@ async function main() {
   process.stderr.write('bitwarden-hardened-mcp MCP server running on stdio\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(`Fatal: ${err instanceof Error ? err.message : String(err)}\n`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\n');
   process.exit(1);
 });

@@ -1,0 +1,183 @@
+{
+  "schema": [
+    [
+      4,
+      11,
+      "  \"required\": [\"schemaVersion\", \"evaluationId\", \"changeId\", \"evaluatedAt\", \"status\", \"evidenceClasses\", \"scenarios\", \"claimLimits\", \"reviewer\"],"
+    ],
+    [
+      54,
+      3,
+      "                \"classification\": { \"enum\": [\"controlled\", \"installed\", \"live\", \"remote\", \"blocked\"] },"
+    ],
+    [
+      68,
+      6,
+      "    \"claimLimits\": { \"type\": \"array\", \"minItems\": 1, \"uniqueItems\": true, \"items\": { \"type\": \"string\", \"minLength\": 1 } },"
+    ]
+  ],
+  "remediation": [
+    [
+      21,
+      24,
+      "      { \"path\": \"task-8.3-blocked-release.json\", \"sha256\": \"e210f52b319631a44e9f6f519d1d042e4d371018692025d50167f4445bfac3ac\" },\n      { \"path\": \"task-9.2-installation.json\", \"sha256\": \"48af7c7ab10b5f03a03fc6484e49e5f872f34156c60a3bec7cbc8cdff97cd8fa\" },\n      { \"path\": \"task-9.3-runtime-loading.json\", \"sha256\": \"11779ed6e18824b455889acd674f3b943483106ddfba5a4aa1af3a21d5d18d95\" },\n      { \"path\": \"task-10.3-evaluation.json\", \"sha256\": \"c3ed47d043dce31dc58fec292b4821b44881d7312c792bd2466f17b9f2b57e0b\" },\n      { \"path\": \"task-10.3-evaluation.schema.json\", \"sha256\": \"ed0932f9c2a3417f0b88d52d8fbdb1a27949bf091f167a8cf3842672a85a87e6\" },\n      { \"path\": \"task-10.3-review.json\", \"sha256\": \"712e63dd07d8ba4148dd6500f08fd3b57277d1fd3033b16b2f6d630b44a20ecc\" }"
+    ],
+    [
+      49,
+      16,
+      "    \"checker\": { \"path\": \"bin/check-theme-tools-skill-integration.mjs\", \"sha256\": \"521529354f3d9108e08778b2d483d0578aa52b21c66e39410517bb4470dec3ae\" },\n    \"test\": { \"path\": \"bin/__tests__/theme-tools-skill-integration.test.mjs\", \"sha256\": \"5ce84e690407216a5355eee8056a6c58fe53df0a00c271ebd1a17f09e9657317\" },\n    \"contract\": { \"path\": \"rules/theme-tools-skill-integration.md\", \"sha256\": \"514eb64a1f7f9ac97850b015648a89eac09ad23347f9dbb0691e5a9c7f156c97\" },\n    \"mapping\": { \"path\": \"config/theme-tools-skill-map.json\", \"sha256\": \"ee43db834a8e7a56590af23e52d690d3917915a8aaf73e285c8492db290a8bb9\" },"
+    ],
+    [
+      72,
+      25,
+      "    { \"command\": \"node bin/check-theme-tools-skill-integration.mjs\", \"status\": \"PASS\", \"observed\": \"24 canonical skills plus provider template\" },\n    { \"command\": \"node --test bin/__tests__/theme-tools-skill-integration.test.mjs\", \"status\": \"PASS\", \"tests\": 1 },\n    { \"command\": \"node scripts/validate-packs.mjs\", \"status\": \"PASS\", \"observed\": \"19 packs, 212 rules, 23 skill dirs; two non-blocking pre-existing breadth warnings\" },\n    { \"command\": \"bash scripts/validate-skills.sh\", \"status\": \"PASS\", \"observed\": \"canonical policy verified across 32 targets at base revision\" },\n    { \"command\": \"node scripts/sha-pin-actions.mjs --check .github/workflows/*.yml\", \"status\": \"PASS\", \"observed\": \"zero unpinned refs\" },"
+    ]
+  ],
+  "deliveryTrace": [
+    [459, 3, "          \"task-scopes/10-4\""],
+    [471, 1, "            \"kind\": \"blocker\","],
+    [478, 6, "        \"state\": \"proposed\",\n        \"codePaths\": []"],
+    [486, 10, "        \"status\": \"unverified\",\n        \"receipts\": []"],
+    [
+      544,
+      1,
+      "      \"blockers\": [\n        {\n          \"id\": \"BLOCKER:TASK-10.4\",\n          \"edge\": \"verification\",\n          \"reason\": \"Independent review verdict is FAIL with unresolved findings.\",\n          \"owner\": \"architecture verifier\",\n          \"nextAction\": \"Resolve findings and issue a new independent digest-bound review.\",\n          \"status\": \"active\",\n          \"evidenceIds\": [\n            \"EVIDENCE:TASK-10.4:BLOCKER\"\n          ]\n        }\n      ]"
+    ],
+    [642, 1, "          \"reason\": \"Independent review has not passed.\","],
+    [
+      644,
+      1,
+      "          \"nextAction\": \"Run required validation on the exact integration tree after 10.4 passes.\","
+    ],
+    [
+      1578,
+      1,
+      "            \"evidenceDigest\": \"sha256:5aa39d73868106142aa8e7aa4a05c6869d89e2e97283632acdb16327796e0878\","
+    ],
+    [
+      2443,
+      1,
+      "            \"evidenceDigest\": \"sha256:e2b2e6e4bd11c3b3840352cddc84984fdee68b3b6e6b45a1a5fd768b76120c32\","
+    ],
+    [
+      2549,
+      1,
+      "            \"evidenceDigest\": \"sha256:5aa39d73868106142aa8e7aa4a05c6869d89e2e97283632acdb16327796e0878\","
+    ],
+    [
+      2657,
+      1,
+      "            \"evidenceDigest\": \"sha256:5aa39d73868106142aa8e7aa4a05c6869d89e2e97283632acdb16327796e0878\","
+    ],
+    [
+      2772,
+      1,
+      "            \"evidenceDigest\": \"sha256:5aa39d73868106142aa8e7aa4a05c6869d89e2e97283632acdb16327796e0878\","
+    ],
+    [
+      2779,
+      1,
+      "            \"evidenceDigest\": \"sha256:0e0a6560d2eea56a64e304808529dce9c8ba3cb9d543c859f871d1768a2ea4de\","
+    ],
+    [
+      2887,
+      1,
+      "            \"evidenceDigest\": \"sha256:5aa39d73868106142aa8e7aa4a05c6869d89e2e97283632acdb16327796e0878\","
+    ],
+    [
+      2894,
+      1,
+      "            \"evidenceDigest\": \"sha256:52283ea193e24e1ac625f145db6d178a275fd62a3a8bd6e46694865eb148b4a3\","
+    ],
+    [
+      3002,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      3110,
+      1,
+      "            \"evidenceDigest\": \"sha256:552eb18c2139b6779fcdb1c8c954309e8216f7b75cc23c06bb14c19e8058a619\","
+    ],
+    [
+      3117,
+      1,
+      "            \"evidenceDigest\": \"sha256:292f5b54ce9a5846444c744ecb3998869f463c4df0879fd0a6623a2c75417f98\","
+    ],
+    [
+      3225,
+      1,
+      "            \"evidenceDigest\": \"sha256:552eb18c2139b6779fcdb1c8c954309e8216f7b75cc23c06bb14c19e8058a619\","
+    ],
+    [
+      3232,
+      1,
+      "            \"evidenceDigest\": \"sha256:04045198da41b9e58a1927709e72b3edf3a87558f0fa6d9638e67376c65d4229\","
+    ],
+    [
+      3340,
+      1,
+      "            \"evidenceDigest\": \"sha256:552eb18c2139b6779fcdb1c8c954309e8216f7b75cc23c06bb14c19e8058a619\","
+    ],
+    [
+      3453,
+      1,
+      "            \"evidenceDigest\": \"sha256:e2b2e6e4bd11c3b3840352cddc84984fdee68b3b6e6b45a1a5fd768b76120c32\","
+    ],
+    [
+      3676,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      3683,
+      1,
+      "            \"evidenceDigest\": \"sha256:5de5493fe1bf6170a41a7801ed352ea943bda973a21589bedb952f32b54edbb3\","
+    ],
+    [
+      3791,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      3899,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      4007,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      4115,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      4223,
+      1,
+      "            \"evidenceDigest\": \"sha256:e3eb4a9f8c3c76b0cdefe7bb49c053d7944b38bd91a65a308b16dad31c2d778c\","
+    ],
+    [
+      4331,
+      1,
+      "            \"evidenceDigest\": \"sha256:e2b2e6e4bd11c3b3840352cddc84984fdee68b3b6e6b45a1a5fd768b76120c32\","
+    ],
+    [
+      4450,
+      1,
+      "            \"evidenceDigest\": \"sha256:e2b2e6e4bd11c3b3840352cddc84984fdee68b3b6e6b45a1a5fd768b76120c32\","
+    ],
+    [
+      4457,
+      1,
+      "            \"evidenceDigest\": \"sha256:14ac61d6931e115dc352bd053b4b02ee3916d21daeea09bf481fe65a2fbca15d\","
+    ],
+    [
+      4565,
+      1,
+      "            \"evidenceDigest\": \"sha256:e2b2e6e4bd11c3b3840352cddc84984fdee68b3b6e6b45a1a5fd768b76120c32\","
+    ]
+  ]
+}

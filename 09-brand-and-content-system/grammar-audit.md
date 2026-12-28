@@ -1,14 +1,16 @@
 ---
 name: "grammar-audit"
 description: "Final LLM-powered grammar/clarity pass after copy generation. Fixes typos, agreement, tense, capitalization, Oxford comma WITHOUT rewriting or removing information. Outputs a diff, not a rewrite."
-updated: "2026-05-01"
+updated: "2026-12-21"
 ---
 
 # Grammar Audit (***FINAL COPY PASS — EVERY SITE, EVERY BUILD***)
 
-After all copy is generated (hero, body, blog, FAQ, microcopy, legal), run `grammar-audit.mjs` (GPT Image 2 vision-mini, concurrency 5-8) to fix mechanical errors WITHOUT rewriting — a corrective filter, not a creative rewrite.
+Review text directly after copy generation. Return minimal edits with reasons. Preserve meaning, tone and structure. Use the project grammar script only if present and tested.
 
 ## Mandate (NON-NEGOTIABLE)
+
+Review only editable prose in the intended language. Preserve translation keys, placeholders, markup, citations and reviewed legal language. Flag a suspected substantive error for the content owner.
 
 ### Fix
 
@@ -55,7 +57,7 @@ After all copy is generated (hero, body, blog, FAQ, microcopy, legal), run `gram
 }
 ```
 
-Apply edits in-place via `Edit` tool calls. Idempotent — re-running on already-corrected copy produces empty `edits[]`.
+Treat model output as untrusted. Validate the edit shape and compare each target to the preselected file allowlist. Reject stale content, overlapping edits and paths outside the approved scope. Confirm each before string occurs exactly once in the target copy and the edit preserves protected facts. Skip ambiguous matches. Apply reviewed edits, then rerun the audit and inspect any remaining changes.
 
 ## Run Conditions
 
@@ -63,14 +65,12 @@ Apply edits in-place via `Edit` tool calls. Idempotent — re-running on already
 2. After main page copy generation (homepage, about, services, contact, FAQ)
 3. After legal page copy (privacy, terms, accessibility, cookies)
 4. Before `gorgeous-loop` final pass (skill 06)
-5. Re-run on demand via `node scripts/grammar-audit.mjs --only=<file>`
+5. Recheck the exact changed files, including rendered copy and inline links.
 
-## Concurrency + Cost
+## Concurrency and cost
 
-- GPT Image 2 vision-mini at ~$0.15/1M input + $0.60/1M output
-- Per site — ~50K input tokens (all copy concatenated) + ~5K output (diff only) = ~$0.01/site
-- Concurrency 5-8 against the API
-- CLI — `--only=path`, `--limit=N`, `--dry-run`
+- Follow the [provider policy](../rules/agent-provider-policy.md) for internal text review. Use the subscription wrapper and isolate independent files. Reduce concurrency when quota is limited.
+- Record changed files and unresolved items. Keep usage unknown when the provider does not report it. Do not estimate a fixed per-site price.
 
 ## Scope Boundaries (***WHAT IT NEVER TOUCHES***)
 

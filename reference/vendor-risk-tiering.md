@@ -1,67 +1,63 @@
-# Vendor Risk Tiering — implementation reference
+# Vendor risk implementation
 
-Sourced on demand by rules/vendor-risk-tiering.md.
+Apply the two tiers and Cloudflare exception in `rules/vendor-risk-tiering.md`. Record assumptions at integration time and revisit them when the dependency gains access to more data or becomes essential to a workflow.
 
----
+## Transactional mail service boundary
 
-## Abstraction layer example (Resend / load-bearing vendor)
+Use Amazon SES for transactional mail. Keep provider-specific calls in the service module. Inject a configured SES client and verified sender. The example uses the SES v2 API through the AWS SDK for JavaScript v3.
 
-The abstraction layer is a thin service module, not a generic interface. It wraps
-the vendor SDK into domain language so that if the vendor changes its API, there is
-one place to fix.
+```typescript
+import { SendEmailCommand, type SESv2Client } from '@aws-sdk/client-sesv2';
 
-```ts
-// worker/services/email.ts  — wraps Resend (load-bearing)
-import { Resend } from 'resend'
-
-export interface EmailPayload {
-  to: string | string[]
-  subject: string
-  html: string
-  from?: string
+interface Notice {
+  recipient: string;
+  subject: string;
+  text: string;
 }
 
-export async function sendEmail(env: Env, payload: EmailPayload): Promise<void> {
-  const resend = new Resend(env.RESEND_API_KEY)
-  const { error } = await resend.emails.send({
-    from: payload.from ?? 'noreply@megabyte.space',
-    to: payload.to,
-    subject: payload.subject,
-    html: payload.html,
-  })
-  if (error) throw new Error(`Resend send failed: ${error.message}`)
+export async function submitNotice(client: SESv2Client, sender: string, notice: Notice) {
+  const result = await client.send(new SendEmailCommand({
+    FromEmailAddress: sender,
+    Destination: { ToAddresses: [notice.recipient] },
+    Content: {
+      Simple: {
+        Subject: { Data: notice.subject, Charset: 'UTF-8' },
+        Body: { Text: { Data: notice.text, Charset: 'UTF-8' } },
+      },
+    },
+  }));
+  if (!result.MessageId) throw new Error('Mail acceptance unconfirmed');
+  return { state: 'accepted', messageId: result.MessageId } as const;
 }
-// Consumers call sendEmail(env, {...}) — never import Resend directly elsewhere
 ```
 
----
+- Pass validated, authorized data into the service. Keep credentials and sender selection out of recipient-controlled fields.
+- Persist a business event ID before sending. Record acceptance against that ID. Track deliveries, bounces and complaints through provider events.
+- A timeout can follow acceptance. Reconcile ambiguous submissions before retrying. Avoid sending the same message through another provider on an uncertain result.
+- Test queueing and recovery during an outage. SendGrid is reserved for approved break-glass use. Keep suppression and consent state consistent.
 
-## ARCHITECTURE.md vendor section template
+## Vendor inventory for ARCHITECTURE.md
 
-Add this section to every project's `ARCHITECTURE.md` at integration time.
+Include every dependency. Replace sample rows with the actual service, responsible team, measured swap estimate and last drill. Record unknown estimates as open work.
 
-```md
-## Vendor Inventory
+| Vendor | Tier | Replacement or recovery plan | Degraded operation |
+| --- | --- | --- | --- |
+| Cloudflare infrastructure | Load-bearing by design | Document the intentional platform exception and rehearse restoration | Serve cached reads where safe |
+| Stripe | Load-bearing | Inventory recurring contracts and coordinate an approved migration with the provider | Pause new charges and reconcile outstanding operations |
+| Amazon SES | Load-bearing | Verify sender identity, suppression transfer and event routing before cutover | Queue notices with an expiry policy |
+| Analytics service | Replaceable if isolated | Time an event-schema replay and dashboard comparison | Continue core transactions without analytics |
 
-| Vendor | Tier | Replacement plan |
-|--------|------|-----------------|
-| Cloudflare (Workers/D1/R2/DO) | Load-bearing (intentional) | N/A — lock-in by design |
-| Clerk | Load-bearing | Replace with CF Access + custom JWT in ~2 weeks; migrate user table, swap auth middleware |
-| Stripe | Load-bearing | Replace with Square Billing if <$1K MRR; ~1 week migration, data export via Stripe API |
-| Resend | Load-bearing | Replace with CF Email Routing + Mailgun in ~3 days |
-| PostHog | Replaceable | Swap analytics SDK; 1 day |
-| Sentry | Replaceable | Swap error SDK; half day |
-| Upstash | Replaceable | Replace with CF KV; 1 day |
+For each load-bearing dependency outside the platform exception, include a short migration plan with a time estimate, dependencies, validation and rollback. Payment credentials require a provider-supported transfer. Ordinary customer CSV exports cannot substitute for one.
+
+## Rotation calendar
+
+Prefer temporary workload credentials and least privilege. For long-lived load-bearing secrets, apply the local maximum of 90 days or a shorter required interval. Respond to suspected exposure immediately.
+
+```text
+Service | Credential reference | Owner | Last rotation UTC | Next due UTC | Verification
+Transactional mail | SES_SENDER_CREDENTIAL | messaging team | YYYY-MM-DD | YYYY-MM-DD | synthetic acceptance and old-key revocation
 ```
 
----
+Record references only in the approved rotation calendar. Test replacement access, remove obsolete grants, verify revocation and retain sanitized evidence. Document automated renewal for temporary credentials.
 
-## Secret rotation calendar entries (load-bearing vendors)
-
-Add one entry per load-bearing vendor to `~/.claude/rules/secret-rotation-calendar.md`:
-
-```sh
-# Clerk CLERK_SECRET_KEY — rotate every 90 days — next: YYYY-MM-DD
-# Stripe STRIPE_SECRET_KEY — rotate every 90 days — next: YYYY-MM-DD
-# Resend RESEND_API_KEY — rotate every 90 days — next: YYYY-MM-DD
-```
+See [SES acceptance](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html), [sending events](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html) and [IAM practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).

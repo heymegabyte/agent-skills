@@ -1,72 +1,68 @@
-# Pipeline Health Check (***FIRST ACTION EVERY SESSION INVOLVING BUILDS/JOBS***)
+# Pipeline health before a build
 
-Long-running pipelines (CF Workflows, build queues, generation jobs, container orchestrators) must be inspected for wedged / error rows BEFORE any new trigger. Universal protocol — see `~/.claude/rules/failed-pipeline-protocol.md` for the full rule. This file is the project-sites runbook: exact commands, exact tables, exact thresholds.
+Inspect unfinished work before triggering another generation job. Identify the target environment, deployed release, primary database, Workflow instance, site and last completed step. Use the authorized operator interface. Stop on missing or ambiguous evidence.
 
-## Detect — One-Line D1 Query
+## Read-only triage
 
-```bash
-cd <repo> && set -a && source .env.local && set +a
-npx wrangler d1 execute project-sites-db-production --remote --env production --json --command \
-  "SELECT id, slug, status, datetime(updated_at) AS u FROM sites WHERE status IN ('building','queued','generating','imaging','uploading','collecting') AND updated_at < datetime('now','-30 minutes') AND deleted_at IS NULL ORDER BY updated_at"
-```
+Confirm the current schema and status vocabulary against the deployed writer. This example expects UTC text or an explicit offset in `updated_at`, soft deletion and a 30-minute review threshold. A site update is only a proxy for job progress.
 
-- Any row returned = wedged
-- If zero rows: pipeline is healthy, proceed
-- **Cron unsticker check:** dashboard → Workers → project-sites → Triggers → cron `*/30 * * * *` last-run timestamp must be ≤30min old
-- **Workflow instance status** (when needed): `instance.status()` from worker code OR `wrangler workflows instances describe <workflow> <id> --env production`
-
-## Diagnose — Five Canonical Failure Modes
-
-Order by historical frequency at project-sites:
-
-1. **Schema CHECK constraint silently rejecting status writes** — `SELECT sql FROM sqlite_master WHERE name='sites'` → confirm allowed values include EVERY status the code writes (`draft|queued|collecting|imaging|generating|building|uploading|published|error|archived`). If missing any, table needs recreation.
-2. **No hard wall-time cap in workflow** — `apps/project-sites/src/workflows/site-generation.ts` → `MAX_POLLS × interval` must be ≤30min and must call `updateSiteStatus(..., 'error')` + `notifyBuildFailure()` on cap hit.
-3. **Cron unsticker threshold drift** — `apps/project-sites/src/index.ts` cron handler must use `datetime('now','-30 minutes')`, never -60.
-4. **Missing failure notification** — every error path in workflow must `await notifyBuildFailed({ email, siteName, slug, reason })` from `services/notifications.ts`.
-5. **Container / orchestrator OOM / credit-balance** — Anthropic credit hold, R2 quota, container OOM. `audit_logs WHERE site_id=<id> ORDER BY created_at DESC LIMIT 50` shows the last action before silence.
-
-## Fix — Schema Recreation Pattern (D1 has no `ALTER CHECK`)
+Bind one UTC observation timestamp as parameter 1. Use a dedicated progress timestamp when available. For an integer epoch column use the documented unit and convert explicitly.
 
 ```sql
-PRAGMA foreign_keys=OFF;
-CREATE TABLE sites_new ( /* full schema with expanded CHECK */ );
-INSERT INTO sites_new SELECT <every column in order> FROM sites;
-DROP TABLE sites;
-ALTER TABLE sites_new RENAME TO sites;
-PRAGMA foreign_keys=ON;
+WITH observed AS (
+  SELECT id, status, unixepoch(?1) - unixepoch(updated_at) AS age_s
+  FROM sites
+  WHERE deleted_at IS NULL
+), checks AS (
+  SELECT id, status, age_s, CASE
+    WHEN status = 'error' THEN 'error'
+    WHEN status IN ('draft','published','archived') THEN NULL
+    WHEN status IS NULL OR status NOT IN
+      ('building','queued','generating','imaging','uploading','collecting') THEN 'unknown'
+    WHEN age_s IS NULL THEN 'invalid'
+    WHEN age_s < 0 THEN 'future'
+    WHEN age_s >= 1800 THEN 'stale'
+  END AS reason
+  FROM observed
+)
+SELECT id, status, age_s, reason FROM checks
+WHERE reason IS NOT NULL ORDER BY age_s DESC, id;
 ```
 
-Run via `wrangler d1 execute project-sites-db-production --remote --env production --file /tmp/migrate.sql`. Always test on local D1 first (`--local`).
+Scope the query to the active workload in a shared database. Review historical failures separately and retain their disposition. Treat failed queries, unparsed results and missing permissions as unknown health.
 
-## Verify Fix — Status Write Smoke Test
+## Corroborate the result
 
-```bash
-npx wrangler d1 execute project-sites-db-production --remote --env production --command \
-  "UPDATE sites SET status='error' WHERE id='<test-id>'; SELECT status FROM sites WHERE id='<test-id>'"
+- Confirm the scheduled run finished within its configured interval plus an explicit grace period. Inspect its actual outcome.
+- Check the Workflow status, queue age and backlog. Differentiate expected waits from failed or stalled steps.
+- Require a recent successful end-to-end canary and confirm the serving revision. Use fresh checks for the same scope and time window.
+
+```js
+export function assess(rows, checks) {
+  if (!Array.isArray(rows) || rows.length) throw Error('Review pipeline findings');
+  for (const key of ['cron', 'workflow', 'canary', 'release']) {
+    if (checks?.[key] !== true) throw Error('Unconfirmed ' + key);
+  }
+  return 'ready';
+}
 ```
 
-Must return `error`, not silently fail. Then deploy: `cd apps/project-sites && npx wrangler deploy --env production` (sandbox often blocks log writes — use `dangerouslyDisableSandbox: true`).
+Readiness is advisory. Recheck state and acquire the normal job lease before dispatch.
 
-## Retrigger — Session Mint + Direct Worker URL
+## Diagnose and repair
 
-- Public hostname `https://projectsites.dev` triggers CF Bot Fight challenge for scripted POSTs → use direct worker URL `https://project-sites.manhattan.workers.dev`
-- Reference one-shot script: `/tmp/claude/retrigger-builds.mjs` — mints session via D1 INSERT (sha256 token_hash), POSTs `/api/sites/<id>/reset` with Bearer token
-- Always pair with a background monitor task polling D1 every 60s, max 35min
+1. Inspect the current table definition, migration history and rejected writes. Reproduce each allowed transition against a disposable fixture and verify the persisted state.
+2. Budget elapsed time across work, waits, retries and backoff. At the deadline record the unresolved outcome, stop polling and notify the owner once.
+3. Compare the scheduled observer’s threshold with the actual job budget. Check clock skew and unrelated updates that could conceal stalled progress.
+4. Verify failure notification delivery independently. Inspect quota, storage and runtime events for the last successful step.
+5. For a constraint change use the owning repository’s migration tooling. Preserve dependent rows, indexes, triggers and views. Verify row counts, foreign keys and rollback on a local copy before an authorized release.
 
-## Operator Stance
+D1 enforces foreign keys. Deferral delays checks and can still allow cascading actions. Rehearse restoration and record the recovery point separately.
 
-This work IS the business. Detect → diagnose → fix → verify → retrigger → monitor → report URLs + codes in one session, no handoff. Document new failure modes in this file the same prompt they occur. Stale runbook = bug.
+## Recover and monitor
 
-## Canonical Incident: 2026-05-01 (4 wedged sites, 15+ hours)
+Use the supported operator retry for a confirmed failed job after reconciling side effects. Keep its operation identity stable. Monitor to a bounded deadline and verify the published revision and user-visible result. Escalate an unknown outcome instead of creating another job.
 
-**Root cause:** `sites.status` CHECK allowed only 5 values, code wrote 10. Every error-path write silently rejected → cron saw fresh heartbeat `updated_at` → never fired unsticker. Compounded by 60min threshold + no `MAX_POLLS` cap + no `notifyBuildFailed` at error paths.
+## Historical note
 
-**Fix bundle:**
-
-- Expanded CHECK
-- `MAX_POLLS=30`
-- Cron 30min
-- Email at every error path
-- Direct worker URL for retrigger
-
-**Lesson:** when wedge persists past SLA, FIRST suspect schema silently rejecting writes. `sqlite_master` query is cheap, the answer is usually there.
+The May 2026 incident report attributed four stalled sites to a status constraint mismatch, an ineffective timeout and missing notifications. Treat those as hypotheses for a new incident. Confirm the current schema, job history and alert delivery each time.

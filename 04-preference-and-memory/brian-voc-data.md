@@ -1,61 +1,73 @@
 ---
 name: "brian-voc-data"
-description: "Voice of the Customer data for Brian Zalewski extracted from 3,102 ChatGPT conversations. Exact language, dissatisfaction signals, aspiration signals, and interaction velocity patterns."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Interpret customer feedback, preserve the scope of corrections and verify a synthetic preference with the scoped learning router."
+version: "3.0.0"
+updated: "2026-12-21"
 ---
 
-# Brian's VoC Data (from 10,255 messages)
+# Brian's voice of the customer guide
 
-## Exact Language (use these words, not synonyms)
+Use `rules/brian-preferences.md` for stated defaults. The examples below illustrate how to respond to a request.
+They establish no new preferences, permissions or claims about the frequency of past behavior.
 
-- "re-write" — not "revise" or "edit"
-- "make it shorter" — not "condense" or "summarize"
-- "more appealing" — not "more engaging"
-- "drop-in replacement" — not "complete version"
-- "the whole thing" — not "full output"
-- "fix this" — pastes error, expects fix, not explanation
-- "come up with" — wants creative generation
-- "make it work on both" — always means cross-platform
+## Separate observation from interpretation
 
-## Dissatisfaction Signals (ranked by frequency)
+1. Identify the requested outcome and what the user actually said or did. Keep private details out of shared records.
+2. Compare the last result with that request. Record a possible explanation separately from the observed gap.
+3. Apply an explicit correction to its stated scope. If scope is unclear, keep the change local and ask only when the ambiguity affects a consequential decision.
+4. Verify the revised result against both the correction and the requirements that still apply.
 
-1. **"too long" / "shorter"** (99 rejections) — cut 50% immediately
-2. **"re-write" / "redo"** (80 rejections) — full replacement, never patch
-3. **"more appealing"** (35 rejections) — default output feels bland/corporate
-4. **"no text, just code"** (10 rejections) — zero prose around code blocks
-5. **"don't make stuff up"** (5 rejections) — use real software, real data
-6. **"drop-in replacement"** (8 rejections) — config/code must be paste-ready
+See [analysing a research session](https://www.gov.uk/service-manual/user-research/analyse-a-research-session) for the distinction between observations and findings.
 
-## Aspiration Signals
+## Interpret common requests
 
-- **"pixel-perfect"** — quality benchmark
-- **"best-in-class"** — competitive standard
-- **"premium"** — design aspiration
-- **"anti-AI-slop"** — distinctiveness requirement
-- **"open-source wizardry"** — identity
-- **"simpler is better"** — universal refinement direction
+| Request | Response | Check |
+| --- | --- | --- |
+| “Make it shorter” | Cut repetition and keep the decision, evidence and caveats. | Count characters if a limit was given. |
+| “Re-write” | Deliver the complete revised text. | Preserve facts and any required sections. |
+| “More appealing” | Identify the audience and sharpen the benefit. | Check that claims remain supported. |
+| “Drop-in replacement” | Supply a complete artifact that fits the existing interface. | Exercise it with the current inputs. |
+| “Make it work on both” | Identify both named environments from context. | Report actual results for each environment. |
+| “Fix this” | Reproduce the failure, repair it and retest. | Show the original case passing. |
+| “Why?” | Explain the decision or failure. | Distinguish known causes from hypotheses. |
 
-## Interaction Velocity
+## Handle follow-ups
 
-- 49% of interactions are one-shot (get it right first time)
-- Average corrections per task — 2-4
-- Average correction length — 3-15 words
-- Approval = silence + next instruction
-- Typical flow — request → "make it shorter" → "also include X" → "now make it Y" → done
+- A tighter length limit replaces the earlier limit for the same text. Keep other requirements unless they conflict.
+- “Don't remove anything” preserves content. If a hard limit prevents that, identify the conflict before cutting required material.
+- A repeated request calls for checking delivery and evidence. A new message can add context without endorsing a previous proposal.
+- Silence grants no permission. Continue already authorized work and keep any decision requiring new approval pending.
+- Turn aspirations such as “premium” into observable checks for the actual audience. Use [product guidance](wisdom-and-human-psychology.md).
 
-## Prompt Patterns
+## Decide what to remember
 
-1. **"Re-write" pattern** (40%) — "Re-write this and make it shorter/more appealing"
-2. **"Given That" pattern** — front-loads numbered context (up to 17 items) before the ask
-3. **"Iterative Tightening"** — long → "shorter" → "under 500 chars" → "under 2000 but at least 420"
-4. **"Don't Remove Anything"** — after AI over-summarizes, demands original content preserved
-5. **"Fix This"** — pastes error, expects diagnosis + fix, not explanation
+- Keep a one-off edit in the current request. “For this project, use a table in future reports” can support a project preference.
+- Confirm that retention is authorized and the destination accepts the data. Preserve the project identity and the source revision.
+- Keep recordings, raw messages, personal details and secrets out of the public learning store.
+- Follow the [research privacy guidance](https://www.gov.uk/service-manual/user-research/managing-user-research-data-participant-privacy) and [skill capture protocol](SKILL.md).
 
-## Domain-Specific Patterns
+## Verify a scoped correction
 
-- **Resume writing** — always "make it shorter" after first draft, quantified achievements, paragraphs over bullets
-- **Technical config** — full drop-in replacement, include all inline, never truncate
-- **Marketing copy** — 100-160 chars, lead with benefit, "more appealing" = add energy
-- **Home Assistant** — extremely detailed requirements (10+ numbered items), error-resistant, YAML preferred
-- **Infrastructure** — full configs, security hardening suggestions proactively, cross-platform always
+This synthetic candidate exercises `applyScopedLearning` in `bin/scoped-learning-router.ts`. Use only in an in-memory test.
+A real record requires its own authorized evidence and exact source revision.
+
+```json
+{
+  "id": "example-release-report",
+  "kind": "preference",
+  "key": "release-report-format",
+  "value": "Use a table for release results.",
+  "scope": "project",
+  "projectId": "example-project",
+  "explicit": true,
+  "confidence": 1,
+  "provenanceIds": ["example-confirmation"],
+  "sourceRevision": "2222222222222222222222222222222222222222",
+  "privacy": "public"
+}
+```
+
+1. Start with an empty store and `expectedRevision` set to zero. Verify the first record has revision one.
+2. For a confirmed correction, keep destination, scope, project and key fixed. Supply fresh evidence and the revision you read.
+3. If the revision changed, reread before applying the correction. A different project has an independent history.
+4. Run `node --test tests/preference-guidance.test.mjs` from the repository root to verify both acceptance and rejection cases.

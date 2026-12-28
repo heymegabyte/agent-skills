@@ -10,7 +10,7 @@
   "release": {
     "registryPath": "/@theme.tools%2fprompt-hydration-probe",
     "expectedVersion": "1.0.1",
-    "expectedIntegrity": "sha512-controlled-fixture"
+    "expectedIntegrity": "sha512-odg80xLCfBNEf/ibVCx3ncWitJHmS0PZsJy5SfxTDXRU/tf4tkzM6/hNnBh9xdTYxRHMqRyhJP/eEoDAewHdog=="
   },
   "consumer": {
     "repository": "heymegabyte/prompt-hydration-consumer",

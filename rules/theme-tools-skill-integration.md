@@ -1,6 +1,9 @@
 ---
+priority: 3
+pack: "core"
+triggers: ["theme.tools package", "theme.tools export", "theme.tools integration", "shared telemetry contract"]
 name: theme-tools-skill-integration
-description: Required theme.tools package routing, ui.theme.tools reuse, upstream contribution, thin-consumer adoption, browser-verified visual delivery, and shared telemetry contract for every agent skill.
+description: "Use when choosing theme.tools packages, contributing shared code or checking consumer adoption, visual states and telemetry."
 alwaysApply: true
 ---
 
@@ -12,11 +15,21 @@ Every skill applies this contract proportionally to its task. Read `config/theme
 
 1. Search package exports, ui.theme.tools component/docs manifests, themes, templates, and tests before designing a local implementation.
 2. Import the narrowest stable `@theme.tools/*` or `@theme-tools/*` entrypoint. Keep server credentials and execution code out of browser bundles.
-3. When a reusable capability is missing or weak, implement and test it in theme.tools, publish or explicitly link the immutable package, and adopt it in the consumer in the same deliverable.
+3. For shared changes, implement and test the change in `heymegabyte/theme.tools` first. Update the owning library, public package exports, types, and relevant stories or documentation. Adopt the change through that library in affected consumers in the same deliverable.
 4. Consumers own product policy, content, routes, bindings, and thin configuration. They do not own reusable components, templates, hooks, validators, workflows, integrations, schemas, or application utilities.
 5. Reusable host/account/secret provisioning belongs in install.doctor. Shared agent behavior belongs here in agent-skills.
 
 Do not manufacture a shared abstraction when evidence shows the work is truly product-specific. Record that classification and proceed locally.
+
+## When a consumer is missing an export
+
+- Check current theme.tools main and the consumer’s installed version. If the capability already exists upstream, use the library release that contains it. Fix missing exports, styles, types, dependencies, or packaging in theme.tools.
+- During development, an explicit workspace link to the upstream package is fine. Keep imports on public package paths such as `@theme-tools/ui/coming-soon`. Do not copy source files, assemble a private subset, patch installed files, or silently resolve a developer’s checkout.
+- Use the official release or an artifact built by the library’s own packaging process. Update the consumer dependency and lockfile. Verify a clean frozen install without a sibling checkout, including type checking, tests, the production bundle, and any required styles. Record the upstream revision and resolved artifact.
+- If distribution is blocked, report the missing upstream artifact and keep release verification open. A passing linked development build proves local integration only.
+
+For shared package artifact qualification and registry outages, use the
+[package release procedure](../08-deploy-and-runtime-verification/changelog-and-releases.md#package-artifact-qualification).
 
 ## Visual work
 
@@ -47,4 +60,4 @@ Use `@theme.tools/telemetry`; do not hand-roll SDK initialization in sibling pro
 
 ## Completion gate
 
-Verify the shared package, immutable distribution or explicit link, consumer adoption, removal of superseded local code, browser/server boundaries, and relevant observability delivery. Report simulation, sandbox, staging, and production evidence separately.
+Verify the shared package, consumer adoption, removal of superseded local code, browser/server boundaries and observability delivery. Record explicit links as development evidence only. Require the immutable artifact for release. Report simulation, sandbox, staging and production evidence separately.

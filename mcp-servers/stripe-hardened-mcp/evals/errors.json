@@ -1,0 +1,59 @@
+{
+  "server": "stripe-hardened-mcp",
+  "tests": [
+    {
+      "id": "invalid-page-size",
+      "tool": "GetSubscriptions",
+      "input": {
+        "limit": 101
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions?limit=101"
+      },
+      "mock_response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "limit",
+            "message": "private-marker invalid-page-size Limit must be at most 100"
+          }
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 400
+      },
+      "expected_message_contains": "HTTP 400"
+    },
+    {
+      "id": "busy-list",
+      "tool": "GetSubscriptions",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/subscriptions"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "message": "private-marker busy-list Too many requests",
+            "code": "rate_limit"
+          }
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 429
+      },
+      "expected_message_contains": "HTTP 429"
+    }
+  ]
+}

@@ -15,5 +15,6 @@
     "^feature_flags_retrieve$",
     "^feature_flags_update$"
   ],
-  "_comment": "Curated 13-tool allowlist for posthog-hardened-mcp. posthog-mcp was already pre-filtered to these 13 from the full PostHog OpenAPI spec. Reverse with: /prune-mcp-tools --reverse"
+  "_comment": "The PostHog server lists 13 tools. Each anchored name selects one literal tool. Update this policy together with the advertised tools and active handlers.",
+  "after_count": 13
 }

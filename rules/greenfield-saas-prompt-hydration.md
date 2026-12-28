@@ -1,7 +1,7 @@
 ---
 name: "greenfield-saas-prompt-hydration"
-description: "Hydrate short complete-product requests into recursive research, workflow-resolution OpenSpec, implementation, browser verification, and gap closure."
-last_reviewed: 2026-11-15
+description: "Use when a short request describes a complete product or reference SaaS. Keep focused fixes and prototypes on the narrow route."
+last_reviewed: 2026-12-14
 priority: 2
 pack: "core"
 triggers:
@@ -19,14 +19,17 @@ Hydrate before execution. A short request for a complete product is a functional
 
 ## Entry point
 
-Run the portable hydrator before research, architecture or code:
+Before research, architecture or code, set `AGENT_SKILLS_ROOT` to the catalog root, `PROJECT_ROOT` to the checkout and `ORIGINAL_REQUEST` to the verbatim request. Run with Node 24.
 
 ```bash
-node --experimental-strip-types <agent-skills>/bin/prompt-hydrator.ts \
-  --prompt "$ORIGINAL_REQUEST" --checkout "$PROJECT_ROOT" --cascade --format brief
+printf '%s' "$ORIGINAL_REQUEST" | node "$AGENT_SKILLS_ROOT/bin/emdash-hydrate-prompt.mjs" \
+  --prompt-stdin --checkout "$PROJECT_ROOT" --cascade --format brief
 ```
 
-Use `--format json` for adapters/CI, `--format explain` for evidence/omission diagnostics, and `--openspec-out <path>` only when implementation authority and the architect-role gate permit writing an OpenSpec change. Hosts with a prompt hook invoke the same library before routing; hookless hosts use this explicit command.
+- Use `--format explain` for diagnostics. Keep `--format json` private because it contains the original request. Hooks use the same library.
+- A zero exit confirms intake only. Without an approved cascade the JSON is the hydration object. With one, inspect `hydrated` and `cascade`.
+- Require the greenfield route, `decisionReadiness.architectureReady` and `decisionReadiness.architectAssignmentVerified` for the cascade.
+- Use `--openspec-out <path>` with `--cascade` only under implementation authority and the [architect assignment contract](openspec-operating-contract.md).
 
 ## Classification
 
@@ -44,9 +47,11 @@ For sizable clones, hundreds of focused prompts and substantive requirements/sce
 
 Prefer Serena for symbol discovery, Context7 for installed-version documentation, scoped Repomix for broad context in repositories we own, theme.tools for reusable web components/patterns, and install.doctor for reusable system configuration. Give optional providers a deadline and record the local fallback. Never claim unavailable tools or unverified reference behavior as evidence.
 
+For local Repomix JSON packs, use an exact path allowlist with `--include`, a trusted `--config` with security scanning enabled, and a private `--output` path. Check the exit status and exact JSON `files` keys before use or sharing. Repomix 1.19.0 can exit successfully after excluding a detected file's contents and still expose its filename in the tree or summary. Set `output.directoryStructure` and `output.fileSummary` to `false` when those filenames must stay private. Keep scanner logs private.
+
 ## Workflow-resolution OpenSpec
 
-Each workflow specifies actor/permission, entry point, actions, persisted effects, cross-surface effects, failure/retry/recovery, and observable scenarios. Maintain goal → capability → workflow → requirement → scenario → test → verification traceability. Architect assignment and UI-first theme.tools verification rules still apply.
+Each workflow specifies actor/permission, entry point, actions, persisted effects, cross-surface effects, failure/retry/recovery, and observable scenarios. Maintain goal → capability → workflow → requirement → scenario → test → verification traceability. Architect assignment rules still apply.
 
 ## Completion
 

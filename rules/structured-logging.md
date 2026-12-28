@@ -21,106 +21,54 @@ paths:
 
 # Structured Logging
 
-Every log line is machine-parseable JSON. Freeform `console.log("some message")` is a build-fail-level drift violation per `drift-detection`.
+Emit machine-parseable JSON for application logs. Treat freeform console messages as build-failing drift under [[drift-detection]].
 
 ## Required fields
 
-```ts
-{
-  level: "trace" | "debug" | "info" | "warn" | "error" | "fatal",
-  ts: number,          // Unix ms — Date.now()
-  msg: string,         // human-readable description
-  traceId: string,     // crypto.randomUUID() from middleware, propagated via c.var.traceId
-  requestId: string,   // cf.request.id (Cloudflare) or new UUID if unavailable
-  workerId: string,    // from env.WORKER_ID or wrangler.toml [vars].WORKER_ID
-  env: string,         // "production" | "preview" | "development"
-}
-```
-
-Optional fields (include when present):
-
-```ts
-{
-  durationMs?: number,
-  error?: { message: string, stack?: string, code?: string },
-  userId?: string,     // only after redactPii() — never raw email/phone
-  path?: string,
-  status?: number,
-  method?: string,
-}
-```
+- Include `level`, `ts` (Unix milliseconds), `msg` (bounded event description), `workerId`, `env` and a locally generated `requestId` or job execution ID.
+- Include the actual `traceId` and `spanId` when tracing is active. Keep unrelated correlation IDs separate.
+- Optional fields include finite `durationMs`, route template, HTTP method, status and a stable error code. Validate shape and lengths before export.
 
 ## Log levels
 
-- **trace** — Sentry `debug`; hot-path breadcrumbs, never on by default in prod
-- **debug** — Sentry `debug`; dev-only diagnostics, flag-gated off in production
-- **info** — Sentry `info`; normal operations: requests, jobs, flag evaluations
-- **warn** — Sentry `warning`; recoverable issues: retries, fallback paths, cache misses
-- **error** — Sentry `error`; caught exceptions with full stack + context
-- **fatal** — Sentry `fatal`; unrecoverable: process death, data corruption, panic
-
-Production floor is `info`. Set `LOG_LEVEL=debug` env var to lower for a deploy.
+- Use trace and debug for gated diagnostics, info for routine outcomes and warn for recoverable issues.
+- Use error for failed operations and fatal for unrecoverable failures. Default to info in production. Time-limit diagnostic overrides and retain redaction at every level.
 
 ## Worker-side implementation
 
-- Use `console.log(JSON.stringify({...}))` — never `console.info`/`console.warn` for structured entries (they bypass OTLP aggregation in some collector versions).
-- Logger lives at `src/worker/lib/logger.ts`; all handlers import `log()` from it.
-- `error` and `fatal` levels MUST forward to `Sentry.captureException`.
-- Spread the required `LogFields` interface across every call site — never construct the shape ad-hoc.
-
-See `reference/structured-logging.md` for the full typed `log()` implementation.
+- Use the project’s shared typed logger. Serialize once at the sink. Test that the collector receives fields rather than nested JSON strings.
+- Forward sanitized error and fatal exceptions to Sentry once. Never recursively report exporter failure through the same exporter.
 
 ## Per-request traceId via Hono middleware
 
-- Register `traceMiddleware` before all routes: `app.use("*", traceMiddleware)`.
-- Middleware propagates incoming `x-trace-id` header or mints a fresh UUID.
-- Access downstream: `const traceId = c.get("traceId")`.
-
-See `reference/structured-logging.md` for the full middleware implementation.
+- Register request context before routes. Generate an internal request ID and expose it via typed Hono context variables.
+- Use trusted tracing instrumentation to validate `traceparent`. At an untrusted boundary start a new trace according to the trust policy. Ignore malformed input.
+- A W3C trace ID contains 32 lowercase hex digits and cannot be all zero. Never use it as an authorization or tenant key.
 
 ## PostHog event capture
 
-- Every significant PostHog event MUST include `traceId` and `requestId` for cross-correlation with logs and Sentry traces.
-
-See `reference/structured-logging.md` for the capture call pattern.
+- Include approved correlation fields only after consent, purpose and retention checks. Exclude raw user identifiers, URLs with sensitive parameters and session material.
 
 ## PII handling
 
-- Never log raw PII. Pass through `redactPii()` per `[[pii-handling-discipline]]`.
-- `redactPii(s)` returns `"***"` for email/phone patterns, masked ID otherwise.
-
-See `reference/structured-logging.md` for good/bad examples.
+- Allowlist fields before formatting. Apply [[pii-handling-discipline]] to errors, tags, nested objects, breadcrumbs, attributes and fallback logs.
+- Remove secrets, bodies, cookies and authorization headers. Sanitize control characters. Treat hashing and regex masking as incomplete privacy controls.
+- Verify with synthetic sensitive markers and a positive event. Inspect every enabled sink and retention policy.
 
 ## Anti-patterns (build-fail drift)
 
-- `console.log("message")` — no structure, no traceId, lost in OTLP
-- `console.log(JSON.stringify({ msg }))` — missing required fields
-- `console.error(err)` — not captured by OTLP as structured JSON
-- Logging raw `req.body` or `user.email` — PII leak
-- Logging in a hot loop without sampling — use `if (Math.random() < 0.01)` gate for trace-level hot paths
-- Different log shapes per handler — define `LogFields` type, derive all loggers from it
+Avoid raw exception dumps, freeform messages, shared mutable request context, unbounded labels and logging every hot-loop iteration. Sample diagnostics without losing mandatory audit events.
 
 ## Workers Tracing OTLP field mapping
 
-- **`level`** — `SeverityText` / `SeverityNumber`
-- **`ts`** — `TimeUnixNano`
-- **`msg`** — `Body`
-- **remaining fields** — `Attributes`
+- Configure the correct destination and signal. Check the deployed binding, delivery and sampling independently for logs and traces.
+- Map message to Body, level to SeverityText and SeverityNumber, and milliseconds to nanosecond timestamps using lossless conversion. Map trace and span IDs to native fields.
 
-No additional SDK configuration required — the Workers runtime handles export on request completion.
+## Sentry severity mapping
 
-## Sentry severity mapping (numeric)
-
-- **trace** — 5
-- **debug** — 7
-- **info** — 9
-- **warn** — 13
-- **error** — 17
-- **fatal** — 21
+- Sentry event levels use strings. Map trace and debug to debug, warn to warning, and retain info, error and fatal where supported.
+- For [OpenTelemetry log records](https://opentelemetry.io/docs/specs/otel/logs/data-model/), use base severity numbers 1, 5, 9, 13, 17 and 21 for trace, debug, info, warn, error and fatal respectively.
 
 ## See also
 
-- `production-observability-default-on` — observability must be on by default, not opt-in
-- `pii-handling-discipline` — redaction requirements
-- `contract-first-ai` — structured shapes for AI output logs
-- `drift-detection` — freeform console.log = drift, fix in-turn
+Use `reference/structured-logging.md` as an example subject to the redaction and trust checks above. See [[production-observability-default-on]] and [[contract-first-ai]].

@@ -1,13 +1,35 @@
 {
-  "description": "Hydrate every submitted prompt before Claude Code executes it.",
+  "description": "Hydrate every submitted prompt + reinforce OpenSpec change-ownership checkpoints (SessionStart, PreCompact).",
   "hooks": {
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs\"",
             "timeout": 25
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-session-start.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-precompact.sh\"",
+            "timeout": 10
           }
         ]
       }

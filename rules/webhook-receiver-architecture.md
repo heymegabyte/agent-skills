@@ -23,148 +23,112 @@ paths:
 
 # Webhook Receiver Architecture
 
-Universal pattern for receiving, verifying, deduplicating, and auditing webhooks on CF Workers + Hono + D1.
-Cross-links: `[[payments]]` `[[secret-provisioning]]` `[[error-recovery]]` `[[hono-api]]`
+Receive asynchronous notifications on Workers with Hono and D1. Use a durable inbox for work that must survive a disconnected client or a stopped isolate.
 
 ## Core invariants (never violate)
 
-- **Verify signature BEFORE any DB write** — reject fast (401) on bad sig
-- **Idempotency check BEFORE processing** — UNIQUE on `(provider, event_id)` → 200 on dup
-- **Respond 200/204 fast** — push async work to `ctx.waitUntil()`, never block the response
-- **Dead-letter on unhandled** — unknown `event_type` → R2 DLQ, not a 500
-- **Never log raw payload** — log `payload_hash` (SHA-256 hex) only; full payload to R2
-
----
+- Bound the request before buffering it. Authenticate against the endpoint’s configured provider and environment before application writes.
+- Validate the verified envelope and derive the tenant from an authorized account mapping. Reject invalid or unmapped events without dispatch.
+- Commit enough validated data to recover the effect. A hash alone cannot recover work. Acknowledge only after the durable write succeeds.
+- Synchronous callbacks that expect a body, such as TwiML requests, require their own response contract.
 
 ## D1 Schema
 
+Use this as a new schema. For a deployed table, migrate explicitly and reconcile existing receipts before cutover.
+
 ```sql
--- Migration: 0042_webhook_events.sql
-CREATE TABLE IF NOT EXISTS webhook_events (
-  id          TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
-  provider    TEXT NOT NULL,           -- 'stripe' | 'square' | 'github' | 'resend' | 'twilio'
-  event_id    TEXT NOT NULL,           -- vendor event ID (idempotency key)
-  event_type  TEXT NOT NULL,           -- e.g. 'payment_intent.succeeded'
-  signature   TEXT NOT NULL,           -- raw sig header value (for audit)
-  payload_hash TEXT NOT NULL,          -- SHA-256 hex of raw body
-  received_at INTEGER NOT NULL,        -- unix epoch ms
-  processed_at INTEGER,               -- null until handler finishes
-  retry_count INTEGER NOT NULL DEFAULT 0,
-  status      TEXT NOT NULL DEFAULT 'pending', -- pending | processed | dead_lettered | ignored
-  error       TEXT,                   -- last error message if failed
-  UNIQUE (provider, event_id)
+CREATE TABLE webhook_events (
+  id INTEGER PRIMARY KEY,
+  provider TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  work TEXT NOT NULL CHECK (json_valid(work)),
+  received_at INTEGER NOT NULL,
+  available_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','processing','processed','dead_lettered','ignored')),
+  lease_id TEXT,
+  lease_until INTEGER,
+  processed_at INTEGER,
+  UNIQUE (provider, scope, event_id)
 );
-
-CREATE INDEX IF NOT EXISTS idx_webhook_events_provider_status
-  ON webhook_events (provider, status, received_at);
-
-CREATE INDEX IF NOT EXISTS idx_webhook_events_received_at
-  ON webhook_events (received_at);
+CREATE INDEX webhook_due ON webhook_events (status, available_at, id);
+CREATE INDEX webhook_expiry ON webhook_events (status, lease_until);
 ```
 
----
-
-## Hono Route Shape
-
-- Mount one `POST /webhooks/<provider>` route per vendor; each delegates to its vendor handler.
-- Vendor handlers are the ONLY place vendor-specific signature logic lives.
-
-See `reference/webhook-receiver-architecture.md` for the full router and per-vendor handler implementations.
-
----
+- Use integer epoch milliseconds and a stable scope encoding tenant, environment, provider account and logical subscription.
+- Retain deduplication keys through recovery and redelivery windows. Minimize work data and apply deletion and access controls to backups too.
 
 ## Generalized Handler Core
 
-- Read raw body as `Uint8Array` before any parsing; compute SHA-256 hex (`payload_hash`) from it.
-- Perform idempotency SELECT on `(provider, event_id)` before any INSERT; return `200 {duplicate:true}` on hit.
-- INSERT a `pending` row immediately after sig check; update to `processed` or `dead_lettered` inside `ctx.waitUntil()`.
-- On handler failure: increment `retry_count`; after 3 failures write metadata + raw body to R2 DLQ at key `dlq/<provider>/<eventId>/<ts>.json`.
+- Use the atomic insert and guarded transitions in [the receiver reference](../reference/webhook-receiver-architecture.md).
+- Acknowledge a matching durable receipt without repeating effects. Investigate conflicting content under the same identity.
+- If storage fails, respond with an appropriate failure and alert. Reconcile missed events independently where providers do not retry.
+- Keep an internal recovery path for dead letters. Require authorized review, record the operator and reuse the original effect key.
 
-See `reference/webhook-receiver-architecture.md` for the full `_core.ts` implementation.
+## Hono Route Shape
 
----
+- Mount each provider on a fixed endpoint. Keep generic body parsers away from signed routes.
+- Retain the exact bytes and external URL required by the provider. Decode form parameters only as its verifier requires.
+- Require approved SDK verification, schema validation and account checks before the inbox insert.
 
 ## Per-Vendor Signature Verification
 
-All handlers: read raw body as `Uint8Array` first, verify sig, reject 401 on mismatch, then call `processWebhook()`.
-
 ### Stripe
 
-- Header: `Stripe-Signature` — parse `t=<unix>` and `v1=<hex>`.
-- Algo: HMAC-SHA256 over `"<t>.<rawBody>"`, hex-encoded; compare with timing-safe equality.
-- Replay window: **5 minutes** — reject if `|now - t*1000| > 300_000`.
+Use the endpoint secret, unmodified body and complete `Stripe-Signature` header with Stripe’s SDK. Keep timestamp tolerance enabled and clocks synchronized.
+Deduplicate by event ID and separately guard the business transition. Delivery order is not guaranteed.
 
 ### Square
 
-- Header: `X-Square-Hmacsha256-Signature`.
-- Algo: HMAC-SHA256 over `notificationUrl + rawBody`, base64-encoded.
-- Replay window: **6 hours** — check `event.created_at` ISO8601 timestamp.
+Use the configured public notification URL, signature key, exact request body and `X-Square-Hmacsha256-Signature` with Square’s helper.
+Deduplicate by event ID. A fixed six-hour cutoff on creation time can reject valid retries.
 
 ### GitHub
 
-- Header: `X-Hub-Signature-256` — format `sha256=<hex>`; reject if prefix missing.
-- Algo: HMAC-SHA256 over raw body, hex-encoded.
-- Idempotency key: `X-Github-Delivery` header value.
+Use the webhook secret to verify the original body against `X-Hub-Signature-256`. Require the event and delivery headers for routing.
+The body signature does not authenticate arbitrary headers. Validate the installation, repository and action and guard effects by resource state.
 
 ### Resend (Svix)
 
-- Headers: `svix-id`, `svix-timestamp`, `svix-signature` — reject 400 if any missing.
-- Algo: HMAC-SHA256 over `"<svix-id>.<svix-timestamp>.<rawBody>"`; secret is base64 after stripping `whsec_` prefix; encoded as `v1,<base64>`.
-- Replay window: **5 minutes**.
+Use the Resend verifier with the endpoint secret, raw body and complete `svix-id`, `svix-timestamp` and `svix-signature` values.
+Keep freshness checks active. Deduplicate using the verified message ID.
 
 ### Twilio
 
-- Header: `X-Twilio-Signature` (HMAC-SHA1, base64).
-- Sign input: full request URL + sorted POST form params concatenated (no separator between key and value); body is URL-encoded form, NOT JSON.
-- No time window — idempotency via `MessageSid`/`CallSid`.
-
-See `reference/webhook-receiver-architecture.md` for full per-vendor handler code.
-
----
+Use the official validator with `X-Twilio-Signature`, auth token and exact public URL including query parameters.
+Pass all form parameters for form callbacks or use the JSON body validation path with the original body and `bodySHA256` where applicable.
+A message or call SID may have multiple status updates. Use the documented event identity or an explicit transition key.
 
 ## Retry + Backoff Strategy
 
-- Max retries: **3** (controlled by `retry_count` in `webhook_events`)
-- After 3 failures: `status = 'dead_lettered'`, payload written to R2 DLQ
-- Re-processing DLQ: `wrangler r2 object get WEBHOOK_DLQ dlq/<provider>/<eventId>/<ts>.json` → manual replay via `POST /webhooks/<provider>` with original body + fresh sig (or admin bypass route)
-- Cron-based retry sweep: `0 * * * *` → query `status = 'pending' AND retry_count < 3 AND received_at < (now - 60000)` → requeue via `ctx.waitUntil()`
+- An active consumer must claim due rows and recover expired leases. Monitor the oldest pending receipt and dead letters.
+- Retry transient failures with bounded exponential backoff and jitter. Reconcile unknown outcomes before repeating external writes.
+- If using Queues to wake consumers, retain the inbox for missed notifications. Configure retries and a dead-letter queue for the transport separately.
 
 ## Replay-Attack Prevention Matrix
 
-| Vendor | Header | Window | Algo |
-|---|---|---|---|
-| Stripe | `Stripe-Signature` `t=` | 5 min | HMAC-SHA256 |
-| Square | `X-Square-Hmacsha256-Signature` + event `created_at` | 6 hr | HMAC-SHA256 base64 |
-| GitHub | `X-Hub-Signature-256` `sha256=` prefix | delivery ID uniqueness | HMAC-SHA256 hex |
-| Resend (Svix) | `svix-timestamp` | 5 min | HMAC-SHA256 base64 |
-| Twilio | `X-Twilio-Signature` | none (idempotency only) | HMAC-SHA1 base64 |
+| Provider | Delivery guard | Additional check |
+|---|---|---|
+| Stripe | Signed timestamp and event ID | Resource transition |
+| Square | Verified event ID | Subscription and account |
+| GitHub | Delivery ID | Signed resource and current state |
+| Resend | Signed timestamp and message ID | Endpoint scope |
+| Twilio | Callback-specific identity | Distinct allowed status transitions |
 
 ## Wrangler bindings required
 
-```bash
-# Secrets — per [[secret-provisioning]]
-wrangler secret put STRIPE_WEBHOOK_SECRET
-wrangler secret put SQUARE_WEBHOOK_SIGNATURE_KEY
-wrangler secret put SQUARE_WEBHOOK_NOTIFICATION_URL
-wrangler secret put GITHUB_WEBHOOK_SECRET
-wrangler secret put RESEND_WEBHOOK_SECRET
-wrangler secret put TWILIO_AUTH_TOKEN
-wrangler secret put TWILIO_WEBHOOK_URL
-```
-
-D1 binding: `DB` (prod database). R2 binding: `WEBHOOK_DLQ` (bucket `webhook-dlq`).
-
-See `reference/webhook-receiver-architecture.md` for the full `wrangler.jsonc` additions snippet.
+Bind D1 as `DB` for the sample. Set only the secrets for enabled providers through the approved secret store.
+Configure callback URLs separately from credentials. Verify all bindings per environment. Never commit signing material.
 
 ## Rate Limiter
 
-- Wire a Durable Object rate limiter in front of all `/webhooks/*` routes.
-- Reject at **100 req/min/IP** with 429 BEFORE signature verification.
-
-See `reference/webhook-receiver-architecture.md` for the middleware snippet.
+Apply size and capacity controls before expensive work. Tune limits for legitimate shared provider egress and bursts.
+Cloudflare rate limits apply locally. Use durable coordination for strict quotas.
 
 ## Observability
 
-- Log every `webhook_events` INSERT + status transition to PostHog (`$webhook_received` / `$webhook_processed` / `$webhook_dead_lettered`)
-- Alert on `dead_lettered` count > 5 within 15 min (Workers Analytics Engine → PostHog alert)
-- Never log raw payload — only `{ provider, event_id, event_type, payload_hash, status }`
+Record scoped opaque correlators, safe event categories, transitions, queue age and processing latency.
+Alert on stalled consumers, repeated verification failures and reconciliation gaps. Omit raw bodies, signatures, URLs with parameters and secrets.

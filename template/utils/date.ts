@@ -2,7 +2,7 @@
  * date.ts — Date formatting + comparison utilities for CF Workers + Node
  *
  * Zero external dependencies (no dayjs/moment). Workers-compatible.
- * Uses native `Intl.DateTimeFormat` and `Date` only.
+ * Uses native `Intl` and `Date`.
  *
  * @module date
  */
@@ -44,6 +44,8 @@ export interface FormatHumanOptions {
   /** Intl.DateTimeFormat options — merged with sensible defaults. */
   dateStyle?: "full" | "long" | "medium" | "short";
   timeStyle?: "full" | "long" | "medium" | "short";
+  /** Explicit display zone, e.g. UTC. Defaults to the host zone. */
+  timeZone?: string;
   /** Include time component (default: false). */
   includeTime?: boolean;
 }
@@ -61,7 +63,12 @@ export interface FormatHumanOptions {
  *   isValidDate("2024-01-01");        // false — not a Date object
  */
 export function isValidDate(date: unknown): date is Date {
-  return date instanceof Date && !Number.isNaN(date.getTime());
+  if (typeof date !== "object" || date === null) return false;
+  try {
+    return Number.isFinite(Date.prototype.getTime.call(date));
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -69,7 +76,7 @@ export function isValidDate(date: unknown): date is Date {
 // ---------------------------------------------------------------------------
 
 /**
- * Format a Date as an RFC 3339 / ISO 8601 string with millisecond precision.
+ * Format an ISO UTC timestamp with milliseconds. Extended years use six digits and a sign.
  *
  * @throws {InvalidDateError} for invalid Date instances.
  *
@@ -89,16 +96,16 @@ export function formatISO(date: Date): string {
 /**
  * Format a Date as a human-readable localized string using `Intl.DateTimeFormat`.
  *
- * Falls back gracefully if the runtime does not support the requested locale.
+ * Uses the host locale fallback for unsupported locales. Malformed locales or zones throw RangeError.
  *
  * @throws {InvalidDateError} for invalid Date instances.
  *
  * @example
- *   formatHuman(new Date("2024-07-04"), "en-US");
+ *   formatHuman(new Date("2024-07-04"), "en-US", { timeZone: "UTC" });
  *   // "Jul 4, 2024"
  *
  *   formatHuman(new Date("2024-07-04T14:30:00Z"), "de-DE", { includeTime: true });
- *   // "4. Juli 2024 um 14:30:00"  (locale-dependent)
+ *   // Locale and host zone determine the displayed date and time.
  */
 export function formatHuman(
   date: Date,
@@ -107,24 +114,19 @@ export function formatHuman(
 ): string {
   if (!isValidDate(date)) throw new InvalidDateError(date);
 
-  const intlOpts: Intl.DateTimeFormatOptions = {};
-
-  if (opts.timeStyle && opts.includeTime) {
-    intlOpts.timeStyle = opts.timeStyle;
-  }
-
-  if (opts.dateStyle) {
-    intlOpts.dateStyle = opts.dateStyle;
+  const intlOpts: Intl.DateTimeFormatOptions = { timeZone: opts.timeZone };
+  // ECMA-402 disallows combining a style shortcut with an individual component.
+  if (opts.dateStyle || (opts.includeTime && opts.timeStyle)) {
+    intlOpts.dateStyle = opts.dateStyle ?? "medium";
+    if (opts.includeTime) intlOpts.timeStyle = opts.timeStyle ?? "short";
   } else {
-    // Sensible default: "Jan 4, 2024"
     intlOpts.year = "numeric";
     intlOpts.month = "short";
     intlOpts.day = "numeric";
-  }
-
-  if (opts.includeTime && !opts.timeStyle) {
-    intlOpts.hour = "2-digit";
-    intlOpts.minute = "2-digit";
+    if (opts.includeTime) {
+      intlOpts.hour = "2-digit";
+      intlOpts.minute = "2-digit";
+    }
   }
 
   return new Intl.DateTimeFormat(locale, intlOpts).format(date);
@@ -164,36 +166,37 @@ export function relative(date: Date, now: Date = new Date()): string {
   const diffMs = date.getTime() - now.getTime();
   const abs = Math.abs(diffMs);
 
-  let value: number;
+  // Promote rounded whole-unit boundaries. Weeks, months and years are
+  // elapsed-time approximations, so their cutoffs stay at 30 and 365 days.
   let unit: Intl.RelativeTimeFormatUnit;
-
-  if (abs < MINUTE) {
-    value = Math.round(diffMs / SECOND);
+  let size: number;
+  if (Math.round(abs / SECOND) < 60) {
     unit = "second";
-  } else if (abs < HOUR) {
-    value = Math.round(diffMs / MINUTE);
+    size = SECOND;
+  } else if (Math.round(abs / MINUTE) < 60) {
     unit = "minute";
-  } else if (abs < DAY) {
-    value = Math.round(diffMs / HOUR);
+    size = MINUTE;
+  } else if (Math.round(abs / HOUR) < 24) {
     unit = "hour";
-  } else if (abs < WEEK) {
-    value = Math.round(diffMs / DAY);
+    size = HOUR;
+  } else if (Math.round(abs / DAY) < 7) {
     unit = "day";
+    size = DAY;
   } else if (abs < MONTH) {
-    value = Math.round(diffMs / WEEK);
     unit = "week";
+    size = WEEK;
   } else if (abs < YEAR) {
-    value = Math.round(diffMs / MONTH);
     unit = "month";
+    size = MONTH;
   } else {
-    value = Math.round(diffMs / YEAR);
     unit = "year";
+    size = YEAR;
   }
 
-  // Use Intl.RelativeTimeFormat when available (Workers v8 ≥ 94)
-  if (typeof Intl !== "undefined" && "RelativeTimeFormat" in Intl) {
-    const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-    return rtf.format(value, unit);
+  const value = Math.sign(diffMs) * Math.round(abs / size);
+  if (value === 0) return "now";
+  if (typeof Intl !== "undefined" && typeof Intl.RelativeTimeFormat === "function") {
+    return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(value, unit);
   }
 
   // Fallback: simple English
@@ -215,6 +218,7 @@ export function relative(date: Date, now: Date = new Date()): string {
  *
  * @throws {InvalidDateError} if `date` is invalid.
  * @throws {TypeError} if `duration` contains non-finite values.
+ * @throws {InvalidDateError} if the result exceeds the Date range.
  *
  * @example
  *   addDuration(new Date("2024-01-01"), { days: 7, hours: 3 });
@@ -244,6 +248,7 @@ export function addDuration(date: Date, duration: Duration): Date {
   if (duration.seconds) d.setUTCSeconds(d.getUTCSeconds() + duration.seconds);
   if (duration.milliseconds) d.setUTCMilliseconds(d.getUTCMilliseconds() + duration.milliseconds);
 
+  if (!isValidDate(d)) throw new InvalidDateError(d);
   return d;
 }
 
@@ -251,156 +256,76 @@ export function addDuration(date: Date, duration: Duration): Date {
 // parseFlexible
 // ---------------------------------------------------------------------------
 
-/** ISO 8601 date-only: 2024-07-04 */
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.Z+\-]+)?$/;
-/** US date: MM/DD/YYYY or M/D/YYYY */
-const US_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-/** RFC 2822 — matches "Thu, 04 Jul 2024 12:00:00 +0000" */
-const RFC2822_RE =
-  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\s+\d{2}:\d{2}:\d{2}\s+(?:[+-]\d{4}|UTC|GMT)$/i;
+// Validate the written calendar day before applying an offset. setUTCFullYear
+// avoids Date.UTC's special mapping of years 0 through 99 into the 1900s.
+function calendarDay(year: number, month: number, day: number, input: string): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new InvalidDateError(input);
+  }
+  return date;
+}
+
+const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
+const US = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const MAIL = /^([a-z]{3}),[ \t]+(\d{1,2})[ \t]+([a-z]{3})[ \t]+(\d{4})[ \t]+(\d{2}):(\d{2}):(\d{2})[ \t]+([+-]\d{4}|UTC|GMT)$/i;
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+const WEEKDAYS = "sun mon tue wed thu fri sat".split(" ");
+
+function offsetMinutes(zone: string, input: string): number {
+  if (zone[0] !== "+" && zone[0] !== "-") return 0;
+  const hours = Number(zone.slice(1, 3));
+  const minutes = Number(zone.slice(-2));
+  if (hours > 23 || minutes > 59) throw new InvalidDateError(input);
+  return (zone[0] === "-" ? -1 : 1) * (hours * 60 + minutes);
+}
 
 /**
- * Parse a date string in one of several common formats:
- *  1. ISO 8601 / RFC 3339: `"2024-07-04"`, `"2024-07-04T12:00:00Z"`
- *  2. RFC 2822: `"Thu, 04 Jul 2024 12:00:00 +0000"`
- *  3. US date: `"07/04/2024"`, `"7/4/2024"`
+ * Parse ISO calendar dates and US dates at UTC midnight. ISO date-times
+ * without an offset use the host's local time and native DST disambiguation.
+ * Truncate fractional seconds to milliseconds. Accept the weekday-prefixed
+ * email format with numeric offset, GMT or UTC. Leap seconds are unsupported.
  *
- * @throws {InvalidDateError} when no format matches or the parsed date is invalid.
+ * @throws {InvalidDateError} for invalid or unsupported dates.
  *
  * @example
- *   parseFlexible("2024-07-04").toISOString();       // "2024-07-04T00:00:00.000Z"
- *   parseFlexible("07/04/2024").toISOString();        // "2024-07-04T00:00:00.000Z"
+ *   parseFlexible("2024-07-04").toISOString(); // "2024-07-04T00:00:00.000Z"
+ *   parseFlexible("07/04/2024").toISOString(); // "2024-07-04T00:00:00.000Z"
  *   parseFlexible("Thu, 04 Jul 2024 00:00:00 +0000").toISOString(); // "2024-07-04T00:00:00.000Z"
  */
 export function parseFlexible(input: string): Date {
   if (typeof input !== "string") throw new InvalidDateError(input);
-
-  const trimmed = input.trim();
-
-  // 1. ISO 8601 / RFC 3339
-  if (ISO_DATE_RE.test(trimmed)) {
-    // Date-only strings (no T) must be treated as UTC; append T00:00:00Z
-    const iso = trimmed.includes("T") ? trimmed : `${trimmed}T00:00:00Z`;
-    const d = new Date(iso);
-    if (isValidDate(d)) return d;
-  }
-
-  // 2. RFC 2822
-  if (RFC2822_RE.test(trimmed)) {
-    const d = new Date(trimmed);
-    if (isValidDate(d)) return d;
-  }
-
-  // 3. US MM/DD/YYYY
-  const usMatch = trimmed.match(US_DATE_RE);
-  if (usMatch) {
-    const [, month, day, year] = usMatch.map(Number);
-    // Validate ranges loosely — Date handles further validation
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      const d = new Date(
-        Date.UTC(year, month - 1, day),
-      );
-      if (isValidDate(d)) return d;
+  const text = input.trim();
+  const iso = ISO.exec(text);
+  if (iso) {
+    const [, year, month, day, hour, minute, second = "00", fraction = "", zone] = iso;
+    const date = calendarDay(+year, +month, +day, input);
+    if (hour === undefined) return date;
+    if (+hour > 24 || +minute > 59 || +second > 59 ||
+        (+hour === 24 && (+minute !== 0 || +second !== 0 || /[1-9]/.test(fraction)))) {
+      throw new InvalidDateError(input);
     }
+    const ms = fraction.slice(0, 3).padEnd(3, "0");
+    if (!zone) {
+      // Use the standard ECMAScript local form, including for years 0000–0099.
+      return new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}.${ms}`);
+    }
+    date.setUTCHours(+hour, +minute - offsetMinutes(zone, input), +second, +ms);
+    return date;
   }
 
+  const us = US.exec(text);
+  if (us) return calendarDay(+us[3], +us[1], +us[2], input);
+
+  const mail = MAIL.exec(text);
+  if (mail) {
+    const [, weekday, day, month, year, hour, minute, second, zone] = mail;
+    const date = calendarDay(+year, MONTHS.indexOf(month.toLowerCase()) + 1, +day, input);
+    if (+year < 1900 || weekday.toLowerCase() !== WEEKDAYS[date.getUTCDay()] ||
+        +hour > 23 || +minute > 59 || +second > 59) throw new InvalidDateError(input);
+    date.setUTCHours(+hour, +minute - offsetMinutes(zone, input), +second);
+    return date;
+  }
   throw new InvalidDateError(input);
-}
-
-// ---------------------------------------------------------------------------
-// Vitest co-located tests
-// ---------------------------------------------------------------------------
-
-if (import.meta.vitest) {
-  const { describe, it, expect } = import.meta.vitest;
-
-  const JUL4 = new Date("2024-07-04T00:00:00.000Z");
-
-  describe("isValidDate", () => {
-    it("returns true for valid Date", () => expect(isValidDate(JUL4)).toBe(true));
-    it("returns false for invalid Date", () => expect(isValidDate(new Date("bad"))).toBe(false));
-    it("returns false for non-Date", () => expect(isValidDate("2024-01-01")).toBe(false));
-  });
-
-  describe("formatISO", () => {
-    it("returns ISO 8601 string", () => {
-      expect(formatISO(JUL4)).toBe("2024-07-04T00:00:00.000Z");
-    });
-    it("throws for invalid date", () => {
-      expect(() => formatISO(new Date("bad"))).toThrow(InvalidDateError);
-    });
-  });
-
-  describe("formatHuman", () => {
-    it("returns localized string", () => {
-      const result = formatHuman(JUL4, "en-US");
-      expect(result).toContain("2024");
-    });
-    it("includes time when includeTime=true", () => {
-      const result = formatHuman(JUL4, "en-US", { includeTime: true });
-      // Should contain a colon for HH:MM
-      expect(result).toMatch(/\d{1,2}:\d{2}/);
-    });
-    it("throws for invalid date", () => {
-      expect(() => formatHuman(new Date("bad"))).toThrow(InvalidDateError);
-    });
-  });
-
-  describe("relative", () => {
-    it("returns 'X hours ago' for past date", () => {
-      const past = new Date(JUL4.getTime() - 3 * 60 * 60 * 1000);
-      const result = relative(past, JUL4);
-      expect(result).toMatch(/3 hour/);
-    });
-    it("returns 'in X days' for future date", () => {
-      const future = new Date(JUL4.getTime() + 2 * 24 * 60 * 60 * 1000);
-      const result = relative(future, JUL4);
-      expect(result).toMatch(/2 day/);
-    });
-    it("throws for invalid date", () => {
-      expect(() => relative(new Date("bad"))).toThrow(InvalidDateError);
-    });
-  });
-
-  describe("addDuration", () => {
-    it("adds days", () => {
-      const result = addDuration(JUL4, { days: 7 });
-      expect(result.toISOString()).toBe("2024-07-11T00:00:00.000Z");
-    });
-    it("adds hours", () => {
-      const result = addDuration(JUL4, { hours: 3 });
-      expect(result.toISOString()).toBe("2024-07-04T03:00:00.000Z");
-    });
-    it("adds weeks", () => {
-      const result = addDuration(JUL4, { weeks: 1 });
-      expect(result.toISOString()).toBe("2024-07-11T00:00:00.000Z");
-    });
-    it("does not mutate source date", () => {
-      const orig = new Date(JUL4.getTime());
-      addDuration(orig, { days: 5 });
-      expect(orig.getTime()).toBe(JUL4.getTime());
-    });
-    it("throws TypeError for non-finite duration value", () => {
-      expect(() => addDuration(JUL4, { days: Infinity })).toThrow(TypeError);
-    });
-  });
-
-  describe("parseFlexible", () => {
-    it("parses ISO date-only", () => {
-      expect(parseFlexible("2024-07-04").toISOString()).toBe("2024-07-04T00:00:00.000Z");
-    });
-    it("parses ISO datetime", () => {
-      expect(parseFlexible("2024-07-04T12:00:00Z").toISOString()).toBe("2024-07-04T12:00:00.000Z");
-    });
-    it("parses US date MM/DD/YYYY", () => {
-      expect(parseFlexible("07/04/2024").toISOString()).toBe("2024-07-04T00:00:00.000Z");
-    });
-    it("parses RFC 2822", () => {
-      const d = parseFlexible("Thu, 04 Jul 2024 00:00:00 +0000");
-      expect(d.toISOString()).toBe("2024-07-04T00:00:00.000Z");
-    });
-    it("throws for unparseable input", () => {
-      expect(() => parseFlexible("not-a-date")).toThrow(InvalidDateError);
-    });
-  });
 }

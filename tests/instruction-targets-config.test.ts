@@ -39,3 +39,35 @@ test('authority and hook capability claims remain honest', () => {
     assert.equal(target.deliveryMechanism, 'explicit-wrapper');
   }
 });
+
+test('a target cannot be replaced by another object with the same ID or wrong capabilities', () => {
+  for (const target of config.targets) {
+    for (const [key, value] of [
+      ['id', target.id === 'worker' ? 'coordinator' : 'worker'],
+      ['nativePromptHook', !target.nativePromptHook],
+      ['deliveryMechanism', target.deliveryMechanism === 'managed-block' ? 'explicit-wrapper' : 'managed-block'],
+      ['supportLevel', target.supportLevel === 'generated' ? 'installed' : 'generated'],
+      ['evidenceRequired', '  '], ['surface', '  '],
+    ] as const) {
+      const broken = structuredClone(config);
+      broken.targets[config.targets.indexOf(target)][key] = value;
+      assert.ok(validateSchemaInstance(schema, broken).length, target.id + ' ' + key);
+    }
+  }
+  const extra = structuredClone(config);
+  extra.targets.push({ ...config.targets[0], surface: 'Another surface' });
+  assert.ok(validateSchemaInstance(schema, extra).length);
+  assert.deepEqual(validateSchemaInstance(schema, { ...config, targets: config.targets.toReversed() }), []);
+});
+
+test('array contains counts matching elements without leaking trial diagnostics', () => {
+  const match = { contains: { type: 'integer' } };
+  assert.deepEqual(validateSchemaInstance(match, ['x', 1]), []);
+  assert.equal(validateSchemaInstance(match, ['x']).length, 1);
+  assert.deepEqual(validateSchemaInstance({ ...match, minContains: 0, maxContains: 0 }, ['x']), []);
+  assert.equal(validateSchemaInstance({ ...match, minContains: 2 }, [1]).length, 1);
+  assert.equal(validateSchemaInstance({ ...match, maxContains: 1 }, [1, 2]).length, 1);
+  assert.deepEqual(validateSchemaInstance({ maxContains: 0 }, [1]), []);
+  assert.deepEqual(validateSchemaInstance({ contains: false, minContains: 0 }, [1]), []);
+  assert.equal(validateSchemaInstance({ contains: true }, []).length, 1);
+});

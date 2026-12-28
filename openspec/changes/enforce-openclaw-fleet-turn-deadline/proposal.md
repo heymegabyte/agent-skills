@@ -1,0 +1,17 @@
+# Enforce the OpenClaw fleet deadline across fallback routes
+
+The offline adapter fixture observed a Codex attempt and a Claude fallback both exhausting the same 0.5-second deadline allowance. The legacy Python adapter computes remaining time once before the fallback loop. The production JavaScript adapter likewise computes it before dispatch and uses the resulting timeout inside its candidate loop. Production deadline overrun has not yet been reproduced.
+
+Use one absolute run deadline across attempts and recalculate remaining time before each child launch. Preserve provider order and process-group cleanup. Scope this fix to the existing OpenClaw backend and its legacy compatibility adapter. Prioritize it before adding more scheduled RTK canaries, since expired retries consume runner time and distort task-latency comparisons.
+
+Accept when the fake primary times out and no post-deadline fallback starts, a fast failure leaves time for the approved fallback, the selected backend retains the original deadline status, and the production JavaScript and legacy Python fixtures agree. Keep one owner through implementation, rollout, and verification.
+
+Both adapters now derive a monotonic deadline and recompute the remaining budget before each CLI launch. The JavaScript HTTP fallback checks the same deadline and caps the request by the remaining time. A timed-out attempt cannot be promoted to success by partial stdout. The nine offline integration tests passed, including both adapters exiting 124 without launching another route when a primary hangs after emitting a partial reply, and both using the expected Claude fallback after a fast primary failure. The integration suite now runs in hosted control-plane CI. Production rollout and live verification remain open.
+
+OpenClaw 1.0.8 at `33bb2bfc1da5096c7483f9066df0401bdccf076a` is staged on Ubuntu. All fourteen files matched Git. Hosted control-plane runs `46411489403` and `46411535015` passed. The expired-envelope probe exited 124, recorded `TimeoutError`, and left zero provider attempt logs and zero events. With an 80-second deadline, a separate live Claude DeepSeek turn on the staged backend succeeded in 7.957 seconds, reduced a 40,722-byte persisted result to 1,700 bytes, and preserved byte-exact recovery. Production still selects 1.0.7.
+
+Ubuntu production now selects OpenClaw 1.0.8 at `33bb2bfc1da5096c7483f9066df0401bdccf076a`. The activation began with no active work or write custody and verified readiness after 110 seconds, with all 35 agent IDs preserved. Both plugin captures matched the deployed backend. The previous configuration is in `gateway-rollback-rcv97ze5`. Hosted publishing run `46411535073` passed.
+
+The production expired-envelope run `rtk-108-expired-production-6dxv3b50` matched the deployed backend digest. It recorded exit 124, zero attempt logs, and zero execution events. The outer OpenClaw CLI returned its generic failure code 1. Use the compute record to distinguish expiry from other failed dispatches.
+
+The shared fleet wrapper now classifies a failed outer dispatch as a timeout when it has exactly one matching-run compute record with exit 124. It preserves the outer exit value and the original compute record and still fails the workflow. A readback confirmed the production expired run has exactly one record and the expected run ID. The wrapper regression used a controlled outer exit 1 and inner exit 124, and all 16 fleet tests passed. The scheduled caller still needs to adopt the updated shared wrapper.

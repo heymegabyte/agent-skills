@@ -1,289 +1,103 @@
 ---
 name: "Sentry Alert Rules"
-description: "Auto-configure Sentry alert rules at first deploy. Error spike detection, new issue alerts, unhandled rejection tracking, P95 latency monitoring, Slack integration, per-project rules, and deploy silence windows. All via Sentry API."
-updated: "2026-04-23"
+description: "Configure project monitors, verify production Slack routing, and keep release detection active on Cloudflare Workers."
+updated: "2026-12-14"
 ---
 
-# Sentry Alert Rules
+# Sentry alert rules
 
-Four alert rules auto-created at first deploy, per-project (not global). All alerts route to Slack `#emdash-alerts`.
+## Establish the signal
 
-## Alert Rule Set
+Use the configured Sentry host and the application’s project in `megabyte-labs`. Confirm support for [Monitors and Alerts](https://docs.sentry.io/api/monitors/) before migrating legacy rules. Record the numeric organization and project IDs.
 
-### 1. Error Spike (Critical)
+- Use the server-side `@sentry/cloudflare` integration through `@theme.tools/telemetry`. Verify the installed `withSentry` wrapper, `sendDefaultPii: false`, scrubbed exceptions, bounded trace sampling and an immutable release ID.
+- Check one controlled exception in the expected environment. For Hono, verify that handled exceptions reach Sentry once. Investigate missing events and inbound filters before changing notification rules.
+- Exercise Durable Object alarms and WorkerEntrypoint calls separately where used. Check the actual wrapper, captured exceptions and trace continuity for each path.
 
-Fires when error rate exceeds 5x baseline within a 5-minute window.
+## Select the notification policy
 
-```json
-{
-  "name": "[{project}] Error Spike",
-  "actionMatch": "all",
-  "filterMatch": "all",
-  "frequency": 300,
-  "conditions": [{
-    "id": "sentry.rules.conditions.event_frequency.EventFrequencyPercentCondition",
-    "interval": "5m",
-    "value": 500,
-    "comparisonType": "percent",
-    "comparisonInterval": "1h"
-  }],
-  "actions": [{
-    "id": "sentry.integrations.slack.notify_action.SlackNotifyServiceAction",
-    "workspace": "{slack_workspace_id}",
-    "channel": "#emdash-alerts",
-    "tags": "environment,release,url"
-  }],
-  "environment": "production"
-}
-```
+| Signal | Detection | Operator response |
+| --- | --- | --- |
+| Error spike | Five-minute error count exceeds five times the comparable window one hour earlier | Check traffic, affected routes and release changes |
+| New issue | Connect the project’s issue monitor to a workflow with `first_seen_event` | Triage and assign an owner |
+| Unhandled error | Use the event attribute `error.unhandled` in an action filter and verify both handled and unhandled examples | Assess impact and escalate actionable failures |
+| Latency | Request-span p95 above 500 ms over ten minutes, recovery at or below 300 ms | Compare sample volume and slow routes |
 
-### 2. New Issue (Low Priority)
+Treat these as starting thresholds. A count can grow with traffic. Check sparse or zero baselines and pair relative comparisons with a volume check. A window percentile does not establish ten consecutive minute-level breaches.
 
-First occurrence of any new error; grouped so repeat triggers don't spam.
+## Build metric definitions and check the destination
 
-```json
-{
-  "name": "[{project}] New Issue",
-  "actionMatch": "all",
-  "filterMatch": "all",
-  "frequency": 1800,
-  "conditions": [{
-    "id": "sentry.rules.conditions.first_seen_event.FirstSeenEventCondition"
-  }],
-  "filters": [{
-    "id": "sentry.rules.filters.level.LevelFilter",
-    "match": "gte",
-    "level": "warning"
-  }],
-  "actions": [{
-    "id": "sentry.integrations.slack.notify_action.SlackNotifyServiceAction",
-    "workspace": "{slack_workspace_id}",
-    "channel": "#emdash-alerts",
-    "tags": "environment,browser,os"
-  }],
-  "environment": "production"
-}
-```
+The [monitor API](https://docs.sentry.io/api/monitors/create-a-monitor-for-a-project/) uses seconds. In a change monitor, 500 means five times the earlier value. The [workflow API](https://docs.sentry.io/api/monitors/create-an-alert-for-an-organization/) uses minutes for notification frequency.
 
-### 3. Unhandled Rejection (High Priority)
+Save as `sentry-alerts.mjs`. Supply a span query verified against captured request spans. The example returns monitor fields for review and checks an existing, dedicated production workflow with a single Slack action.
 
-Any unhandled promise rejection or uncaught exception.
-
-```json
-{
-  "name": "[{project}] Unhandled Rejection",
-  "actionMatch": "all",
-  "filterMatch": "all",
-  "frequency": 60,
-  "conditions": [{
-    "id": "sentry.rules.conditions.every_event.EveryEventCondition"
-  }],
-  "filters": [{
-    "id": "sentry.rules.filters.tagged_event.TaggedEventFilter",
-    "key": "mechanism",
-    "match": "eq",
-    "value": "unhandledrejection"
-  }],
-  "actions": [{
-    "id": "sentry.integrations.slack.notify_action.SlackNotifyServiceAction",
-    "workspace": "{slack_workspace_id}",
-    "channel": "#emdash-alerts",
-    "tags": "environment,url,release"
-  }],
-  "environment": "production"
-}
-```
-
-### 4. P95 Latency (Warning)
-
-P95 response time exceeds 500ms for 10 consecutive minutes.
-
-```json
-{
-  "name": "[{project}] P95 Latency",
-  "dataset": "transactions",
-  "aggregate": "p95(transaction.duration)",
-  "query": "",
-  "timeWindow": 10,
-  "triggers": [{
-    "label": "critical",
-    "alertThreshold": 500,
-    "actions": [{
-      "type": "slack",
-      "targetIdentifier": "#emdash-alerts",
-      "integrationId": "{slack_integration_id}"
-    }]
-  }, {
-    "label": "resolved",
-    "alertThreshold": 300,
-    "actions": [{
-      "type": "slack",
-      "targetIdentifier": "#emdash-alerts",
-      "integrationId": "{slack_integration_id}"
-    }]
-  }],
-  "environment": "production"
-}
-```
-
-## API Configuration
-
-All rules created via Sentry API. Base URL: `https://sentry.megabyte.space` (self-hosted).
-
-### Create Issue Alert
-
-```bash
-curl -X POST "https://sentry.megabyte.space/api/0/projects/{org}/{project}/rules/" \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{...rule JSON...}'
-```
-
-### Create Metric Alert (P95 Latency)
-
-```bash
-curl -X POST "https://sentry.megabyte.space/api/0/projects/{org}/{project}/alert-rules/" \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{...metric alert JSON...}'
-```
-
-Issue alerts → `/rules/`. Metric alerts → `/alert-rules/`. Different endpoints.
-
-## Slack Integration Setup
-
-```bash
-# 1. Get integration ID (one-time, reuse across projects)
-curl "https://sentry.megabyte.space/api/0/organizations/{org}/integrations/?provider_key=slack" \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN"
-
-# 2. Extract integrationId and workspace ID from response
-# 3. Use in alert rule actions
-```
-
-Slack app must be installed in workspace first via **Sentry Settings → Integrations → Slack**.
-
-## Orchestration Function
-
-```typescript
-async function configureSentryAlerts(project: string, org: string = 'emdash'): Promise<void> {
-  const baseUrl = 'https://sentry.megabyte.space/api/0';
-  const headers = {
-    'Authorization': `Bearer ${env.SENTRY_AUTH_TOKEN}`,
-    'Content-Type': 'application/json',
+```js
+export function metric(kind, query) {
+  if (!['spike', 'latency'].includes(kind)) throw Error('Unknown signal');
+  const spike = kind === 'spike';
+  if (!spike && (typeof query !== 'string' || !query.trim())) throw Error('Missing span scope');
+  const source = spike
+    ? { dataset: 'events', aggregate: 'count()', eventTypes: ['error'],
+        query: '', queryType: 0, timeWindow: 300 }
+    : { dataset: 'events_analytics_platform', aggregate: 'p95(span.duration)',
+        eventTypes: ['trace_item_span'], query: query.trim(), queryType: 1,
+        timeWindow: 600, extrapolationMode: 'unknown' };
+  return {
+    type: 'metric_issue',
+    dataSources: [{ ...source, environment: 'production' }],
+    config: spike ? { detectionType: 'percent', comparisonDelta: 3600 } : { detectionType: 'static' },
+    conditionGroup: {
+      logicType: 'any', actions: [],
+      conditions: [
+        { type: 'gt', comparison: 500, conditionResult: spike ? 75 : 50 },
+        { type: 'lte', comparison: spike ? 500 : 300, conditionResult: 0 },
+      ],
+    },
   };
-
-  // Get Slack integration ID (cached after first call)
-  const integrations = await fetch(`${baseUrl}/organizations/${org}/integrations/?provider_key=slack`, { headers });
-  const slackIntegration = (await integrations.json())[0];
-  const slackId = slackIntegration.id;
-  const workspaceId = slackIntegration.externalId;
-
-  // Create all 4 rules in parallel
-  const issueRulesUrl = `${baseUrl}/projects/${org}/${project}/rules/`;
-  const metricRulesUrl = `${baseUrl}/projects/${org}/${project}/alert-rules/`;
-
-  await Promise.all([
-    fetch(issueRulesUrl, { method: 'POST', headers, body: JSON.stringify(errorSpikeRule(project, workspaceId)) }),
-    fetch(issueRulesUrl, { method: 'POST', headers, body: JSON.stringify(newIssueRule(project, workspaceId)) }),
-    fetch(issueRulesUrl, { method: 'POST', headers, body: JSON.stringify(unhandledRejectionRule(project, workspaceId)) }),
-    fetch(metricRulesUrl, { method: 'POST', headers, body: JSON.stringify(p95LatencyRule(project, slackId)) }),
-  ]);
 }
-```
 
-## Deploy Silence Windows
-
-Suppress alerts during deploys to avoid false positives from cold starts and transient errors:
-
-```typescript
-async function silenceDuringDeploy(project: string, durationMinutes: number = 10): Promise<string> {
-  const baseUrl = 'https://sentry.megabyte.space/api/0';
-  const now = new Date();
-  const until = new Date(now.getTime() + durationMinutes * 60000);
-
-  // Mute all alert rules for the project during deploy window
-  const rules = await fetch(`${baseUrl}/projects/emdash/${project}/rules/`, {
-    headers: { 'Authorization': `Bearer ${env.SENTRY_AUTH_TOKEN}` },
-  });
-  const ruleList = await rules.json();
-
-  for (const rule of ruleList) {
-    await fetch(`${baseUrl}/projects/emdash/${project}/rules/${rule.id}/snooze/`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${env.SENTRY_AUTH_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target: 'everyone', until: until.toISOString() }),
-    });
+export async function verifyRoute(target, read) {
+  const { org, project, monitor, alert, integration, channel } = target;
+  const numeric = id => typeof id === 'string' && /^[1-9][0-9]*$/.test(id);
+  if (![org, project, monitor, alert, integration].every(numeric) ||
+      typeof channel !== 'string' || !channel.trim()) throw Error('Invalid inventory');
+  async function get(path) {
+    const res = await read('/api/0/organizations/' + org + '/' + path + '/');
+    if (res.status !== 200) throw Error('Readback HTTP ' + res.status);
+    return res.json();
   }
-
-  return until.toISOString();
+  const m = await get('detectors/' + monitor);
+  if (m.id !== monitor || m.projectId !== project || m.enabled !== true ||
+      !Array.isArray(m.workflowIds) || !m.workflowIds.includes(alert)) throw Error('Monitor drift');
+  const a = await get('workflows/' + alert);
+  if (a.id !== alert || a.organizationId !== org || a.enabled !== true ||
+      a.environment !== 'production' || !Array.isArray(a.detectorIds) ||
+      a.detectorIds.length !== 1 || a.detectorIds[0] !== monitor) throw Error('Workflow drift');
+  if (!Array.isArray(a.triggers?.actions) || a.triggers.actions.length ||
+      !Array.isArray(a.actionFilters)) throw Error('Unexpected workflow shape');
+  const [filter] = a.actionFilters;
+  if (a.actionFilters.length !== 1 || !Array.isArray(filter.actions) ||
+      filter.actions.length !== 1) throw Error('Unexpected actions');
+  const [action] = filter.actions;
+  if (action.type !== 'slack' || action.status !== 'active' ||
+      action.integrationId !== integration || action.config?.targetType !== 'specific' ||
+      action.config.targetIdentifier !== channel) throw Error('Slack drift');
+  return true;
 }
 ```
 
-### Deploy flow integration
+## Reconcile on first deployment and later changes
 
-1. `silenceDuringDeploy(project, 10)` — mute alerts
-2. `wrangler deploy` — deploy Worker
-3. Purge CDN cache — clear stale responses
-4. E2E tests on prod — verify
-5. Alerts auto-unmute after window — resume monitoring
+1. Inventory project monitors and organization workflows under `/api/0/organizations/{org}/`. Follow the next cursor while its results flag is true. Stop on partial inventory or ambiguous ownership.
+2. Confirm the installed Slack integration and approved channel by ID. Check [available actions](https://docs.sentry.io/api/monitors/list-available-alert-actions/) where supported. Verify that the app can post there.
+3. Compare the approved definitions with stored IDs and current state. For a missing metric, supply a unique name and reviewed fields to `POST projects/{project}/detectors/`. Reuse the project’s issue monitor for issue workflows.
+4. Connect the returned monitor ID through `detectorIds` on `POST workflows/`. Set the production environment, explicit triggers, action filters and notification frequency. Persist each confirmed ID immediately.
+5. Serialize changes per project. Skip unchanged resources. Review drift before updating tracked IDs. After a timeout or rate limit, reconcile inventory before retrying a write.
+6. Call `verifyRoute(target, read)` with decimal ID strings and the Slack channel ID. Provide a bounded GET adapter returning a Response from the configured Sentry origin. Validate the trigger, filters and metric configuration separately.
+7. Confirm a controlled notification, receipt in the intended channel, and recovery where configured. Record the project, rule IDs, release, timestamp and owner. Routing readback alone cannot prove delivery.
 
-## Per-Project Isolation
+## Rollout and retirement
 
-Every project gets its own alert rule set. Never use organization-wide rules — they cause noise from unrelated projects.
-
-**Naming convention** — `[{project}] {Alert Name}` — square brackets enable easy filtering in Slack.
-
-When a project is decommissioned, delete its alert rules:
-
-```bash
-# List and delete all rules for a project
-curl "https://sentry.megabyte.space/api/0/projects/{org}/{project}/rules/" \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" | \
-  jq '.[].id' | xargs -I{} curl -X DELETE \
-  "https://sentry.megabyte.space/api/0/projects/{org}/{project}/rules/{}/" \
-  -H "Authorization: Bearer $SENTRY_AUTH_TOKEN"
-```
-
-## Sentry SDK Setup (v10.50+ — Hono + Bun)
-
-```typescript
-// src/instrument.ts — dedicated @sentry/hono/bun entry point (Apr 2026)
-import * as Sentry from '@sentry/hono/bun';
-
-Sentry.init({
-  dsn: 'https://KEY@sentry.megabyte.space/ID',
-  environment: 'production',
-  tracesSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
-  release: env.VERSION,
-  integrations: [
-    Sentry.viewHierarchyIntegration(), // v10.50: DOM capture on error
-  ],
-});
-
-// Apply to Hono app
-import { sentryMiddleware } from '@sentry/hono';
-app.use('*', sentryMiddleware());
-```
-
-### DO Alarm Tracing (v10.49)
-
-```typescript
-// Durable Object alarms auto-traced by Sentry v10.49+
-// No extra config — alarm() calls get spans + error capture
-```
-
-### WorkerEntrypoint Support (v10.48)
-
-```typescript
-// Service bindings auto-instrumented via WorkerEntrypoint class
-// import { WorkerEntrypoint } from 'cloudflare:workers';
-// Sentry traces cross-worker calls automatically
-```
-
-Minimum version: `@sentry/hono@10.50.0` + `@sentry/bun@10.50.0`. Replaces `toucan-js` for new projects.
-
-## Integration with 08-deploy Skill
-
-After every first deploy, auto-run `configureSentryAlerts(projectSlug)`. Deploy skill creates rules if missing; subsequent deploys only trigger silence windows.
+- Keep alerts active while deploying, purging changed assets and verifying production. Correlate signals with release IDs and pause the rollout when user impact rises.
+- If a specific noisy rule needs an approved maintenance exception, record its scope, expiry, alternate monitor and owner. Verify restoration.
+- On retirement, review dependencies and detach only owned workflows. Preserve shared monitors and unrelated rules. Confirm the remaining routes still deliver.

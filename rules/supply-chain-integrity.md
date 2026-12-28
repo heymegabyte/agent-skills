@@ -31,79 +31,37 @@ paths:
 
 # Supply-Chain Integrity
 
-npm packages are routinely compromised (`event-stream`, `ua-parser-js`, `node-ipc`, `polyfill.io` CDN — all 2024–2026). Every transitive dependency is attack surface.
+Review changes to dependency sources, integrity records and install-time behavior before executing a new dependency tree.
 
-## Install policy: scripts off by default
+## Install policy and lockfile integrity
 
-- Always pass `--ignore-scripts` to `npm install` unless you have audited the `postinstall` chain first.
-- Re-enable scripts only for packages that explicitly need them (e.g., `esbuild`, `sharp`).
-- Document every exception in `.npmrc` with an inline comment; add `ignore-scripts=true` to `.npmrc` to enforce project-wide.
-
-See `reference/supply-chain-integrity.md` for the full implementation.
-
-## Lockfile integrity
-
-- Commit `package-lock.json` (or `pnpm-lock.yaml`). Never `.gitignore` a lockfile.
-- CI MUST use `npm ci --ignore-scripts` (or `--frozen-lockfile` / `--immutable` for pnpm/yarn) — these fail when the lockfile is out of sync with `package.json`.
-
-See `reference/supply-chain-integrity.md` for the full implementation.
+- Commit the repository's package manager lockfile. Use the locked toolchain, approved registry and isolated runner. Investigate unexpected URL or integrity changes.
+- For npm use `npm ci --ignore-scripts` for a clean locked install. Inspect project configuration and required install flags. Explicit script commands can still run.
+- For other package managers verify both frozen resolution and build-script restrictions for the installed version. Frozen resolution alone does not disable scripts.
+- Review required build steps and transitive scripts before a scoped exception. Keep production secrets outside the runner.
 
 ## Commit signing
 
-- Every commit to main must be signed. Unsigned commits can be forged by anyone with push access.
-- Enable globally via `git config --global commit.gpgsign true` (GPG) or `gpg.format ssh` (SSH / 1Password).
-- CI must verify the signature with `git log --show-signature` and exit 1 on failure.
-
-See `reference/supply-chain-integrity.md` for the full implementation.
+- Sign main-branch commits under the approved signing policy. Check the exact revision with `git verify-commit` and confirm signer authorization against trusted identities.
+- Use project-scoped signing configuration where needed. Displaying a signature alone cannot enforce trust.
 
 ## SBOM generation
 
-- Every release generates a CycloneDX SBOM from the lockfile — the audit trail for "what exactly shipped."
-- Use `npx @cyclonedx/cyclonedx-npm --output-file sbom.json`.
-- Store the SBOM in R2 alongside the deploy artifact via `wrangler r2 object put`.
+- Generate a CycloneDX inventory per release with a supported pinned tool such as `npm sbom --sbom-format=cyclonedx`. Check the exit status before accepting the file.
+- Compare lockfile, installed dependencies and shipped bundle. Record omissions, revision, artifact digest and inventory in approved protected storage.
 
-See `reference/supply-chain-integrity.md` for the full implementation.
+## Dependency checks
 
-## Socket CLI / Snyk scanning in CI
-
-- Run `npm audit --audit-level=moderate --ignore-scripts` + Socket CLI on every push and PR.
-- Socket CLI catches what `npm audit` misses: malicious install scripts, protestware, typosquatting, dependency confusion attacks, obfuscated code.
-- Generate and upload the SBOM as a CI artifact on every run.
-
-See `reference/supply-chain-integrity.md` for the full CI workflow.
-
-## npm audit gate in PR
-
-| Severity | Policy |
-|---|---|
-| critical | Blocks PR merge immediately |
-| high | Blocks PR merge — fix or pin below-vulnerable version |
-| moderate | Blocks PR merge — 7-day grace period with tracked issue |
-| low | Warning only — tracked in dependency audit backlog |
-
-- If a vulnerability has no fix, pin to the last clean version and open a tracked issue. Never suppress with `--audit-level=none`.
+- Run `npm audit --audit-level=moderate --ignore-scripts` and the approved supplemental scanner on a local or approved independent runner.
+- Confirm registry disclosure is authorized. Separate unavailable scans from clean reports. Keep GitHub Actions disabled by default.
+- Block critical and high findings. Moderate findings require remediation or a documented, authorized exception expiring within seven days. Track low findings.
+- Verify a supported remediation or replacement against the dependency tree and rerun tests. Avoid automatic forced upgrades.
 
 ## Publishing policy
 
-- Only Brian's npm account publishes. 2FA required (`auth-and-writes`).
-- No automation token publishes critical packages without a human 2FA approval step.
-- Always allowlist `files` in `package.json` — omitting it accidentally publishes `.env`, `secrets/`, and build artifacts.
+- Maintain a package file allowlist. Inspect the packed archive, including implicit inclusions, before release. Exercise a clean offline install.
 
-See `reference/supply-chain-integrity.md` for the full implementation.
-
-## Anti-patterns
-
-- `npm install` without `--ignore-scripts` — one malicious `postinstall` = full shell access.
-- Committing `node_modules/` — makes lockfile irrelevant; all supply-chain scanning skips it.
-- Suppressing `npm audit` with `--audit-level=none` — silent vulnerabilities ship to prod.
-- Using `latest` tag in `package.json` — a compromised release auto-deploys.
-- Sharing a single npm automation token across all projects — one breach = all projects.
-- No SBOM = no audit trail = no forensics when an incident occurs.
-
-## Cross-links
-
-- `[[lint-doctrine]]` — `npm audit` gate is part of the lint + CI gate stack
-- `[[secret-provisioning]]` — npm token is a secret; rotation cadence applies
-- `[[ci-cd-pipeline]]` — SBOM upload and audit gate belong in CI, not local dev
-- `[[autonomous-engineering]]` — new dependency additions are `review-recommended` tier
-- `[[drift-detection]]` — outdated lockfile with known-vulnerable packages = drift, fixed in-turn
+- Restrict publication to Brian's approved npm identity and explicit release authorization. Retain required two-factor approval for critical releases.
+- Use trusted publishing only when an authorized runner and package policy support the required approvals. Never share publishing credentials across projects.
+- Verify registry version, tag and integrity against the reviewed artifact before retrying an ambiguous publish.
+- See [the release reference](../reference/supply-chain-integrity.md) and [[github-actions-manual-only]].

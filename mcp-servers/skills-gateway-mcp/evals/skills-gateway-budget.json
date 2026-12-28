@@ -1,0 +1,42 @@
+{
+  "server": "skills-gateway-mcp",
+  "tests": [
+    {
+      "id": "list-tools-cost-is-bounded",
+      "tool": "__meta_list_tools",
+      "expected_tool_count_max": 3,
+      "max_listing_chars": 4000,
+      "scoring": "__meta_list_tools"
+    },
+    {
+      "id": "search-result-is-cheap",
+      "tool": "search_skills",
+      "input": { "query": "deploy cloudflare workers", "max_results": 5 },
+      "max_result_chars": 6000,
+      "scoring": "schema-valid"
+    },
+    {
+      "id": "section-load-is-cheaper-than-full-load",
+      "tool": "load_skill",
+      "input": { "name": "architecture-and-stack", "sections": ["Reliability"] },
+      "max_result_chars": 12000,
+      "expected_contains": ["Reliability"],
+      "scoring": "section-budget"
+    },
+    {
+      "id": "min-result-is-present",
+      "tool": "search_skills",
+      "input": { "query": "testing" },
+      "min_result_chars": 20,
+      "scoring": "schema-valid"
+    },
+    {
+      "id": "reject-max-results-above-limit",
+      "tool": "search_skills",
+      "input": { "query": "testing", "max_results": 100 },
+      "expected_is_error": true,
+      "expected_contains": ["Invalid arguments for search_skills"],
+      "scoring": "error-shape"
+    }
+  ]
+}

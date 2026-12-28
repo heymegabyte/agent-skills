@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce incorrect history with local substitutions and redirected Git variables.
+- [x] 1.2 Protect history selection and clarify offline qualification.
+- [x] 1.3 Exercise real Git, package and consumer checks.

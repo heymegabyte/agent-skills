@@ -1,5 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { writeDeliveryFiles } from './delivery-output.ts';
 
 import type { CompiledArtifact } from './swarm-execution-kernel.ts';
 import type { McpCatalogScope } from './mcp-catalog-scope.ts';
@@ -114,41 +113,81 @@ export function compileHydratedDeliveryScope(scope: HydratedDeliveryScope, schem
   const ledger = { schemaVersion: 1, traceId: `TRACE:${scope.changeId}`, changeId: scope.changeId, sourceRevision: scope.sourceRevision, records };
   const errors = validateDeliveryTraceInstance(schema, ledger);
   if (errors.length) throw new Error(`Compiled delivery trace is invalid: ${errors.join('; ')}`);
-  return { artifacts, ledgerPath: 'delivery-trace.json', ledger };
+  return { artifacts, ledgerPath: 'delivery-trace.json', ledger: structuredClone(ledger) };
 }
 
-export function writeCompiledDeliveryBundle(output: string, bundle: CompiledDeliveryBundle): void {
-  for (const artifact of bundle.artifacts) {
-    const target = join(output, artifact.path); mkdirSync(dirname(target), { recursive: true });
-    const temporary = `${target}.${process.pid}.tmp`; writeFileSync(temporary, artifact.content); renameSync(temporary, target);
-  }
-  const ledgerTarget = join(output, bundle.ledgerPath); mkdirSync(dirname(ledgerTarget), { recursive: true });
-  const temporary = `${ledgerTarget}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(bundle.ledger, null, 2)}\n`); renameSync(temporary, ledgerTarget);
+export function writeCompiledDeliveryBundle(
+  output: string, bundle: CompiledDeliveryBundle, inputs: readonly string[] = [],
+): void {
+  writeDeliveryFiles(output, [
+    ...bundle.artifacts,
+    { path: bundle.ledgerPath, content: JSON.stringify(bundle.ledger, null, 2) + '\n' },
+  ], inputs);
 }
 
 export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: TaskDeliveryEvidence[], schema: Record<string, unknown>) {
-  const next = structuredClone(ledger);
-  const byTask = new Map(evidence.map((item) => [item.taskId, item]));
   const completion: Array<{ requirementId: string; taskId: string; checkboxComplete: boolean; complete: boolean; missingEdges: string[] }> = [];
+  const reject = (errors: string[]) => ({ ledger: structuredClone(ledger), completion, valid: false, errors, complete: false });
+  const errors = validateDeliveryTraceInstance(schema, ledger);
+  if (errors.length) return reject(errors);
+  if (!Array.isArray(evidence)) return reject(['Expected an array of task evidence']);
+
+  const next = structuredClone(ledger);
+  const taskIds = new Set<string>(next.records.map(({ task }: { task: { id: string } }) => task.id));
+  const byTask = new Map<string, TaskDeliveryEvidence>();
+  for (const [index, item] of structuredClone(evidence).entries()) {
+    if (!taskIds.has(item?.taskId)) return reject([`Unknown task at evidence[${index}]: ${item?.taskId}`]);
+    if (byTask.has(item.taskId)) return reject([`Duplicate task evidence: ${item.taskId}`]);
+    if (item.checkboxComplete !== undefined && typeof item.checkboxComplete !== 'boolean') {
+      return reject([`Invalid checkboxComplete for ${item.taskId}`]);
+    }
+    byTask.set(item.taskId, item);
+  }
+
   for (const record of next.records) {
     const observed = byTask.get(record.task.id);
-    if (observed?.codePaths) record.implementation = { state: 'implemented', codePaths: observed.codePaths };
-    if (observed?.verification) record.verification = observed.verification;
-    if (observed?.integration) record.integration = observed.integration;
-    if (observed?.delivery) record.delivery = observed.delivery;
-    if (observed?.blockers) record.blockers = observed.blockers;
+    if (!observed) continue;
+    if (observed.codePaths !== undefined) record.implementation = { state: 'implemented', codePaths: observed.codePaths };
+    if (observed.verification !== undefined) record.verification = observed.verification;
+    if (observed.integration !== undefined) record.integration = observed.integration;
+    if (observed.delivery !== undefined) {
+      for (const stage of ['release', 'production']) {
+        if (observed.delivery?.[stage]?.applicability !== record.delivery[stage].applicability) {
+          errors.push(`Task ${record.task.id} must preserve ${stage} applicability`);
+        }
+      }
+      const previous = record.delivery;
+      if (previous.release.applicability === 'required' && Array.isArray(observed.delivery?.consumers)) {
+        const incoming = new Set(observed.delivery.consumers.map((item: { id?: string } | null) => item?.id));
+        for (const consumer of previous.consumers) {
+          const placeholder = consumer.status === 'pending' && consumer.id === `CONSUMER:${record.task.id}`
+            && consumer.lockfilePath === `pending/${record.task.id}.lock`;
+          if (!placeholder && !incoming.has(consumer.id)) {
+            errors.push(`Task ${record.task.id} must preserve consumer ${consumer.id}`);
+          }
+        }
+      }
+      record.delivery = observed.delivery;
+    }
+    if (observed.blockers !== undefined) record.blockers = observed.blockers;
+  }
+  errors.push(...validateDeliveryTraceInstance(schema, next));
+  if (errors.length) return reject(errors);
+
+  for (const record of next.records) {
+    const observed = byTask.get(record.task.id);
     const missingEdges: string[] = [];
     if (record.implementation.state !== 'implemented' || !record.implementation.codePaths.length) missingEdges.push('code');
     if (record.verification.status !== 'pass' || !record.verification.receipts.length) missingEdges.push('verification');
     if (record.integration.status !== 'integrated' || record.integration.integratedCommit !== record.integration.testedTree || record.integration.remote.status !== 'observed-main' || record.integration.remote.observedSha !== record.integration.integratedCommit) missingEdges.push('integrated-remote-commit');
+    else if (!['pass', 'not-applicable'].includes(record.integration.remote.ciStatus)) missingEdges.push('ci');
     if (record.delivery.release.applicability === 'required' && record.delivery.release.status !== 'published') missingEdges.push('release');
     if (record.delivery.release.applicability === 'required' && record.delivery.consumers.some((consumer: any) => consumer.status !== 'adopted' || consumer.resolvedVersion !== record.delivery.release.version)) missingEdges.push('consumer');
     if (record.delivery.production.applicability === 'required' && record.delivery.production.status !== 'observed') missingEdges.push('production');
     if (record.blockers.some((blocker: any) => blocker.status === 'active')) missingEdges.push('blocker');
     completion.push({ requirementId: record.requirement.id, taskId: record.task.id, checkboxComplete: observed?.checkboxComplete === true, complete: missingEdges.length === 0, missingEdges });
   }
-  const errors = validateDeliveryTraceInstance(schema, next);
-  return { ledger: next, completion, valid: errors.length === 0, errors, complete: errors.length === 0 && completion.every((item) => item.complete) };
+  return { ledger: next, completion, valid: true, errors, complete: completion.every((item) => item.complete) };
 }
 
 export function queryDeliveryTrace(ledger: Record<string, any>, query: { requirementId?: string; taskId?: string }) {

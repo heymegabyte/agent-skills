@@ -17,32 +17,23 @@ paths:
   - "agents/resource-broker.md"
 ---
 
-# Account Entitlements — Spend Credits Before They Expire
+# Account Entitlements
 
-Every paid account carries entitlements beyond the headline product: promotional credits, included quotas, bundled perks. Untracked entitlements expire unspent while we burn metered dollars — that is waste, not thrift.
+Use verified benefits for authorized work before they expire. Access to a dashboard alone grants no spending authority.
 
-## Spend order (always)
+## Spend order
 
-1. **Expiring promo credits** — free capacity with a deadline; route burst work here first.
-2. **Included plan quota** — already paid; use before anything metered.
-3. **Prepaid credit balances** — paid but not expiring soon.
-4. **Metered API spend** — last resort for work a credit-backed surface could do.
+1. Prefer expiring promotional credit when the workload qualifies and the grant covers its expected cost.
+2. Check included quota and prepaid balances against expiry, service scope, region and remaining allowance.
+3. Use metered capacity only within explicit budget, provider and data-handling limits. Check overage settings first.
 
-## Live inventory (dated; prune at expiry; never fabricate — user-confirmed or web-verified only)
+## Inventory and routing
 
-- **Claude Code cloud sessions** (verified 2026-10-04): one-time $250/account on Max, $100 on Pro — subscribers active 2026-09-23 (GA date). **CLAIM by 2026-10-07** via `/claim-credit` in Claude Code (≥2.1.281; claude.ai sign-in, not API key; GitHub linked) or claude.ai/code. **Expires 2026-11-04.** Credit sits OUTSIDE plan limits. Launch: `claude --cloud`, claude.ai/code, desktop "Cloud", or mobile Code tab.
-
-## Cloud-session credit strategy (until 2026-11-04)
-
-- Claim on EVERY eligible account immediately — one credit per account; multi-account = multiplied capacity.
-- Route burst + unattended work there: round-sweeps, migration fan-outs, E2E farms, parallel subagent batches. Cloud sessions reward spec-file briefs (you are not watching).
-- Local Opus quota is preserved for interactive judgment work; hitting local limits mid-task → move the task to a cloud session (see [[opus-quota-fallback]] — claimed cloud credit is the relief valve BEFORE deferring to the Monday reset).
-- Zero Data Retention orgs: cloud sessions unavailable — inventory entry does not apply.
+- Verify the active account and current terms through approved billing evidence. Record only a non-sensitive reference, verification date, claim deadline, expiry and restrictions.
+- The historical Claude cloud promotion ending 2026-11-04 is expired. Do not count it as available credit or a quota fallback.
+- Never distribute work across accounts to evade limits. Check [[agent-provider-policy]], [[model-routing]] and [[opus-quota-fallback]] before selecting capacity.
 
 ## Maintenance
 
-- Cost-relevant session start: scan inventory; today past an `Expires` date → delete the entry (this file, same turn).
-- New vendor/account onboarded: inventory its entitlements from the billing/credits dashboard; record claim-by + expiry dates here.
-- New promo announced: verify (official source), add dated entry, cross-link the surface it subsidizes.
-
-Related: [[model-routing]] · [[opus-quota-fallback]] · [[prompt-cache]].
+- Keep account-specific balances in restricted records. Remove expired entries from active inventory and retain required audit history.
+- Confirm benefit application and remaining spend after the run. Report absent or delayed billing data as unverified.

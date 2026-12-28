@@ -2,9 +2,9 @@
   "_generated_by": "bin/gen-harness-manifests.mjs — do not edit directly",
   "policy": {
     "id": "operational-prompt-hydration",
-    "version": "1.0.0",
+    "version": "1.6.0",
     "source": "policies/operational-prompt-hydration.md",
-    "source_digest": "sha256:4833e290e756aecb61e14bdcff1be6f01137730bc3a27b7445eb1a78dcad960e"
+    "source_digest": "sha256:0eb902481d733e86770ae77d95ffde6ac71f594cbde7feea8bb48a6e306b77f5"
   },
   "name": "heymegabyte-skills",
   "version": "7.2.1",
@@ -104,8 +104,20 @@
       "id": "cf-integrations-reference"
     },
     {
+      "path": "../mcp-estate-control-plane/SKILL.md",
+      "id": "mcp-estate-control-plane"
+    },
+    {
       "path": "../openclaw-integration/SKILL.md",
       "id": "openclaw-integration"
+    },
+    {
+      "path": "../paperclip-operations/SKILL.md",
+      "id": "paperclip-operations"
+    },
+    {
+      "path": "../paperclip-stage-verdict/SKILL.md",
+      "id": "paperclip-stage-verdict"
     }
   ]
 }

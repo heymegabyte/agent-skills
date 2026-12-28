@@ -1,226 +1,55 @@
 #!/usr/bin/env node
-/**
- * skill-quality-scores.mjs
- *
- * Scans all SKILL.md files in the plugin and scores each on 6 quality dimensions:
- *   1. Description quality (length ≥60 chars, specificity)
- *   2. Examples in body (code blocks or bullet examples)
- *   3. Cross-link count ([[...]] references)
- *   4. Budget marker present (<!-- budget: ~N -->)
- *   5. Pack membership (assigned to at least one pack)
- *   6. Frontmatter completeness (metadata, triggers, paths)
- *
- * Usage:
- *   node bin/skill-quality-scores.mjs [--threshold <N>]
- *
- *   --threshold <N>  Only show skills below this total score (default: 0 = all).
- *
- * Output: ranked table to stdout.
- */
+/** Rank the canonical catalog. Use --threshold N for totals below N or --pack NAME for one pack. */
+import { bodyEvidence, inventory, options } from './lib/skill-health.mjs';
 
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, basename } from 'node:path';
-import { argv, exit } from 'node:process';
-
-const PLUGIN_ROOT = new URL('..', import.meta.url).pathname;
-
-function parseArgs() {
-  const idx = argv.indexOf('--threshold');
-  const threshold = idx !== -1 && argv[idx + 1] ? parseInt(argv[idx + 1], 10) : 0;
-  return { threshold };
+const maxima = { descScore: 6, exampleScore: 3, linkScore: 3, budgetScore: 3, packScore: 3, metadataScore: 5 };
+const maximum = Object.values(maxima).reduce((sum, score) => sum + score, 0);
+function bodySignals(body) {
+  const { text, examples, budget } = bodyEvidence(body);
+  const bullets = (text.match(/^ {0,3}[-+*]\s+\S/gm) ?? []).length;
+  const links = new Set([...text.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(match => match[1].trim()).filter(Boolean));
+  return {
+    exampleScore: examples >= 3 ? 3 : examples ? 2 : bullets >= 5 ? 1 : 0,
+    linkScore: links.size >= 10 ? 3 : links.size >= 5 ? 2 : links.size ? 1 : 0,
+    budgetScore: budget === null ? 0 : 3,
+  };
 }
 
-function findSkillDirs(root) {
-  const entries = readdirSync(root);
-  return entries
-    .filter(e => /^\d{2}-/.test(e) && statSync(join(root, e)).isDirectory())
-    .sort();
-}
-
-function loadFrontmatter(filePath) {
-  const raw = readFileSync(filePath, 'utf8');
-  const fmMatch = raw.match(/^---\n([\s\S]*?)\n---/);
-  if (!fmMatch) return { frontmatter: {}, body: raw, raw };
-  const body = raw.slice(fmMatch[0].length).trim();
-  const lines = fmMatch[1].split('\n');
-  const frontmatter = {};
-  let currentKey = null;
-  for (const line of lines) {
-    const headerMatch = line.match(/^(\w[\w-]*?):\s*(.*)/);
-    if (headerMatch) {
-      currentKey = headerMatch[1];
-      frontmatter[currentKey] = headerMatch[2].replace(/^["']|["']$/g, '');
-    } else if (currentKey && /^\s{2}/.test(line)) {
-      frontmatter[currentKey] += '\n' + line.trim();
-    }
-  }
-  return { frontmatter, body, raw };
-}
-
-function scoreDescription(desc) {
-  let score = 0;
-  if (!desc || desc.length < 10) return 0;
-  // Length score (0-3)
-  if (desc.length >= 60) score += 3;
-  else if (desc.length >= 30) score += 2;
-  else score += 1;
-  // Specificity signals (0-3)
-  const signals = ['Cloudflare', 'Workers', 'D1', 'R2', 'KV', 'Zod', 'Drizzle',
-    'shadcn', 'TanStack', 'Tailwind', 'Hono', 'Playwright', 'Vitest',
-    'React', 'Angular', 'Vite', 'D1', 'Inngest', 'Resend', 'PostHog',
-    'Sentry', 'Lighthouse', 'axe', 'WCAG', 'CLS', 'LCP', 'INP', 'CWV'];
-  const matches = signals.filter(s => desc.includes(s));
-  score += Math.min(matches.length, 3);
-  return score;
-}
-
-function scoreExamples(body) {
-  // Check for code blocks or bullet examples
-  const codeBlocks = (body.match(/```/g) || []).length / 2;
-  if (codeBlocks >= 3) return 3;
-  if (codeBlocks >= 1) return 2;
-  const bullets = (body.match(/^- /g) || []).length;
-  if (bullets >= 5) return 1;
-  return 0;
-}
-
-function scoreCrossLinks(body) {
-  const links = (body.match(/\[\[([^\]]+)\]\]/g) || []).length;
-  if (links >= 10) return 3;
-  if (links >= 5) return 2;
-  if (links >= 1) return 1;
-  return 0;
-}
-
-function scoreBudget(raw) {
-  return /<!--\s*budget:\s*~\d+\s*-->/.test(raw) ? 3 : 0;
-}
-
-function scorePackMembership(frontmatter) {
-  const pack = frontmatter.pack || '';
-  if (pack && pack !== 'none') return 3;
-  // Check if file mentions pack membership in body
-  return 0;
-}
-
-function scoreFrontmatter(frontmatter) {
-  let score = 0;
-  if (frontmatter.name) score += 1;
-  if (frontmatter.description) score += 1;
-  if (frontmatter['metadata.version'] || frontmatter.metadata) score += 1;
-  if (frontmatter.triggers || frontmatter.when_to_use) score += 1;
-  if (frontmatter.paths || frontmatter['pack']) score += 1;
-  return score;
-}
-
-function buildReport(skillDirs, root) {
-  const results = [];
-
-  for (const dir of skillDirs) {
-    const skillPath = join(root, dir, 'SKILL.md');
-    if (!existsSync(skillPath)) {
-      results.push({
-        skill: dir,
-        description: '(no SKILL.md)',
-        descScore: 0, exampleScore: 0, linkScore: 0,
-        budgetScore: 0, packScore: 0, fmScore: 0,
-        total: 0,
-      });
-      continue;
-    }
-
-    const { frontmatter, body, raw } = loadFrontmatter(skillPath);
-    const desc = frontmatter.description || '';
-    const ds = scoreDescription(desc);
-    const es = scoreExamples(body);
-    const ls = scoreCrossLinks(body);
-    const bs = scoreBudget(raw);
-    const ps = scorePackMembership(frontmatter);
-    const fs = scoreFrontmatter(frontmatter);
-    const total = ds + es + ls + bs + ps + fs;
-
-    results.push({
-      skill: dir,
-      description: desc.slice(0, 60) + (desc.length > 60 ? '...' : ''),
-      descScore: ds,
-      exampleScore: es,
-      linkScore: ls,
-      budgetScore: bs,
-      packScore: ps,
-      fmScore: fs,
-      total,
-    });
-  }
-
-  results.sort((a, b) => a.total - b.total);
-  return results;
-}
-
-function printReport(report, threshold) {
-  console.log();
-  console.log('Skill Quality Scores');
-  console.log('='.repeat(96));
-  console.log();
-  console.log(
-    'Skill'.padEnd(36) +
-    'Desc'.padEnd(6) +
-    'Exmp'.padEnd(6) +
-    'Link'.padEnd(6) +
-    'Budg'.padEnd(6) +
-    'Pack'.padEnd(6) +
-    'Fm'.padEnd(6) +
-    'Total'.padEnd(6)
-  );
-  console.log('-'.repeat(96));
-
-  for (const r of report) {
-    if (threshold > 0 && r.total >= threshold) continue;
-    console.log(
-      r.skill.padEnd(36) +
-      String(r.descScore).padEnd(6) +
-      String(r.exampleScore).padEnd(6) +
-      String(r.linkScore).padEnd(6) +
-      String(r.budgetScore).padEnd(6) +
-      String(r.packScore).padEnd(6) +
-      String(r.fmScore).padEnd(6) +
-      String(r.total).padEnd(6)
-    );
-  }
-
-  console.log();
-  const totalSkills = report.length;
-  const avg = report.reduce((s, r) => s + r.total, 0) / totalSkills;
-  const max = Math.max(...report.map(r => r.total));
-  const min = Math.min(...report.map(r => r.total));
-  console.log(`Skills scanned: ${totalSkills}  |  Avg: ${avg.toFixed(1)}  |  Max: ${max}  |  Min: ${min}`);
-  console.log(`Max possible: 18 (3+3+3+3+3+5) — per dimension: Desc(3) Exmp(3) Link(3) Budg(3) Pack(3) FM(5)`);
-  console.log();
-
-  // Improvement candidates (below median)
-  const median = report[Math.floor(report.length / 2)].total;
-  const below = report.filter(r => r.total <= median && r.total > 0);
-  if (below.length) {
-    console.log('Improvement candidates (at or below median):');
-    for (const r of below.slice(0, 5)) {
-      const zeros = [];
-      if (r.descScore === 0) zeros.push('desc');
-      if (r.exampleScore === 0) zeros.push('examples');
-      if (r.linkScore === 0) zeros.push('cross-links');
-      if (r.budgetScore === 0) zeros.push('budget');
-      if (r.packScore === 0) zeros.push('pack');
-      if (r.fmScore < 3) zeros.push('frontmatter');
-      console.log(`  ${r.skill.padEnd(36)} score=${r.total}/18  missing: ${zeros.join(', ')}`);
-    }
-    console.log();
-  }
+export function scoreSkill({ dir, description, body, packs, metadataScore }) {
+  const signals = new Set(description.match(/\b(?:Cloudflare|Workers|D1|R2|KV|Zod|Drizzle|shadcn|TanStack|Tailwind|Hono|Playwright|Vitest|React|Angular|Vite|Inngest|Resend|PostHog|Sentry|Lighthouse|axe|WCAG|CLS|LCP|INP|CWV)\b/g));
+  const length = description.length >= 60 ? 3 : description.length >= 30 ? 2 : description.length >= 10 ? 1 : 0;
+  const descScore = length ? length + Math.min(signals.size, 3) : 0;
+  const packScore = /^\d\d-/.test(dir) ? (packs.length ? 3 : 0) : null;
+  const scores = { descScore, ...bodySignals(body), packScore, metadataScore };
+  const total = Object.values(scores).reduce((sum, score) => sum + (score ?? 0), 0);
+  return { dir, ...scores, total, possible: maximum - (packScore === null ? maxima.packScore : 0) };
 }
 
 function main() {
-  const { threshold } = parseArgs();
-  const root = PLUGIN_ROOT;
-  const skillDirs = findSkillDirs(root);
-  const report = buildReport(skillDirs, root);
-  printReport(report, threshold);
+  const values = options({ threshold: { type: 'string', default: '0' } });
+  const threshold = Number(values.threshold);
+  if (!/^\d+$/.test(values.threshold) || !Number.isSafeInteger(threshold)) throw new Error('Expected a nonnegative integer threshold');
+  const rows = inventory(values.pack).skills
+    .map(scoreSkill).sort((a, b) => a.total - b.total || a.dir.localeCompare(b.dir));
+  const visible = rows.filter(row => !threshold || row.total < threshold);
+  console.log('Skill Quality Scores\nSkill\tDesc\tExmp\tLink\tBudg\tPack\tFm\tTotal');
+  for (const row of visible) {
+    console.log([row.dir, ...Object.keys(maxima).map(key => row[key] ?? 'N/A'), row.total + '/' + row.possible].join('\t'));
+  }
+  console.log('Skills scanned: ' + rows.length + ' | Shown: ' + visible.length + ' | Max possible: ' + maximum + ' (20 without packs)');
+  if (!rows.length) return;
+  const middle = Math.floor(rows.length / 2);
+  const median = (rows[middle].total + rows[Math.floor((rows.length - 1) / 2)].total) / 2;
+  const avg = rows.reduce((sum, row) => sum + row.total, 0) / rows.length;
+  console.log('Avg: ' + avg.toFixed(1) + ' | Median: ' + median + ' | Max: ' + rows.at(-1).total + ' | Min: ' + rows[0].total);
+  const candidates = visible.filter(row => row.total <= median && row.total < row.possible).slice(0, 5);
+  for (const row of candidates) {
+    const gaps = Object.keys(maxima).filter(key => row[key] !== null && row[key] < maxima[key]);
+    console.log('  ' + row.dir + ' score=' + row.total + '/' + row.possible + ' review: ' + gaps.join(', '));
+  }
 }
 
-main();
+if (import.meta.main) {
+  try { main(); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+}

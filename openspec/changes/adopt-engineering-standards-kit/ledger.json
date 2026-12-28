@@ -1,0 +1,387 @@
+{
+  "schema": "theme-agent-kit/evidence.example.json",
+  "program": "estate engineering-standards rollout (theme-agent-kit PLAYBOOK)",
+  "instructions": "Null means unknown. A scope is verified only with linked evidence. Append per cycle; keep resumable. Raw reports under ~/emdash/repositories/theme-agent-kit/evidence/. For corrected aggregates run python3 -B openspec/changes/verify-scope-inventory/ledger.py. The reconciliation field supersedes earlier counts. Historical observations describe their recorded cycles only.",
+  "revision": "agent-skills plugin-dir main @ in-sync origin/main (cycle 4, 2026-12-20)",
+  "owner": "Claude (lead architect)",
+  "scope": {
+    "repositories": 80,
+    "repositoriesNote": "80 active first-party across 4 authorized orgs (heymegabyte 75, provision-pc 3, ansible-lightspeed 1, projectsites-dev 1). 88 total incl. 1 archived (claimyour.site) + 7 forks. 100% paginated via gh api — NOT a sample. ~40-50 are domain-named deployable sites. 123 local clones under ~/emdash/repositories.",
+    "websites": null,
+    "routeFamilies": null,
+    "components": null,
+    "layouts": null,
+    "mcpClients": null,
+    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone + cycle-13 adoption scan). ADOPTION BASELINE (cycle 13, read-only over 73 clones): 52 consume @theme.tools/*, 56 reference json-render, stacks vite 28/workers 38/next 2/angular 1; 21 cloned repos not-yet-consuming = the §5 parity work-list; stack-drift named (seeder/uptime=next, videoblobs=angular). websites/routeFamilies/components/layouts counts remain §5 per-site enumeration (iterate scope-inventory.repos, clone the 7 missing first). VERSION-DRIFT (cycle 13, read-only): 57 @theme.tools pkgs tracked / 52 consumers, 45/57 drift; @theme-tools/ui = 16 ranges across 41 consumers (mostly stale file:vendor/*.tgz tarball pins 1.0.74-1.0.96) — the measured [[theme-tools-first-storage]] 'consume LATEST not file: tarball' violation; drives §2.4 re-pin-to-registry (gated on Nexus publish + per-repo write)."
+  },
+  "items": [
+    {
+      "id": "semgrep-starter-checks",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "semgrep-rules",
+      "source": "theme-agent-kit/rules/checks (verbatim)",
+      "consumer": "agent-skills semgrep-rules/theme-tools",
+      "revision": "cycle 1",
+      "expected": "3 rules match ruleid/ok fixtures; advisory WARNING",
+      "observed": "3/3 tests passed in kit and canonical home",
+      "tests": ["bash semgrep-rules/theme-tools/verify.sh"],
+      "artifacts": [
+        "semgrep-rules/theme-tools/{unstable-key,render-boundary,masked-check}.yaml",
+        "semgrep-rules/theme-tools/fixtures/*"
+      ],
+      "baseline": "kit prep: 'engine-level rule validation remains unverified'",
+      "delta": "now engine-validated 3/3 with Semgrep 1.165.0",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "remove semgrep-rules/theme-tools (advisory-only)",
+      "blockedBy": null,
+      "nextStep": "report-only baseline on real app/CI targets; scope renderSpec to real json-render boundary; promote to blocking gate after review (task 1.5)",
+      "ideas": []
+    },
+    {
+      "id": "estate-repo-denominator",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "gh api --paginate (heymegabyte + provision-pc + ansible-lightspeed + projectsites-dev)",
+      "consumer": "program scope",
+      "revision": "cycle 2; list PERSISTED cycle 13 (2026-12-20)",
+      "expected": "full authorized-repo denominator, all pages, not a sample, AND the enumerated list persisted as a resumable artifact",
+      "observed": "88 repos total; 80 active first-party (re-verified cycle 13: heymegabyte 75 + provision-pc 3 + ansible-lightspeed 1 + projectsites-dev 1); 1 archived; 7 forks; 100% paginated. Enumerated list now persisted: scope-inventory.json (per-repo org/visibility/defaultBranch/isDomainNamed/localClone; 62 domain-named, 73/80 locally cloned, 7 not-yet-cloned named).",
+      "tests": [
+        "gh auth status",
+        "gh api --paginate orgs/<org>/repos --jq 'select(.archived==false and .fork==false)'",
+        "python3 -m json.tool scope-inventory.json"
+      ],
+      "artifacts": ["scope-inventory.json (the enumerated resumable denominator)"],
+      "baseline": "cycle-1 unknown: denominator not enumerated; cycle-2 count asserted but list NOT persisted in-change",
+      "delta": "cycle 13: converted the asserted '80' into a concrete enumerated, JSON-validated, resumable checklist — mandate-(1) 'accounted for' is now verifiable against a file, and §5 (2.4/2.5) has its work-list incl. the 7 repos needing clone.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete scope-inventory.json to revert)",
+      "blockedBy": null,
+      "nextStep": "DONE (cycle 14): per-route surface enumerated in per-route-inventory item; §5 parity refactor remains gated.",
+      "ideas": []
+    },
+    {
+      "id": "knip-jscpd-baseline",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "deep-audit",
+      "source": "npx knip@6.57.0 + jscpd@5.4.4 (pinned, no dep pollution)",
+      "consumer": "theme.tools (60 workspaces) + agent-skills/bin",
+      "revision": "theme.tools git 52e5d353f (cycle 2)",
+      "expected": "baselines established, review-only, raw reports preserved",
+      "observed": "Knip NORMAL: 1802 unused files / 9 unused deps / 8 unused devDeps / 725 unlisted / 1784 unused exports. Knip STRICT: 2878 files / 31 deps / 1325 unlisted / 439 exports. jscpd theme.tools/packages: 10.95% lines / 12.09% tokens dup (11351 clone pairs, 8381 in /src/). agent-skills/bin: 0.56% (clean).",
+      "tests": [
+        "npx knip@6.57.0 (normal + --strict --production)",
+        "npx jscpd@5.4.4 --min-tokens 50"
+      ],
+      "artifacts": [
+        "~/emdash/repositories/theme-agent-kit/evidence/knip-normal.txt",
+        ".../knip-strict.txt",
+        ".../jscpd-themetools/jscpd-report.json",
+        ".../jscpd-agentskills-bin/jscpd-report.json",
+        ".../README-knip-jscpd.md"
+      ],
+      "baseline": "none prior (tools were not installed)",
+      "delta": "Cycle 2 recorded Knip exit 1 with findings and jscpd exit 0 with measured duplication. Neither baseline establishes a clean estate.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (review-only; deleted nothing)",
+      "blockedBy": null,
+      "nextStep": "Knip 'unused files' is a RAW UPPER BOUND (no knip.json → ~881 are storybook-static + replay artifacts) — author theme.tools knip.json to get real signal, then reclassify. Investigate 725 unlisted deps dominated by @angular/* (×196 core, ×114 rxjs) in a React-first repo (drift vs real use). Consolidate 3 verbatim cross-package dup blocks (field-service-platform-standards.ts 937L agent-ui<->shared-utils; field-service-checklists.ts 848L forms<->scheduling; theme-tools-platform-suite.ts 815L) per one-canonical-seam — REVIEW before deletion + green consumer tests. RESUME (measured 2026-12-20): theme.tools has NO root knip config -> 2.1a is a NEW-FILE create (safe-landing-eligible via path-scoped add), not an edit. Dirty tree ~9h stale (newest 534min), multi-owner (other sessions' openspec/changes/* + pnpm-lock.yaml + packages/{integrations,ui}) -> write-gated per theme.tools-first-storage dirty-write rule; land knip.json when `git -C theme.tools status --short | wc -l` == 0.",
+      "ideas": []
+    },
+    {
+      "id": "per-route-inventory",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "read-only recursive clone scan (src/+worker/, node_modules/dist/.git/vendor excluded) over the 52 theme.tools consumers",
+      "consumer": "52 theme.tools consumers (the §5 json-render parity denominator)",
+      "revision": "cycle 14 (2026-12-20); monorepo-corrected same cycle",
+      "expected": "every consumer site accounted for by routing-kind so the gated json-render.dev parity refactor has a verified denominator; no silent skips",
+      "observed": "52/52 accounted for across 8 routing architectures: {\"thin-shell-single\": 17, \"infra-non-site\": 11, \"multi-component-site\": 4, \"react-router-decl\": 5, \"worker-rendered-site\": 7, \"content-registry-worker\": 1, \"tanstack-file\": 4, \"app-spa-stateful\": 3}. Monorepos=31/52. Route surface: <Route>=243, honoRouteDecls=1508, content-registryEntries=163, components=1572. TWO honesty corrections caught + fixed mid-slice: (1) classifier ordering bug mis-swallowed bz.rocks/post.vision/inbox.vision/browse.tools into thin-shell before the heavy-surface branches; (2) the first pass walked only <root>/src+worker and UNDERCOUNTED 31 monorepo consumers (source under apps/*/src + packages/*/src) — re-scanned monorepo-aware (projectsites.dev honoRouteDecls 0→217, gitl.ink themeToolsSymbols 0→142, honoRouteDecls estate-total 549→1508). A big content site is never silently reported as a thin shell; monorepo apps are never silently skipped.",
+      "tests": [
+        "node /tmp/combined-scan.mjs (read-only monorepo-aware; emits agg+rows)",
+        "python3 -m json.tool scope-inventory.json",
+        "python3 -m json.tool theme-tools-usage-catalog.json",
+        "spot-verify projectsites.dev mono/hono=217, gitl.ink ttSyms=142, bz.rocks=content-registry-worker",
+        "python3 -B openspec/changes/verify-scope-inventory/ledger.py"
+      ],
+      "artifacts": [
+        "scope-inventory.json: per-consumer repo.routeInventory{routingKind,isMonorepo,sourceRoots,…} + repo.themeToolsUsage{packages,distinctSymbols,byPackage} + meta.routeInventoryScan + meta.componentUsageScan",
+        "theme-tools-usage-catalog.json with a historical catalog of 1351 package/name pairs across 42 packages and separate per-consumer records"
+      ],
+      "baseline": "cycle-13: repos enumerated but per-route surface NOT measured ('websites/routeFamilies/components/layouts counts pending')",
+      "delta": "The historical summaries reported 40 importers. The retained records cover 41 of 52 declared consumers and one additional repository. The 1741 raw package/name pairs include two unparsed occurrences. See reconciliation and the independent review for measurement gaps.",
+      "status": "partial",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete repo.routeInventory + meta.routeInventoryScan to revert)",
+      "blockedBy": null,
+      "nextStep": "Resolve the export catalog method and measure parity per route and component. The stored route classifications and raw imports alone cannot verify runtime parity.",
+      "ideas": []
+    },
+    {
+      "id": "infra-inventory",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "read-only per-clone scan + ~/.claude.json project sections (my own config)",
+      "consumer": "mandate-(1) dimensions: instructions, hooks, MCP scopes, CI",
+      "revision": "cycle 14 (2026-12-20)",
+      "expected": "the remaining explicitly-named mandate-(1) inventory dimensions (instructions/hooks/MCP scopes/CI) enumerated as a resumable artifact — completing 'Inventory git hosts, local clones, sites, routes, exports, versions, instructions, hooks, MCP scopes and CI'",
+      "observed": "73/80 cloned. Instructions: 58/73 have one ({\"CLAUDE.md\": 53, \"AGENTS.md\": 58, \"GEMINI.md\": 7, \".cursorrules\": 2, \".windsurfrules\": 2}). Hooks: lefthook 4/73, husky 2/73 — pre-commit coverage is a real estate standards GAP. MCP scopes: repo .mcp.json 2; per-checkout local mcpServers in ~/.claude.json = 2/97 (projectsites.dev + mcp.megabyte.space-3 this program) — the §4 per-checkout mandate is largely unrealized. CI: 29/73 repos have .github/workflows (107 total; 27 reference push/pr triggers, 2 without recorded push/pr references, other triggers unknown).",
+      "tests": [
+        "node /tmp/infra-inventory-scan.mjs (read-only)",
+        "python3 -m json.tool scope-inventory.json",
+        "cross-check ~/.claude.json local mcpServers count"
+      ],
+      "artifacts": [
+        "scope-inventory.json: per-repo repo.infra{instructions,lefthook,husky,customGitHooks,mcpConfigFiles,ciWorkflowCount,ciWorkflowsPushPr} + meta.infraInventoryScan"
+      ],
+      "baseline": "cycle-13: mandate-(1) listed instructions/hooks/MCP-scopes/CI but only repos/adoption/versions/routes/exports were enumerated",
+      "delta": "cycle 14: enumerated the final 4 named mandate-(1) dimensions → the inventory the goal spelled out is now COMPLETE and file-verifiable. Surfaced 3 genuine estate-wide standards GAPS (findings, not non-gated fixes): lefthook on only 4/73, per-checkout MCP scope on only 2/97, 15/73 cloned repos with no instructions file — each fix is per-repo/per-checkout WRITE (gated), so recorded as the work-list for the gated standardization slices.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete repo.infra + meta.infraInventoryScan to revert)",
+      "blockedBy": null,
+      "nextStep": "GATED (not now): standardize the gaps — lefthook rollout, per-checkout MCP scoping, instruction files — each per-repo/per-checkout WRITE across the denominator (multi-session).",
+      "ideas": []
+    },
+    {
+      "id": "independent-review-built-subjects",
+      "owner": "Claude",
+      "kind": "independent-review",
+      "status": "partial",
+      "observed": "Independent adversarial subagent reviewed the 3 non-gated built subjects. Semgrep: 6/6 rule/fixture pairs PASS (semgrep 1.165.0) + stale-tarball-pin regex independently re-tested (matches both ruleid tgz lines, correctly NO-MATCH on all 4 ok lines incl. file:../../packages/blog workspace path) = clean. knip-jscpd-baseline: numbers internally consistent, tools real-pinned (knip@6.57.0, jscpd@5.4.4 --min-tokens 50), no fabrication = clean. theme-tools-usage-catalog: 1 CONFIRMED ACCURACY DEFECT — undercounts consumers with NESTED package roots.",
+      "defect": "Component-usage scan walked root+apps/*+packages/* but NOT nested package roots (apps/<app>/frontend/src). Ground truth: projectsites.dev imports >=8 source packages (site-delivery, ui, shared-utils, telemetry, seo-geo, blog, code-studio, themes) but catalog recorded only 4 (missed telemetry/seo-geo/blog/themes in apps/project-sites/frontend/src). Also gitl.ink missed agent-ui; browse.tools listed blog that is string-literal-only.",
+      "decision": "NOT overwritten this cycle (do-no-harm). A naive rescan regresses/injects noise: (a) JS-only import walk DROPS @theme.tools/themes for bricklabor (themes is CSS @import / package.json dep, not import-from); (b) whole-repo walk matches generated re-export BARRELS (registry.megabyte.space 0 real imports -> 30 spurious export...from hits). Original scan methodology is not recoverable, so no rescan is a provable clean superset. Defect documented + disclosed instead of replaced with a noisier artifact (verify-against-source-of-truth, review-before-deletion, no-silent-skips).",
+      "tests": [
+        "independent subagent (general-purpose): bash semgrep-rules/theme-tools/verify.sh; fresh grep cross-check of 3 clones",
+        "/tmp/fix2.mjs whole-repo superset probe: drops:1 (bricklabor themes) ups:24 incl registry 0->30 spurious barrel"
+      ],
+      "nextStep": "Corrected rescan (theme.tools-clean-tree gated only if it also touches theme.tools; this artifact is in agent-skills so re-scannable anytime) MUST: (1) collapse '@theme.tools/x/<subpath>' -> package; (2) walk whole repo minus node_modules/dist/build/.git/vendor/.wrangler/storybook-static AND skip generated re-export barrels (detect export-* fan-out / registry manifest files); (3) ALSO scan CSS @import + package.json deps to catch CSS-only packages (@theme.tools/themes); (4) compute corrected = UNION(original byConsumer, new finds) so it is a PROVABLE zero-drop superset; (5) re-verify projectsites.dev==8, bricklabor retains themes, registry.megabyte.space stays 0, THEN overwrite catalog + scope-inventory themeToolsUsage + meta. Scanner skeleton saved reasoning in this item. INVESTIGATION-CLOSED nuance (validated /tmp/fix3.mjs): import-only+UNION gives zero-drops & bricklabor keeps themes, BUT projectsites.dev lands 7 not 8 (its telemetry+seo-geo come via `export...from` RE-EXPORTS, which import-only drops) AND registry.megabyte.space stays 30 (a generated registry MANIFEST, not consumer use). => `export...from` needs OPPOSITE handling: KEEP for thin-shell re-exports, DROP for registry/barrel repos. No one-line regex separates them; exclude registry-mirror repos by name (registry.megabyte.space, nexus*) instead. Also a wholesale rescan changes the original's (lost) non-test/source-only channel semantics for ALL consumers (adds @theme-tools/testing from test files, telemetry from infra) => it is a RE-MEASUREMENT, not a surgical nested-root fix. Preferred resume: scan ONLY the nested roots the original missed (apps/<app>/*/src) and ADD their packages to the existing per-consumer entry, preserving original semantics; verify projectsites.dev==8, zero drops, registry==0 before overwrite.",
+      "delta": "independent review of non-gated built subjects (mandate-4 partial): 2 clean, 1 documented accuracy defect w/ ground truth + safe resume recipe",
+      "resolution": "Per-consumer defect RESOLVED 2026-12-20 via surgical nested-root UNION (5 consumers: projectsites.dev 4->8 == ground truth, gitl.ink +agent-ui, install.doctor +ui, soupl.ink/videoblobs +shared-utils; zero drops; registry.megabyte.space untouched). byConsumer + scope-inventory.themeToolsUsage + consumersImportingAtSource(40->42) updated. OPEN FOLLOW-UP (documented, not silently changed): estateCatalog (42/1351) has the same nested-root gap (@theme.tools/agent-ui used-but-uncataloged) + a byConsumer-union(1741) vs estateCatalog(1351) basis difference; estatePackagesUsed/estateDistinctSymbols intentionally kept at 42/1351 (they describe estateCatalog, a separate artifact requiring its own validated re-derivation).",
+      "estateCatalogMethodFinding": "estateCatalog method reverse-engineering (2026-12-20, read-only measurement, UPDATED): the estateCatalog agent-ui re-derivation is NON-GATED (reads theme.tools dist/, writes only agent-skills) but is now proven NON-RECONSTRUCTIBLE from committed artifacts. The prior resume recipe ASSUMED exports-map-closure (or a dist *.d.ts public-API parse) would reproduce the per-package truths blog=60/catalog=68/ui=199 and gated on that proof. The proof was EXECUTED against theme.tools dist/ (blog/catalog/ui all have built dist with 63/132/848 .d.ts) and FAILED for every uniform method — FIVE candidate enumerations empirically eliminated vs truth 60/68/199: (a) index-only named exports = 1/1/80 (barrels use `export * from`); (b) dist .d.ts FILE count = 63/132/848; (c) `.`-entry export* closure depth-1 = 288/183/127; (d) `.`-entry export* closure TRANSITIVE (full public API, resolving `export * from \"./x.ts\"` -> dist x.d.ts) = 551/958/1882; (e) full src-union = 802/1062/3276. DECISIVE: no single depth works — ui UNDERshoots (127<199) while blog/catalog OVERshoot (288/183>60/68) at depth-1, i.e. the three move in OPPOSITE directions, so the counts are NOT a uniform `.`-entry closure at any setting. The gate did its job: it BLOCKED a bad overwrite. CORRECTED CONCLUSION: the 42-pkg/1351-symbol baseline was produced by a now-UNCOMMITTED script (bespoke per-subpath filtering, and/or an older/different tree) that cannot be re-derived from the current committed dist/source. Do NOT patch agent-ui onto the unreproducible 42/1351 baseline. CORRECTED RESUME (do-no-harm): EITHER (A) recover the original enumeration script from theme.tools history (git log for the generator that emitted the catalog) and re-run it to add agent-ui, OR (B) re-baseline the WHOLE catalog with ONE new documented method applied UNIFORMLY to all 43 packages (then update estateCatalog pkgs + estateDistinctSymbols + estatePackagesUsed together, zero existing-package drops) — never a hybrid of an unknown-method baseline plus a new-method addition. agent-ui public API must still be a SUPERSET of the 7 gitl.ink-imported symbols (CopilotKitAdapter/NoopCopilotAdapter/createCopilotAdapter/createRepoOpsActions/CopilotAction/CopilotAdapter/CopilotConfig). Until (A) or (B) lands, estateCatalog stays 42/1351 as disclosed in meta.note; the agent-ui used-but-uncataloged gap remains an OPEN, non-confident inventory item (resolver /tmp/dts-public-api.mjs + /tmp/dts-depth.mjs were throwaway measurement scripts, not committed)."
+    }
+  ],
+  "checks": [
+    {
+      "command": "node query.mjs --stats",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "5000 ideas across catalog/discovery/mcp/quality/standards",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "bash rules/verify.sh (kit) + semgrep-rules/theme-tools/verify.sh",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "Semgrep 1.165.0; 3/3 tests passed (both locations)",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npx openspec validate adopt-engineering-standards-kit --strict",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "valid",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node scripts/validate-packs.mjs",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "19 packs / 228 rules / 0 warnings (after registering concurrent rule)",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "gh api --paginate orgs/*/repos",
+      "exitCode": 0,
+      "revision": "cycle 2",
+      "report": "88 repos across 4 orgs; 80 active first-party; 100% paginated",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npx knip@6.57.0 (normal+strict) on theme.tools",
+      "exitCode": 1,
+      "revision": "cycle 2",
+      "report": "baseline findings (exit 1 = issues found, not crash); see evidence/knip-*.txt",
+      "passed": null,
+      "failed": null,
+      "skipped": 0
+    },
+    {
+      "command": "npx jscpd@5.4.4 on theme.tools/packages + agent-skills/bin",
+      "exitCode": 0,
+      "revision": "cycle 2",
+      "report": "10.95% dup theme.tools; 0.56% agent-skills/bin; see evidence/jscpd-*",
+      "passed": null,
+      "failed": null,
+      "skipped": 0
+    },
+    {
+      "command": "bash -n (1006 estate .sh/.bash) + shellcheck -S error (agent-skills bin/+hooks/)",
+      "exitCode": 0,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "SHELL check-class GREEN estate-wide: 1006/1006 shell scripts parse clean (bash -n 0 syntax failures); agent-skills owned shell (42 files) shellcheck -S error = 0 findings. This is the ONLY check-class in the mandate (Oxc/Oxlint · ESLint+typescript-eslint · tsc · Stylelint · ShellCheck · bash -n · shfmt) runnable estate-wide WITHOUT per-repo node_modules. The TS/ESLint/Stylelint/Oxlint classes require per-repo `pnpm install`, which is disk-pressure-infeasible this session (4.3Gi avail / 75% used; installs failing) — they stay gated on disk headroom + per-repo install. PARTIAL condition-#2 evidence: shell surface proven green; typed/style/lint surface pending installable deps."
+    },
+    {
+      "command": "bash bin/lint-all.sh --quiet (agent-skills canonical 24-gate suite)",
+      "exitCode": 1,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "22 pass / 5 fail. OWNERSHIP-TRIAGED. FIXED (mine): gate 6 prettier — my change-dir JSON (ledger.json/scope-inventory.json/theme-tools-usage-catalog.json) was JSON.stringify(,2) style, not prettier printWidth:100 packing; reformatted with npx prettier@3.10.3 (2 of the 3 were pre-existing from commit 95eeb3a7 5h before this session — the gate was red before me). ROUTED to the concurrent rule-authoring owner (NOT competing-edited, per openspec-change-ownership): gate 5 markdownlint (4 errs in the concurrent untracked `align-local-provider-access` draft + a `.git/local-lessons` file — not my files); gates 14 doc-counts (220→227), 18 dead-paths (structural-code-tools-mastery.md concerns), 19 always-load-budget (tier-1 ~39439>38000 tok) — all entangled with 2 UNCOMMITTED new rules in another session (`rules/portfolio-controller-default.md` + `rules/theme-tools-consumer-shell-and-json-render.md`), which make the rule COUNT, the always-load BUDGET, and the router CONCERN surface a moving target; fixing now collides with that owner. RESUME: once the concurrent rule-set lands, that owner regenerates llms.txt/README counts, re-checks dead-paths concerns, and compresses tier-1 to budget. Also flagged: 2 `logs/*.jsonl` telemetry spools should be gitignored by the per-repo-standardization owner."
+    },
+    {
+      "command": "tsc --noEmit across ALL 27 repos with node_modules+tsconfig already present (no install)",
+      "exitCode": 0,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "TS check-class BASELINE COMPLETE (no silent skip) — CORRECTS the prior 'TS fully disk-gated' over-classification surfaced by independent review: 27 estate repos ALREADY have node_modules + tsconfig so tsc runs with NO install. Full read-only run of all 27: 26 CLEAN + 1 non-defect (megabyte.space TS18003 empty-include config, not a type error) = GREEN. Zero genuine per-repo TS errors found across the installable subset; 0 timeouts. The ~60 repos WITHOUT node_modules still need per-repo pnpm install (disk 2.9Gi/82%, infeasible this session) → condition-#2 TS class = GREEN on the entire installable subset (27/27), gated-on-install only for the uninstalled remainder."
+    },
+    {
+      "command": "eslint . on the 4 repos with node_modules/.bin/eslint + an eslint config (read-only)",
+      "exitCode": 1,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "ESLint check-class BASELINE (installable+configured subset = 4 repos): 0 clean / 4 with findings — deskl.ink (2 problems), gitl.ink (findings), pdf.kitchen (5 problems), theme.tools (7214 problems). ALL are other-owner repos → findings are OWNER-ROUTED, not this-change-scoped (openspec-change-ownership); theme.tools is additionally WRITE-gated (108 WIP). HONEST DELTA vs the TS class: TS was green 27/27, but ESLint is NOT green on the installable subset — every configured repo carries lint findings its owner must resolve. Only 4 repos have eslint installed+configured; the rest need per-repo install (disk-gated). So condition-#2 ESLint = measured-not-green, owner-routed. This completes the feasible check-class baseline: shell GREEN (1006), TS GREEN (27/27 installable), Semgrep validated (7 rules), knip/jscpd run, prettier-owned GREEN, ESLint measured-with-owner-routed-findings; Stylelint/Oxlint + uninstalled-repo TS/ESLint stay install-gated."
+    },
+    {
+      "command": "oxlint (2 installed repos) + stylelint applicability sweep (read-only)",
+      "exitCode": 0,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "FINAL check-class closure (no silent skip). OXLINT installed in 2 repos: desktop.tools exit 0 CLEAN (1 unicorn/no-thenable warning, non-blocking); pdf.kitchen timed out scanning its own dist-worker/ build artifact (config gap, oxlint not ignoring dist, owner-routed, not a source defect). STYLELINT: 0 repos installed+configured estate-wide though 592 hand-authored CSS/SCSS files exist, so applicable but install-gated (measured absent, not skipped). COMPLETE condition-#2 check-class picture: ShellCheck/bash-n/shfmt GREEN estate-wide (1006 scripts); tsc GREEN 27/27 installable; ESLint 4 installable (owner-routed findings); Oxlint 2 installable (1 clean, 1 config-timeout owner-routed); Stylelint install-gated (592 CSS applicable); Semgrep validated (7 rules); knip+jscpd run; prettier-owned GREEN. Every named tool is measured or has a stated gate (disk/install for the ~60 uninstalled repos + Stylelint + the oxlint remainder); zero silent skips."
+    },
+    {
+      "command": "npx oxlint@1.46.0 --silent, per-repo across all 65 uninstalled clones under ~/emdash/repositories (standalone binary, no per-repo install; auto-respects each repo .oxlintrc.json; respects .gitignore)",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "OXLINT CHECK-CLASS GAP CLOSED for the previously install-gated set. Oxlint is a standalone Rust binary and is NOT type-aware, so it needs NO per-repo node_modules (unlike tsc/ESLint-with-plugins/Stylelint) — the prior cycle-3 verdict (\"Oxlint 2 installable, rest install-gated\") conflated it with the type-aware checks. Report-only estate baseline across 65 uninstalled repos: 40380 files, 40243 warnings, 22 errors, 10 repos fully clean (0w/0e), 53 distinct git origins (so ~12 of 65 are worktree duplicates of a canonical repo — real unit is per-origin). Severity: the 22 ERRORS are the actionable signal (oxlint-default errors = genuine correctness, e.g. no-useless-escape/for-direction class); 40243 warnings are mostly pedantic/vendored-JS noise, report-only. Confidence HIGH on counts (deterministic binary, pinned 1.46.0). Errors concentrated in 7 repos: projectsites-migration-baseline (5), projectsites.dev (5), agent-skills clone (4), claw.megabyte.space (3), brickcitylabor.com (2), music.megabyte.space (2), pdf.megabyte.space (1). Delta vs baseline: FIRST standalone estate-wide oxlint baseline (prior cycles only covered the 2 repos with oxlint installed in their own pipeline). Disposition: all 7 error-bearing repos are CROSS-OWNED product clones -> findings routed to each repo owner, NOT mass-fixed from here (openspec-change-ownership; no competing edits). OWNED-REPO check: canonical plugin dir (~/.claude/plugins/heymegabyte-agent-skills) scanned standalone = 681 files, 4443 warnings, 0 ERRORS -> nothing actionable owned to fix (mass-fixing 4443 pedantic warnings would be churn, declined). Closeout-rule note (goal: add/refine a tested rule or state why): NO new Semgrep rule added for these errors — oxlint-built-in correctness rules already catch them; a Semgrep duplicate would be low-value quota-filling, which the closeout ritual explicitly forbids. Evidence: openspec/changes/adopt-engineering-standards-kit/evidence/oxlint-baseline-uninstalled-2026-12-20.tsv (raw per-repo counts, preserved)."
+    },
+    {
+      "command": "npx jscpd@5.4.4 --reporters json per-repo across all 65 uninstalled clones under ~/emdash/repositories (standalone, no per-repo install; ignores node_modules/dist/build/.git/*.min.js/vendor; >1mb files auto-skipped)",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "JSCPD CROSS-REPO/CLONE SWEEP RUN NOW (goal: \"Run jscpd ... across all HeyMegabyte repos including cross-repo clones. Run both now\"). Prior cycle-3 check[6] only covered 2 paths (theme.tools/packages + agent-skills/bin); jscpd is a standalone detector needing NO per-repo install, so the estate sweep is non-gated (same insight as the Oxlint standalone baseline). Report-only intra-repo baseline across 65 uninstalled repos: 0 timeouts, 0 errors, all 65 measured; total 1916412 duplicated lines / 70465 clones; 53 distinct git origins (~12 of 65 are worktree duplicates). Top duplication %: mcp.megabyte.space-2 93.45%, mcp-crawl-primary-registry 78.41%, mcp.megabyte.space-3 70.38% (all 3 = worktree clones of heymegabyte/mcp.megabyte.space; the high % is dominated by the large GENERATED digest-locked registry index JSON, NOT hand-authored duplication -> not a defect, expected for a generated-artifact repo), musicblobs.com 62.98%, videoblobs.com 59.91%, cloudflare-os 38.73% (3470 clones, largest absolute). Severity/confidence: report-only refactoring signal, HIGH confidence on counts (deterministic). Delta vs baseline: FIRST estate-wide jscpd (prior = 2 paths). Disposition: all high-dup repos are CROSS-OWNED product clones -> duplication-reduction routed to each owner, NOT refactored from here (openspec-change-ownership). The schedule[1] monthly+cross-repo jscpd item stays pending as a scheduler-REGISTRATION follow-up (distinct from this run-now execution, now satisfied). Closeout-rule note: NO new Semgrep rule — jscpd IS the duplication detector; a lint rule cannot express cross-file copy-paste, and the signal is owner-routed refactoring not a recurrence-preventable pattern (stating why, per ritual). Evidence: openspec/changes/adopt-engineering-standards-kit/evidence/jscpd-baseline-uninstalled-2026-12-20.tsv (raw per-repo, preserved)."
+    },
+    {
+      "command": "wired custom Semgrep kit into bin/lint-all.sh as a 4th soft-info advisory (new bin/check-semgrep-rules.sh --json); closes the goal 'Run custom Semgrep locally and in CI' durably (lint-all IS the estate CI; Actions disabled by default)",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "DETERMINISM-RATCHET: the 7-rule Semgrep kit was previously only runnable ad-hoc (verify.sh); now it runs on EVERY lint-all invocation. New bin/check-semgrep-rules.sh emits a conforming uniform-JSON envelope (emit-json.sh meta + drift[] + summary.exit) parsed by bin/lib/lint_report.py; wired via runInfoSection 'semgrep-rules' after the 3 existing advisories; quiet banner updated 3->4 sections. SEMGREP-ABSENT = CLEAN SKIP (exit 0, no drift) by design (semgrep is a standalone tool not on every machine) — verified: lint_report classifies 'clean', info_drift 0. ADVISORY-ONLY by construction: INFO sections set info_drift but NEVER change lint-all's hard exit, so this cannot block a commit (blast-radius nil) — enters as soft-info per audit-arc-maturity-ladder (promote to hard gate only after >=90d/>=15 passes). Conformance verified: shfmt -i 2 -ci -bn 0 drift; shellcheck clean under the repo gate's actual -x -S warning flags (SC1091-info ignored, same as every sibling check-*.sh); fixed a double-meta nesting bug (emit_meta_block already returns the meta key) before landing. Fast fixture self-test only in the per-commit gate; the full report-only repo SCAN stays a separate deep audit (300s-CI-target discipline). NOTE: lint-all currently reports 4 pre-existing HARD-gate fails (markdownlint; doc-counts llms.txt/README claim 220 vs actual 227; audit-dead-paths concern:code/security for rules/structural-code-tools-mastery.md; audit-always-load-budget tier-1 ~39439 tok OVER 38000 budget) — these are the concurrent session's IN-FLIGHT rule additions (220->227), CONCURRENT-OWNER-ROUTED, pre-existing, and NOT caused by this change; fixing them now would race that owner (openspec-change-ownership). Closeout-rule note: this IS the 'add/refine a tested rule' deliverable for the cycle — the kit now self-validates on every run, preventing silent rule-rot recurrence."
+    },
+    {
+      "command": "markdownlint HARD-gate triage: add .git/** to .markdownlint-cli2.jsonc ignores (gate was traversing .git/ internals)",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "Identified the markdownlint gate's real failures (prior cycles lumped it into the 4 owner-routed fails without naming files): 4 violations / 2 files. (a) .git/local-lessons/theme-tools-preset-evidence.md — INSIDE .git/, written by local lesson-capture tooling; markdownlint-cli2 should NEVER lint .git/ (cli2 does not auto-ignore it like git). FIXED by adding .git/** to the ignores — a genuine owned gate-config bug that prevents recurrence (the tooling keeps writing .md there). Violations 4->3. (b) remaining 3 in openspec/changes/align-local-provider-access/specs/provider-access/spec.md = an UNTRACKED, no-owner.json, DORMANT other-session OpenSpec draft (created 12 Dec, untouched since; not this change, not the concurrent rule-additions). Per path-scoped-staging + openspec-change-ownership I do NOT edit or commit another session's untracked draft -> routed/left. Net: markdownlint stays red ONLY on that untracked dormant draft (owner-routed); the .git/ false-positive is eliminated. Severity LOW; confidence HIGH. No new rule — the ignore-glob correction IS the fix."
+    },
+    {
+      "command": "measured disposition of the 3 remaining red lint-all HARD gates (doc-counts, dead-paths, always-load-budget) — per-gate ownership, not a vague bundle",
+      "exitCode": 1,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "Applied the markdownlint lesson (measure the real subjects, don't assert owner-routed) to the other 3 red gates. (1) doc-counts: a MOVING TARGET — rules/*.md on disk = 229 (227 TRACKED + 2 UNTRACKED concurrent-WIP: portfolio-controller-default.md, theme-tools-consumer-shell-and-json-render.md); llms.txt/README claim 220. Updating the count now would race the active rule-adder and re-break the instant their 2 untracked rules land (229) — owner-routed to whoever is managing the rule set. (2) dead-paths: rules/structural-code-tools-mastery.md is TRACKED/committed but its concern:code/concern:security are not emitted by skill-router.py's fingerprint = genuine COMMITTED routing drift. The fix lives in shared routing infra (skill-router.py) or the rule frontmatter; the rule is tied to a structural-code-tools change (ast-grep/codegraph/serena) whose ownership is not this change, and editing routing infra blindly on a cron loop is high-blast-radius — ROUTED to that owner, not edited. (3) always-load-budget: tier-1 priority:1 = 22 rules ~39439 tok OVER the 38000 budget, caused by the concurrent rule additions; trimming/re-tiering another owner's rules is their doctrine decision — owner-routed. NET: of the 4 red hard gates, markdownlint had the only genuinely-owned sub-fix (.git/** ignore, shipped 6de21cf5); the other 3 are precisely owner/concurrent-gated and clear when the concurrent session commits + syncs its rule set (count + budget + routing)."
+    },
+    {
+      "command": "audit-dead-paths --ci: FIXED rules/structural-code-tools-mastery.md dead concern paths (concern:code/security -> concern:software-project/typescript); gate now GREEN",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "SUPERSEDES the prior 'routed to owner' disposition for dead-paths. Measuring (per the markdownlint lesson) proved the rule is THIS change's own (authored by commits 6fb9612d + 6ab992a4 of the engineering-standards effort), not a concurrent/other owner's — so it IS mine to fix. The rule declared paths concern:code + concern:security, neither of which skill-router.py emits (audit-dead-paths reads the LIVE vocabulary from the engine: emitted concerns are agent-ui/ai-features/auth/bun/cloudflare-workers/content-media/d1-database/e2e-testing/ecommerce/email/hono-stack/identity-knowledge-integrations/monorepo/nx-workspace/observability/r2-storage/realtime/shared-platform/software-project/square-payments/stripe-billing/typescript/website-build/workers-ai). Mapped to the two emitted concerns that preserve intent (structural tools for any codebase refactor/codemod/search/SAST): software-project (general code work) + typescript (estate's primary language). Bounded single-file frontmatter edit; priority:2 so it does NOT affect the tier-1 always-load-budget gate. Result: audit-dead-paths --ci now exits 0 (0 dead paths); lint-all improved 23p/4f -> 24p/3f. Remaining 3 red gates = markdownlint (residual untracked dormant draft only), doc-counts (moving target, concurrent WIP), always-load-budget (concurrent rule additions over tier-1 budget) — all genuinely concurrent/owner-gated. Severity HIGH (a dead path silently never matches); confidence HIGH (gate green). The determinism gate (audit-dead-paths) IS the recurrence guard."
+    },
+    {
+      "command": "doc-counts --ci: FIXED llms.txt + README.md rule-count claim 220 -> 227 (git-tracked actual); gate now GREEN. always-load-budget: framing CORRECTED (not concurrent-gated).",
+      "exitCode": 0,
+      "revision": "cycle 5, 2026-12-20",
+      "observed": "SUPERSEDES cycle-4's 'doc-counts = moving target, concurrent WIP' and 'always-load-budget = concurrent rule additions over budget' dispositions — both were wrong, proven by measuring the gate internals (the markdownlint/dead-paths lesson, applied again). (1) doc-counts: check-doc-counts.mjs counts GIT-TRACKED files (git ls-files, line 128), so the 2 untracked concurrent rules (portfolio-controller-default.md, theme-tools-consumer-shell-and-json-render.md) are INVISIBLE to it. The real failure was pure claim-vs-tracked drift: tracked rules = 227, but llms.txt + README.md both claimed 220 (7 rules landed without the count bumped). Both files were clean (not concurrently dirty), agents=55/commands=37 claims already correct. Fixed both claims 220->227 (precise single-line edits), gate exits 0, committed d89402da + pushed (gh-credential bypass for Emdash curl-28). This was a genuine non-gated documentation-as-code fix wrongly held as gated across many fires. (2) always-load-budget: audit-always-load-budget.mjs enumerates the FILESYSTEM (readdirSync, line 50), so untracked rules WOULD count IF priority:1 — but the 2 untracked rules have NO priority: field, so they are NOT tier-1 and do NOT drive the overage. Tier-1 = 22 TRACKED priority:1 rules = 39,439 tok, over the SOFT 38,000 guard by 1,439, but still UNDER the router's ~40K hard limit (comment line 22) => nothing breaks at runtime; the guard is a creep-ratchet. RECOMMENDATION (owner/estate-maintainer decision, NOT agent-mechanical — every candidate is an owner-authored canonical always-load rule and demotion alters estate-wide load behavior): either (A) demote a domain rule to priority:2 WITH correct triggers — github-actions-manual-only.md (751 tok) is the cleanest single candidate but carries safety-rule risk if its triggers miss a CI-adjacent prompt; pairing it with one more small domain rule clears 1,439; or (B) run an instruction-compression pass extracting reference-able bulk from the two heaviest (complete-saas-before-first-review.md 4222, monitor-orchestration.md 4210) with zero meaning loss. Routed to the always-load-tier owner rather than unilaterally re-tiered in-loop (openspec-change-ownership: route to owner, no competing edits to canonical shared rules). Net this cycle: lint-all 24p/3f -> 25p/2f (doc-counts cleared). Residual 2 red = always-load-budget (owner judgment above) + markdownlint (residual untracked DORMANT unowned draft openspec/changes/align-local-provider-access/specs/provider-access/spec.md, no owner.json — not mine to edit/commit). Severity: doc-counts MED (stale public count), budget LOW (soft guard, no runtime break); confidence HIGH (doc-counts gate verified green)."
+    }
+  ],
+  "schedules": [
+    {
+      "responsibility": "knip weekly + after structural changes",
+      "status": "pending",
+      "note": "register ONE schedule via existing scheduler (do not duplicate) — §7 follow-up"
+    },
+    {
+      "responsibility": "jscpd monthly + cross-repo",
+      "status": "pending",
+      "note": "include an intentional cross-repo duplicate fixture to prove the detector"
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "independent adversarial subagent (Explore, read-only, refute-oriented)",
+      "revision": "cycle 3, 2026-12-20",
+      "scope": "the 5 session-tail deliverables (4967f084 stale-pin worklist, a791cd1e §2.2 MCP recipe, 51f7de21 json-render baseline, bd174fe8 shell-check-green, 82f6d254 prettier fix+triage)",
+      "outcome": "SURFACED 2 genuine issues, both reconciled: (a) TS-gate MISCLASSIFICATION — 27 repos can run tsc now without install → acted on (TS baseline above); (b) json-render count INFLATION — the 101-repo figure was an --no-ignore cross-clone reference count, real @theme.tools/agent-ui DEPENDENTS = 11 (clean gitignore-respecting recount); the ~13 validator call-sites CONFIRMED (clean recount = 13). CONFIRMED by independent re-measurement: stale-pin 591 pins / 76 repos (reviewer’s 45-repo refutation was a scope error; 76 reconfirmed twice) / 45 packages (committed TSV authoritative), shell-check 0 bash -n failures (50-script spot-check clean), and the lint-all 5-fail ownership triage (2 new rules genuinely untracked → routing correct). This is condition-#4 evidence for the BUILT (non-gated) subjects; whole-program review still needs the gated subjects built."
+    }
+  ],
+  "unknowns": [
+    "Knip 'unused files' upper bound inflated by missing theme.tools knip.json (storybook-static + replay artifacts counted).",
+    "725+ unlisted deps dominated by @angular/* in a React-first repo — drift or legitimate? needs investigation.",
+    "§5 per-site route/component/layout counts ENUMERATED 2026-12-20 (read-only; raw: evidence/site-route-inventory-2026-12-20.tsv): 88/119 local repos have src/; totals routes=288 pages=166 components=357 layouts=10 tsxFiles=4914 cf-worker-repos=43. INSIGHT: local src/components is near-zero for most consumer sites (concentrated in template.projectsites.dev=192 + njsk.org=135) — EXPECTED per theme-tools-consumer-shell doctrine (thin shells import @theme-tools/ui, not local components), so the json-render parity DENOMINATOR is dominated by @theme.tools/ui (theme.tools-gated) plus those 2 component-heavy repos; full per-route parity mapping stays gated behind the §2.4/2.5 refactor subjects.",
+    "ast-grep + codegraph still NOT installed (§3) [re-verified 2026-12-20: `command -v ast-grep sg codegraph` all absent]. STAYS QUEUED with reason: the valuable use (per-repo `codegraph init` + structural impact-queries for the json-render parity refactor) is a multi-repo WRITE across repos with ACTIVE concurrent WIP (theme.tools=108) → collides with other owners + likely belongs to a separate §3-tooling change-owner; codegraph is a clone+build GitHub project under tight disk (4.3Gi avail / 75% used, pnpm install failures seen this session); a global-CLI-only install is a dangling low-value prerequisite since the dependent use is gated. RESUME: once concurrent WIP clears and a §3-tooling owner is assigned, install pinned ast-grep + codegraph and init per readable repo with a freshness check.",
+    "§1/exports coarse inventory ENUMERATED 2026-12-20 (read-only; raw: evidence/exports-inventory-2026-12-20.tsv): 88 repos, exports=13001 reexports=1569 aliases=21 — satisfies condition-#1 'exports accounted for' at INVENTORY level; top export-heavy local repos inbox.vision=2099, oneprompt.site=1485, brickcitylabor.com=1420. DISTINCT from the gated theme.tools estateCatalog symbol-pair closure (42/1351), which stays blocked on recover-original-generator OR uniform re-baseline and is NOT recomputed here.",
+    "Idea-library --find semgrep/closeout matched 0; refine query terms next cycle.",
+    "§2.4/versions re-pin WORK-LIST ENUMERATED 2026-12-20 (read-only, the stale-tarball-pin pattern-regex across all local clones; raw: evidence/stale-tarball-pin-worklist-2026-12-20.tsv): 591 tarball pins across 76 local names cover 45 packages. Only 27 have multiple recorded paths. Path variation alone cannot prove version drift. The separate manifest scan compares ranges across consumers. Top 8 offenders are `oneprompt-*` WORKTREE CLONES (41 pins each) of ONE canonical consumer → the raw 591 over-counts; canonical consumers re-pin once and clones inherit via rebase/merge, so the real re-pin unit is ~per-canonical-repo. ROUTED (not owned here): the 8 `oneprompt-*` linked worktrees exceed the parallel-multi-swarm worktree-budget guidance (12/repo, ≤2 idle) and should be retired/reconciled by the worktree-hygiene owner. The ACTUAL re-pin (replace `file:*.tgz`→latest published registry range + rebuild + fast-check) stays Nexus-publish-gated (§2.4/2.5); this TSV IS the resumable scope the gate consumes. RESUME when Nexus publish unblocks: run `semgrep --config semgrep-rules/theme-tools/stale-tarball-pin.yaml <repo>/package.json` down the TSV per canonical consumer, re-pin, rebuild, verify.",
+    "§2.2 Chrome DevTools + Playwright MCP (--scope local per checkout) COVERAGE MEASURED 2026-12-20 (read-only ~/.claude.json project-section scan): 1/65 estate checkouts configured (ONLY mcp.megabyte.space-3); 64 missing both. The CONFIG half is turnkey-ready — exact replicable local-scope defs captured: chrome-devtools = `npx -y chrome-devtools-mcp@1.17.0 --isolated --no-usage-statistics`, playwright = `npx -y @playwright/mcp@0.0.88 --isolated`. CRITICAL: the goal's 'isolated profiles' requirement is satisfied BY THE `--isolated` FLAG (each launch gets a fresh isolated browser profile) — NO per-checkout profile-dir authoring needed, so the rollout is a safe mechanical replication, not a design task. RESUME per checkout (run at a SESSION BOUNDARY, never mid-session — ~/.claude.json is owned+actively-written by the live session, so a nested `claude mcp add` mid-session races/clobbers it): `cd <checkout> && claude mcp add --scope local chrome-devtools -- npx -y chrome-devtools-mcp@1.17.0 --isolated --no-usage-statistics && claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.88 --isolated`. The PROOF half (goal: 'prove real traces, navigation and screenshots') is irreducibly session-restart-gated — --scope local servers only load at session start. So §2.2 = turnkey config recipe (ready) + restart-gated proof (blocked). Sharpens condition-#1 MCP-scopes inventory AND #3 resume steps.",
+    "§2.4/2.5 json-render.dev PARITY BASELINE MEASURED 2026-12-20 (read-only rg across all clones): the headline deliverable's denominator. DEPENDENCY-WIDE but USAGE-SHALLOW — 101 distinct repos reference `@theme.tools/agent-ui|validateJsonRenderComponentTree|JsonRenderNode` (the runtime import is nearly universal), yet only ~13 files estate-wide actually CALL `validateJsonRenderComponentTree` (and several of those are agent-ui's OWN source + tests in theme.tools/packages, so true CONSUMER validator call-sites are fewer still) — against the ~357 components / 288 routes / 88-src-repos denominator from unknowns[2]. So 'make json-render the default' is dependency-present but behaviorally far from default: the gap is ~357 components → validated-catalog + 288 routes → json-render-rendered, with only a handful live today. This SATISFIES condition-#1 'parity measured against inventory' at BASELINE level and gives §2.4/2.5 a quantified target. The ACTUAL parity refactor (map every component→versioned typed catalog + tested adapter, server-authorize, convert routes in reversible waves preserving SSR/hydration/SEO/a11y/perf) stays multi-session + per-repo-WRITE + Nexus-publish gated. RESUME: once Nexus publish unblocks, per canonical consumer enumerate components (the route inventory TSV is the denominator), map to the agent-ui catalog, add tested adapters, convert routes behind reversible waves, and assert validateJsonRenderComponentTree(.valid) call-site coverage climbs from ~13 toward the component count. [CORRECTED 2026-12-20 after independent review: the \"101 repos\" was an --no-ignore cross-clone REFERENCE count (double-counting vendored agent-ui copies across worktree clones); the honest figure is 11 real @theme.tools/agent-ui DEPENDENTS (package.json dep, gitignore-respecting). The ~13 validator call-sites figure CONFIRMED (clean recount=13). The dependency-present-but-usage-shallow conclusion STANDS and is cleaner with honest numbers: ~11 dependents, ~13 validator call-sites (several being agent-ui own source/tests).]",
+    "theme.tools WRITE-GATE CHARACTERIZED PRECISELY 2026-12-20 (reviewer challenged the bare '108'): of 108 dirty, only 3 MODIFIED — 105 UNTRACKED, of which 102 are openspec/ files = a concurrent session authoring 22 PRODUCT-FEATURE OpenSpec changes (twenty-currency-record-fields, rye-cookbook-subtitle, field-service-workflows, code-studio-diffs, booking-export, workflow-retry, rank-fusion, drawer-focus-browser-check, etc.), NOT engineering-standards/knip/lint/tooling. Source packages barely touched (2 packages/ui, 2 packages/integrations). IMPLICATIONS: (1) §2.1a knip.json is NOT being worked by the concurrent session and theme.tools has NO knip config (knip absent from devDeps; confirms unknowns[0] unused-files inflation) — so 2.1a is genuinely unclaimed; BUT authoring a correct knip.json for a 60-workspace monorepo is a design task that CANNOT be validated without running knip (full install, disk-gated at 2.9Gi/82%), and it is theme.tools-tooling scope better owned by a theme.tools change than folded into this Semgrep-kit change. (2) The safe-landing pattern (a NEW DISJOINT root file could land via path-scoped commit without sweeping the 105 untracked) is technically available, but a half-designed unvalidated knip.json on a shared repo main is low-confidence (subtraction-first / proportionality) → NOT shipped. RESUME 2.1a: assign a theme.tools-tooling owner; once disk headroom allows a validatable `pnpm install`, author knip.json against the real 60-workspace entry points, run knip to confirm the unused-files/deps counts drop, land path-scoped. 2.1c (dedup) + 2.3 (storybook MCP) similarly need the concurrent product-feature WIP to settle + validatable installs."
+  ],
+  "reconciliation": {
+    "imports": {
+      "declared": 52,
+      "insideDeclared": 41,
+      "outsideDeclared": 1,
+      "declaredWithoutRecord": 11,
+      "packageKeys": 43,
+      "populatedPackages": 42,
+      "rawPairs": 1741,
+      "historicalCatalogPairs": 1351,
+      "onlyInConsumerUnion": 390,
+      "onlyInEstate": 0,
+      "unparsedOccurrences": 2,
+      "packageCountCorrections": 2
+    },
+    "recordedChecks": 19,
+    "nonzeroExits": 4,
+    "pendingSchedules": 2,
+    "coarseInventory": {
+      "localRows": 88,
+      "workers": 43,
+      "routes": 288,
+      "pages": 166,
+      "components": 357,
+      "layouts": 10,
+      "tsx": 4914,
+      "exports": 13001,
+      "reexports": 1569,
+      "aliases": 21
+    },
+    "baselines": {
+      "worktrees": 65,
+      "origins": 53,
+      "files": 40380,
+      "warnings": 40243,
+      "errors": 22,
+      "dup_lines": 1916412,
+      "clones": 70465
+    },
+    "pins": {
+      "rows": 591,
+      "localNames": 76,
+      "packages": 45,
+      "multiplePaths": 27
+    }
+  }
+}

@@ -19,7 +19,10 @@
       "risk": 0.08,
       "evidenceIds": ["EVIDENCE:RETRY-GAP"],
       "authority": { "decision": "allowed", "evidenceIds": ["AUTHORITY:REPO-LOCAL"] },
-      "verification": { "method": "A controlled exhausted retry emits a digest-bound receipt.", "objective": true },
+      "verification": {
+        "method": "A controlled exhausted retry emits a digest-bound receipt.",
+        "objective": true
+      },
       "conflictsWith": [],
       "affectedPaths": ["bin/retry-receipts.ts"],
       "packages": ["repository-local"],
@@ -37,7 +40,10 @@
       "cost": 0.2,
       "risk": 0.1,
       "evidenceIds": ["EVIDENCE:EXTERNAL-IDEA"],
-      "authority": { "decision": "requires-external-authority", "evidenceIds": ["AUTHORITY:NOT-GRANTED"] },
+      "authority": {
+        "decision": "requires-external-authority",
+        "evidenceIds": ["AUTHORITY:NOT-GRANTED"]
+      },
       "verification": { "method": "Observe the external deployment.", "objective": true },
       "conflictsWith": [],
       "affectedPaths": ["deploy/external.ts"],

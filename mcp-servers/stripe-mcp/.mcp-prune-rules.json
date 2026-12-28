@@ -39,5 +39,6 @@
     "^PostPayouts$",
     "^GetPayouts$"
   ],
-  "_comment": "Curated allowlist: ~30 high-value Stripe tools. All other tools are pruned. Reverse with: /prune-mcp-tools --reverse"
+  "_comment": "The Stripe server lists 37 tools. Each anchored name selects one literal tool. Update this policy together with the advertised tools and active handlers.",
+  "after_count": 37
 }

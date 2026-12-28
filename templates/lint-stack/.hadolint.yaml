@@ -1,3 +1,4 @@
+# Development defaults. Confirm image source and package pins before production use.
 ignored:
   - DL3008 # pin apt-get versions — relaxed for dev images
   - DL3013 # pip pin versions — relaxed

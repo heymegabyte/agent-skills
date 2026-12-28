@@ -32,3 +32,7 @@ paste-cache/
 
 # Forge-generated MCP servers — not hand-maintained
 mcp-servers/
+
+# Ruflo-generated workspace policy state
+.claude-flow/policy/ledger-anchors.json
+.claude-flow/policy/state.json

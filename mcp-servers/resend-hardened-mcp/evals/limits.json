@@ -1,0 +1,32 @@
+{
+  "server": "resend-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "scoring": "__meta_list_tools",
+      "expected_tool_count_min": 83,
+      "expected_tool_names_include": [
+        "get-domains-domain-id",
+        "get-domains"
+      ]
+    },
+    {
+      "id": "reject-large-arguments",
+      "tool": "get-domains-domain-id",
+      "scoring": "argument-limit"
+    },
+    {
+      "id": "reject-large-response",
+      "tool": "get-domains-domain-id",
+      "input": {
+        "domain_id": "87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/domains/87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "scoring": "response-limit"
+    }
+  ]
+}

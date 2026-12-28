@@ -1,5 +1,5 @@
 {
-  "description": "Prune rules for OpenAI hardened MCP server — 12 essential tools from ~242",
+  "description": "The hardened OpenAI server lists 12 tools. The original count records the catalog before pruning.",
   "pruned_at": "2026-06-18",
   "original_tool_count": 242,
   "pruned_tool_count": 12,

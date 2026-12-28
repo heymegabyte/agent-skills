@@ -1,61 +1,43 @@
 ---
 name: install-lint-stack
-description: Bootstrap industry-leading lint+autofix+commit-hygiene stack on the current project. Drops in lefthook, oxlint, ESLint, Prettier, Stylelint, markdownlint, ruff, shellcheck, shfmt, yamllint, hadolint, actionlint, jscpd, knip, semgrep, gitleaks, commitizen + git-cz-emoji (emoji-mandatory commits), and semantic-release. Idempotent — re-runs upgrade safely. See rules/lint-doctrine.md.
-argument-hint: "[project-dir]"
+description: Preview or install lint configs, missing Node tools and project-local Git hooks while preserving existing project settings.
+argument-hint: "[project-dir] [--dry-run] [--config-only | --install-deps] [--replace]"
 user-invocable: true
 ---
 
 # /install-lint-stack
 
-Wires the canonical emdash lint stack into the target project. Source of truth: `~/.agentskills/templates/lint-stack/`. Doctrine: `~/.agentskills/rules/lint-doctrine.md`.
-
-## What it does
-
-1. **Detects** Node/Python/Docker/Actions/Shell presence.
-2. **Backs up** any existing configs to `.lint-stack-backup-<ts>/`.
-3. **Copies** the appropriate template configs into the project root.
-4. **Installs** npm/bun dev deps for the detected stack.
-5. **Updates** `package.json` scripts: `lint`, `lint:fix`, `format`, `commit`, `release`, `lint:semgrep`, `lint:knip`, `lint:jscpd`.
-6. **Installs** lefthook git hooks (`lefthook install`).
-7. **Writes** ruff config for Python projects when absent.
-
-## Mandate after install
-
-- **Every commit must start with a gitmoji** — enforced at `commit-msg` stage via commitlint + a gitmoji-enforce lefthook script (belt+suspenders).
-- **Path:** `git cz` (alias `git c`) for guided emoji-aware commits.
-- **Parallel autofix** runs on every staged file at `pre-commit`.
-- **Heavy intel** (semgrep, jscpd, knip, trufflehog) runs at `pre-push`.
-
-## Self-improving — codify novel findings
-
-Every time a linter catches a recurring class of bug across projects:
-
-1. Add a semgrep rule under `~/.agentskills/templates/lint-stack/semgrep-custom/<topic>.yml`.
-2. Append the pattern to `rules/lint-doctrine.md` §"Codified incidents".
-3. Cross-link from the relevant existing rule (`code-style.md`, `ai-agent-security.md`, etc.).
-4. Verify via `semgrep --test`.
-5. Distribute by committing to the agentskills repo — auto-pushed per Brian's git policy.
-
-This satisfies `prompt-as-training-signal` §6 — every novel bug class deterministically codified, never re-learned.
+Use Bash and Node 24 with an installed Agent Skills distribution or a checkout with its dependencies installed. Start at the project root.
 
 ## Invocation
 
 ```bash
-bash ~/.agentskills/bin/install-lint-stack.sh             # current dir
-bash ~/.agentskills/bin/install-lint-stack.sh /path/to/X  # named dir
+bash ~/.agentskills/bin/install-lint-stack.sh . --dry-run
+bash ~/.agentskills/bin/install-lint-stack.sh .
 ```
 
-After install:
+- Substitute a quoted project directory for `.` to operate elsewhere. Review the plan before setup in an existing repository.
+- Use `--config-only` to write files and missing scripts without installing tools or changing Git settings.
+- Use `--install-deps` to install missing system tools with Homebrew. Regular setup already adds missing Node dependencies.
+- Use `--replace` only to reset matching templates, managed scripts and the Commitizen adapter. Alternate config filenames and existing Python metadata stay intact.
 
-```bash
-npm run lint           # autofix pass over all files
-git cz                 # compose emoji-prefixed commit
-npm run release        # semantic-release publish
-```
+## What it does
 
-## See
+1. Check package metadata, lockfile agreement and destination paths before writes.
+2. Save changed originals and package manager inputs under a unique `.lint-stack-backup-*` directory.
+3. Copy missing configs and helpers. Add Ruff defaults for top-level Python files and Hadolint settings for Dockerfiles.
+4. Use npm, pnpm, Yarn or Bun for missing direct dependencies. Existing declared versions may need a separate compatibility review.
+5. Set up hooks only in an eligible Node project at its Git root. Check existing hook managers separately.
 
-- `rules/lint-doctrine.md`
-- `templates/lint-stack/README.md`
-- `rules/code-style.md`
-- `rules/ai-agent-security.md`
+## Verify and recover
+
+- Inspect the diff and run the project's lint script on a clean working tree. Generated fixers modify files and may stage changes.
+- Use `npm run commit` with the generated adapter for a guided commit. Publishing requires separate release configuration and authorization.
+- If installation fails, inspect the error and the printed backup path. Restore selected originals, review newly created files and rerun after resolving the cause.
+- A successful configuration pass leaves dependency installation and hook activation to the caller when `--config-only` is set.
+
+## Self-improving — codify novel findings
+
+- Review completed logs with `/improve-lint`. Reproduce a recurring finding with positive and negative examples.
+- Test local rules before adding them to `templates/lint-stack/semgrep-custom/`. Document the incident in `rules/lint-doctrine.md`.
+- Consult `templates/lint-stack/README.md` for stage details and project prerequisites.

@@ -2,97 +2,98 @@
 name: "code-style"
 priority: 2
 pack: "core"
-triggers: []
+triggers:
+  - "typescript runtime schema"
+  - "semantic typescript rename"
+  - "rename a typescript symbol"
+  - "typed eslint custom rule"
+  - "custom typed eslint rule"
+  - "typed lint coverage"
+  - "typescript project configuration"
 paths:
   - "*"
-last_reviewed: 2026-10-26
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Code Style
 
-Enforce TS 7.0 strict mode, Google TS Style, ESM-only imports, and Cloudflare Workers-compatible patterns across all TypeScript and Angular code.
+Use strict TypeScript, Google TypeScript style, and module settings that match the deployed runtime. Check the repository's lockfile, compiler, and effective project configuration before applying a version-specific recommendation.
 
 ## Language selection order
 
-- **Prefer TypeScript over Python — TWO PRIMARY languages, reach for first:** **TypeScript** (all app/service/tool/CLI/verifier/test logic via Node 24 native strip-types or Bun) + **Bash** (system scripts, glue, host + CI automation, systemd/cron jobs, anything that shells out). Full order: **TS ≈ Bash > Rust > Go > Python > C# > others** — drop below the two primaries only for a concrete reason (platform · perf/systems-critical · a library only available lower · an existing codebase). SSOT + rationale: `[[brian-preferences]]` § Language preference.
-- **Python is NOT a default** — only genuine ML/data/science or a library that exists *only* there. A host exporter, verifier, parser, glue script, or systemd job is **TypeScript** or **Bash**, NEVER Python for convenience.
+- Prefer TypeScript for application, service and verification logic. Use Bash for system automation.
+- Keep established runtimes where platform support, existing code or specialist libraries warrant them.
 - Queries stay **SQL**.
+- **Infrastructure-as-code uses Pulumi in TypeScript** over Terraform/OpenTofu for new work (`[[iac-pulumi-typescript]]`); fully leverage the type system and preserve existing Terraform until a deliberate migration.
 
 ## TypeScript (Google TS Style)
 
-- **TS 7.0** (native Go compiler, ~8–12× faster; alias TS 6.x for typescript-eslint/ts-morph/transformers until 7.1, stable ~2026-11-24, beta 10/6) — `strictInference: true`, `isolatedDeclarations: true`, `erasableSyntaxOnly` for Node 24 native TS.
+- Keep the pinned project compiler authoritative. Evaluate native compiler upgrades against actual diagnostics, declaration emit, and semantic tooling compatibility. Enable `isolatedDeclarations` and `erasableSyntaxOnly` where the supported compiler, package contract, and runtime justify them.
+- For shared compiler and lint configuration, inspect the installed theme.tools exports first. Select profiles by runtime and keep path mappings, bindings, project roots, and exceptions in the consumer. Verify effective options and a failing fixture before adopting a profile. For published profiles, test both fixtures using the package export in a disposable install. Verify that browser projects reject Node-only globals, Worker projects reject DOM-only globals, and a failing library compilation emits no files.
+- Before editing a public contract, resolve the declaration, references, export and consumers from the pinned TypeScript project. Verify type and runtime behavior using [the contract verification workflow](../07-quality-and-verification/contract-testing.md).
 - camelCase vars/fns · PascalCase types · CONSTANT_CASE consts.
 - `interface` over `type`. Relative imports. Never `any` — use `unknown`. Never `@ts-ignore`.
 - `readonly` when not reassigned. `undefined` over `null`.
-- Zod = source of truth. JSDoc: intent not types. NEVER JavaScript.
+- Validate external input with Zod. Document intent in JSDoc. Preserve existing JavaScript runtime contracts.
 
 ### Runtime
 
-- **Node 24 LTS** pinned `v24.16.0` (`.nvmrc` = `24`, `engines.node` = `>=24.16`, `node-version` = `24` in CI) — native TS strip-types, no ts-node/tsx/nodemon; use `node --watch` + `node --run`.
-- **Bun 1.4+** for build-tool workloads (~125k req/s, 8ms cold start).
-- `wrangler types` against compatibility_date + bindings (not just `@cloudflare/workers-types`).
+- Target the project’s Node 24 release. Native type stripping skips type checks and ignores TSConfig transforms.
+- Run the compiler separately. Use explicit file extensions and type-only imports for directly executed TypeScript.
+- Use Bun for supported build workloads. Generate Worker types with `wrangler types` against the deployed bindings and compatibility date.
 
 ### Lint
 
-- ESLint 10 flat config (`eslint.config.ts`) + typescript-eslint ≥8.56 + angular-eslint + eslint-plugin-perfectionist + eslint-plugin-security + `--fix` on save.
-- **oxlint** pre-commit speed pass (50-100× ESLint, no formatting).
-- **knip** dead code/unused deps (CI weekly). **jscpd** duplicate detection (≤1%). **dependency-cruiser** architecture rules.
-- Prettier formats (`.prettierrc`). Pre-commit: `oxlint && eslint --fix && prettier --write`.
-- NEVER Biome — no plugin system; breaks angular-eslint + security + drizzle plugins.
-- Git hooks via **lefthook** (10× husky, parallel, Go binary).
-- ESLint 10: flat-config only (eslintrc + `ESLINT_USE_FLAT_CONFIG` removed; config lookup is per-file); v9 EOL'd 2026-08-06 — needs typescript-eslint ≥8.56 + Node ≥20.19.
+- Use the ESLint flat config and typescript-eslint versions supported by the installed compiler. With `@theme-tools/testing/typed-eslint-config`, use the consumer's absolute root and default Project Service for nearest-project discovery. Pass `project` and scoped `files` for tooling or tests owned by a named TSConfig. Keep any migration scope explicit and default new files to the strict profile.
+- When the installed package exposes `theme-verify-source-coverage`, pass every compiler project with repeated `--project` options. It checks every tracked JavaScript and TypeScript file for compiler membership and typed lint coverage and runs ESLint. Continue running the compiler projects for type diagnostics. Record exact source exemptions and verify that an omitted file and a planted lint violation each fail the gate.
+- Use oxlint for fast feedback, ESLint for project rules and Prettier for formatting. Apply fixes to intended files only.
+- Check unused dependencies with knip, duplicate code with jscpd and boundaries with dependency-cruiser.
+- Keep lefthook as the hook manager. Serialize fixes that touch overlapping paths.
+- ESLint 10 uses flat configuration. Check per-file resolution with `--print-config` against representative paths.
+- Preserve the approved toolchain and test plugin compatibility before changing compiler or lint versions.
 
-## Angular
+## Angular maintenance
 
-- Standalone only (Angular 22). Signals stable: signal/computed/effect/linkedSignal/resource.
-- HttpResource for data fetching. Zoneless stable: `provideZonelessChangeDetection`.
-- Control flow: `@if`/`@for`/`@switch`/`@defer` — `ngIf`/`ngFor` deprecated v20, removed v22.
-- kebab-case files. One component/file. Prefix `app-`/`lib-`. Inline template if <3 lines. `providedIn:'root'`.
-- **Spartan UI** (shadcn-for-Angular) only; + Angular CDK + Floating UI primitives. NO PrimeNG/Material.
-- **Angular built-in i18n** (`@angular/localize`) — not ngx-translate/Transloco.
-- Angular for large apps (dashboards/admin/PWA/multi-tenant/builders/AI consoles); React for small sites. See `stack-selector.md`.
+- For existing Angular projects, inspect the pinned release before changing templates, signals or change detection.
+- Prefer supported built-in control flow and run migration checks against existing views and accessibility tests.
+- Preserve existing localization contracts. For new interfaces follow [stack selection](stack-selector.md).
 
 ## Hono
 
 - Inline handlers (type inference). RPC: `hc<AppType>` for client.
-- **WorkerEntrypoint** + service bindings for internal Worker-to-Worker (promise pipelining, 32 MiB payload, JSRPC compat `2024-04-03`).
-- `@hono/zod-validator` all bodies. `@hono/zod-openapi` for OpenAPI generation — **superseded for new OpenAPI work** by `hono-openapi` + `@asteasolutions/zod-to-openapi` (see `hono-api.md`).
+- Use `WorkerEntrypoint` with service bindings for internal RPC. Generate bindings against the target configuration.
+- Validate incoming data with Zod. Check content type before parsing JSON and verify signed webhook bytes first.
 - Centralized `onError()` + `notFound()`. Error shape: `{error,code?,details?}`.
-- Split routes: `app.route('/path',subApp)`. KV rate-limit. Turnstile all forms. `GET /health`.
+- Split routes with `app.route()`. Apply approximate edge limits and verify protected forms with [server-side checks](../07-quality-and-verification/security-hardening.md).
 - `createFactory()` for reusable middleware chains. Method chaining: `app.use().get().post()`.
 
-## Testing (Playwright v1.56+ agents, v1.59+ MCP interop, Vitest 5)
+## Testing
 
-- TDD: failing test FIRST → implement → pass.
-- Every test starts at homepage, navigates via clicks (never `page.goto()` after initial load).
-- Use `page.click()`, `page.keyboard.type()`, `page.keyboard.press('Tab')`, `page.mouse` — never bare API calls for UI features.
-- Test account: `test@megabyte.space` (TEST_USER_PASSWORD env). No sleeps — `waitFor`/`toBeVisible()`.
-- Selectors: `data-testid`/role/text. 6 breakpoints: 375, 390, 768, 1024, 1280, 1920.
-- Parallel-safe + deterministic. axe-core 0 violations. `PROD_URL` env var.
-- Stagehand AI fallback when selectors break.
+- Reproduce the defect first. Use isolated accounts and resettable fixtures per worker. Keep credentials private.
+- Start user journeys at the homepage and navigate through visible controls. Use independent tests for deep links.
+- Prefer role locators with accessible names, `locator.fill()`, `locator.click()` and retrying assertions.
+- Test keyboard operation, touch and focus order. Cover 375, 390, 768, 1024, 1280 and 1920 CSS pixels.
+- Run axe alongside manual checks. Use authorized synthetic tenants for production verification.
 
-### Playwright Test Agents (v1.56+)
+### Playwright Test Agents
 
-- Planner → Markdown plan · Generator → test code · Healer → auto-fix selectors.
-- Init: `npx playwright init-agents --loop=claude`. v1.59+: `browser.bind()` MCP interop + `page.screencast`.
-- MCP a11y tree > screenshot-based. Vitest 5: browser mode default, static test discovery, Playwright-trace links in the UI.
+- Check the pinned CLI before `npx playwright init-agents --loop=claude`. Review regenerated definitions after upgrades.
+- Inspect planner coverage and generated assertions. Reproduce the original failure before accepting a healer edit.
+- Reject fixes that skip a failing journey or weaken expected outcomes. Compare accessibility snapshots with rendered states.
 
 ### E2E accumulation
 
-- Tests NEVER deleted, only appended. `journey.spec.ts` serial + stateful — each feature adds steps.
-- Never `page.goto()` for internal nav. 100% feature coverage matrix in SPEC.md.
-- One-line code changes run FULL suite. Removed features: skip + comment, don't delete. See `07/e2e-accumulation`.
+- Keep regression scenarios independently runnable. Preserve coverage when replacing obsolete tests.
+- Record the requirement, expected result and verifying test. Run the project suite before delivery.
 
 ## CSS
 
-- Cascade layers: `@layer reset, base, components, utilities`. Native nesting (no preprocessor).
-- **Container queries** — Baseline Widely Available (2025). **`:has()`** — Baseline Newly Available (Firefox 121+, Safari 15.4+).
-- `@starting-style` for enter animations. **Popover API** — Baseline Newly Available.
-- **Anchor positioning** — Chrome/Edge 133+, Firefox late 2025, Safari Interop 2025; polyfill v0.7+ for Safari.
-- OKLCH color; `color-mix(in oklch, ...)` for derived shades. `text-wrap: balance` headings, `pretty` body.
-- **View Transitions**: same-document SPA GA Chrome+Safari 18+; cross-document MPA Chrome 126+, Safari 18+, Firefox 144 (Oct 2025) — `@view-transition { navigation: auto; }`.
-- **Scroll-driven**: Chrome stable, Safari 26 (2025); Firefox unsupported — pair `prefers-reduced-motion` AND `animation-duration:1ms` fallback.
+- Order cascade layers explicitly. Check native nesting and container queries against supported engines.
+- Verify contrast after color mixing. Keep text readable when advanced color or wrapping features are unavailable.
+- Use `@supports` for progressive enhancement. Exercise keyboard, focus and fallback behavior for popovers.
+- Provide fallback placement for anchored content and test both navigation modes without view transitions.
+- **Scroll-driven** — show content by default. Enable motion only with timeline support and a no-preference motion setting.
 - `color-scheme: dark` on dark-first sites.
 
 ## Accessibility (WCAG 2.2 AA)
@@ -109,15 +110,12 @@ Enforce TS 7.0 strict mode, Google TS Style, ESM-only imports, and Cloudflare Wo
 - 3.3.8 Accessible Authentication (Minimum) — **AA**
 - 3.3.9 Accessible Authentication (Enhanced) — AAA
 
-- **"axe 0 violations ≠ accessible."** axe-core catches ~57% of issues by volume, ~30% of WCAG SC fully automated; auto-tests ONLY 2.5.8 of the 9 new criteria. The 6 AA-level criteria (2.4.11, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8) require MANUAL review — never claim AA from a green axe run alone.
-- **2.5.8 inline exemption is NARROW.** Covers `<a>` text links in running prose only. Any chip/pill/tag/badge/button with a real border OR non-transparent background is a box control — must clear 24px. A 23px bordered chip is an AA failure axe never flags. Classify by box-vs-inline (not tag). Remedy: `inline-flex min-h-[24px] items-center`.
+- Use the [accessibility gate](../07-quality-and-verification/accessibility-gate.md) to verify complete journeys manually alongside automated results. The six new criteria required for AA include two Level A criteria.
+- Prefer 24 × 24 CSS pixel or larger interactive areas. For undersized controls, check the [spacing test and exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). The spacing test centers a 24 CSS pixel diameter circle on each undersized target's bounding box. It must avoid other targets and their corresponding circles. A border or tag name alone cannot determine compliance.
 
-### ADA + EU deadlines
+### US and EU deadlines
 
-- DOJ Title II ≥50K pop → Apr 26 2027; <50K / special districts → Apr 26 2028 (WCAG 2.1 AA).
-- HHS Section 504: May 2026 for federal-fund healthcare.
-- **EU EAA** live Jun 28 2025 (EN 301 549 ≈ WCAG 2.1 AA) for EU-facing e-commerce/banking/media — fines to €3M / 4% rev.
-- WCAG 3.0 Working Draft Mar 3 2026 (Bronze/Silver/Gold, ~174 requirements; CR ~Q4 2027) — keep targeting 2.2 AA.
+See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
 ## Bash
 
@@ -136,7 +134,7 @@ Pre-commit via **lefthook** (not husky). CI runs same checks (lint gates test).
 - TS → oxlint + ESLint + Prettier · Python → Ruff + mypy · Bash → ShellCheck + shfmt
 - YAML → yamllint · Docker → hadolint · GitHub Actions → actionlint
 - Plus: trailing-whitespace, end-of-file-fixer, detect-secrets, check-merge-conflict, check-added-large-files.
-- knip + jscpd weekly via scheduled GitHub Action.
+- Run knip and jscpd through the approved verification path. Keep GitHub Actions disabled by default.
 
 ## Issue Tracking
 
@@ -145,12 +143,7 @@ Pre-commit via **lefthook** (not husky). CI runs same checks (lint gates test).
 
 ## Packages
 
-- `@hono/zod-validator`, `@hono/zod-openapi`, `hc`
-- `drizzle-orm` (v1 RQBv2), `drizzle-kit`
-- `@clerk/backend`, `zod`
-- `@editorjs/editorjs`, `@uppy/core`, `ag-grid`, `copilotkit`
-- `eslint`, `prettier`, `typescript-eslint`, `angular-eslint`, `eslint-plugin-perfectionist`, `eslint-plugin-security`
-- `oxlint`, `knip`, `jscpd`, `dependency-cruiser`, `lefthook`
-- `msw`, `@faker-js/faker`, `@axe-core/playwright`, `@testing-library/dom`
-- `@sentry/cloudflare`, `@opentelemetry/exporter-trace-otlp-http`
-- `sharp`
+- Check package names, runtime compatibility, peer dependencies and current exports against the consumer lockfile.
+- Import `hc` from `hono/client`. Use the repository’s OpenAPI generator and validator.
+- Use Better Auth for new applications. Preserve Clerk SDK support for existing machine authentication.
+- Keep test utilities and linters in development dependencies. Verify the production install separately.

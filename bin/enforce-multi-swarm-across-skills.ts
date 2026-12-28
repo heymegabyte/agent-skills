@@ -1,202 +1,224 @@
 #!/usr/bin/env node
 /**
- * Enforces:
- * 1. Multi-Swarm Parallel Orchestration (Claude + Codex + Gemini) & OpenCode (DeepSeek) Swarm Offload
- * 2. End-of-Round Parallel Meaning & Preference Triad Extraction (`agent-skills` for AI skills under
- *    the Minimum-Prompt Ecosystem Completeness Assumption, `theme.tools` for site code, and
- *    `install.doctor` for system code)
- * across every single SKILL.md file AND every single Agent-Specific Master Prompt (`agents/*.md`)
- * in the repository and live ~/.agentskills plugin checkout.
+ * Reconcile source skills and agent profiles in one checkout.
+ * Use --check for a read-only plan and --root PATH for another checkout.
+ * Regenerate .agents mirrors separately with bin/gen-codex-skills.mjs.
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import {
+  chmodSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isGeneratedMirror } from './lib/codex-mirror.mjs';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SECTION_HEADING = '## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate';
-const TRIAD_BULLET_MARKER = '**End-of-Round Parallel Meaning & Preference Triad Extraction (`bin/triad-end-of-turn-sync.ts`)**';
-const AUTONOMOUS_PIPELINE_MARKER = '**Evidence-Gated Autonomous Pipeline**';
+const TRIAD_BULLET_MARKER = '**Reuse review**';
+const LEGACY_TRIAD_BULLET_MARKER = '**End-of-Round Parallel Meaning & Preference Triad Extraction (`bin/triad-end-of-turn-sync.ts`)**';
 const DELIVERY_CLOSURE_MARKER = '**Concurrent End-of-Prompt Delivery Closure**';
 const AGENT_SECTION_HEADING = '## 8. End-of-Round Parallel Meaning & Preference Triad Extraction & Multi-Swarm Mandate';
 
-const DOMAIN_GUIDANCE: Record<string, string> = {
-  '01-operating-system':
-    'Intercept every prompt via `bin/prompt-hydrator.ts`, audit missing product surfaces (e.g., `Settings`, `Plugin Catalogs`, `@theme.tools/*`), convene a right-sized SCRUM deliberation quorum (`bin/scrum-deliberation-quorum.ts`) across `claude`, `codex`, and `gemini`, lock OpenSpec DAG contracts, and offload 80%+ of throughput-safe volume to parallel `opencode` (DeepSeek) worktree swarms.',
-  '02-goal-and-brief':
-    'Hydrate every brief with parallel web research and competitor tear-downs across all 10 product categories (`C01`–`C10`), convene only the required specialist agents in a SCRUM synthesis meeting, and compile parallel OpenSpec task DAGs for `opencode` (DeepSeek) swarm execution.',
-  '04-preference-and-memory':
-    'Preserve durable operator preferences across parallel worktree swarms: default to autonomous completion on `main`, full plugin catalog fan-out, and aggressive `opencode` (DeepSeek via LiteLLM) offloading to protect finite `claude`/`codex`/`gemini` subscription windows.',
-  '05-architecture-and-stack':
-    'Have the Frontier Architect (`claude` / `codex` / `gemini` — never `opencode`) lock Hono RPC routes, Drizzle schemas, Zod contracts, and OpenSpec DAGs (`task-graph.json`), then fan out independent service, migration, and `@theme.tools/*` adapter shards to parallel `opencode` (DeepSeek) worktree swarms.',
-  '06-build-and-slice-loop':
-    'Execute vertical slices and full 12-plugin starter catalogs in parallel worktrees using `bin/multi-swarm-orchestrator.ts`. Auto-complete audited gaps (such as multi-tab `Settings`, `Notifications`, and `Billing`) by offloading bounded slice implementation to parallel `opencode` (DeepSeek) workers.',
-  '07-quality-and-verification':
-    'Fan out test generation across parallel `opencode` (DeepSeek) swarms to achieve **100% unit test coverage** and **near-100% E2E coverage** executed in parallel via **Cloudflare Browser Run** (`@cloudflare/playwright` bound to `env.MYBROWSER` / `BROWSER`) across all 6 breakpoints and 16 OKLCH visual states, gated by cross-model `codex`/`gemini` adversarial review.',
-  '08-deploy-and-runtime-verification':
-    'Run pre-deploy contract gates in parallel, fold verified swarm worktrees cleanly onto `main`, provision Cloudflare Worker bindings (`wrangler.toml`) and custom domain SSL routing, deploy to production, purge the Cloudflare CDN cache, and run parallel post-deploy Browser Run smoke probes.',
-  '09-brand-and-content-system':
-    'Parallelize competitor copy research, technical documentation updates, inline JSDoc/TSDoc enrichment, and multi-article `@theme.tools/blog` generation across `opencode` (DeepSeek) content swarms after `claude`/`gemini` locks editorial voice and E-E-A-T citations.',
-  '10-experience-and-design-system':
-    'Have `claude`/`gemini` lock the OKLCH token palette (`#060610` canvas, `#00E5FF` accent) and 16-state interaction contracts, then fan out component state matrices, Storybook stories, and `@theme.tools/ui` thin-shell bindings across parallel `opencode` (DeepSeek) swarms.',
-  '11-motion-and-interaction-system':
-    'Standardize `0.333s` (`cubic-bezier(0.22, 1, 0.36, 1)`) choreography and reduced-motion fallbacks in shared `@theme.tools/ui` primitives, offloading per-route transition wiring and INP (`<=100ms`) regression specs to parallel `opencode` (DeepSeek) workers.',
-  '12-media-orchestration':
-    'Fan out bespoke SVG technical diagram generation, AVIF/WebP asset optimization, dynamic OG card endpoints, and HyperFrames/Remotion scene composition across parallel `opencode` (DeepSeek) and free-tier media worker swarms.',
-  '13-observability-and-growth':
-    'Wire all 7 observability rails (PostHog, GA4, GTM, Sentry, Cloudflare Web Analytics, OTLP, and Langfuse `2500ms` fail-open tracing) and Stripe/Link billing webhooks in parallel across `opencode` (DeepSeek) worktree shards.',
-  '14-independent-idea-engine':
-    'Cycle through every categorical aspect of the product with heavy web research until zero recommendable ideas remain, then implement 100% of recommendable ideas in the same turn via massive parallel `opencode` (DeepSeek) swarms rather than presenting passive recommendation lists.',
-  '15-site-generation':
-    'Decompose multi-page site generation, pSEO route matrices, local-SEO schemas, and `@theme.tools/*` block composition into disjoint OpenSpec DAG shards executed concurrently by `opencode` (DeepSeek) worker swarms.',
-  '16-cinematic-website-prime-directive':
-    'Combine tri-frontier architectural direction (`claude` + `codex` + `gemini` SCRUM quorum) with massive `opencode` (DeepSeek) parallel worktree execution so all 100+ cinematic rules, 6 breakpoints, 16 states, and Cloudflare Browser Run E2E checks finish in a single autonomous pass.',
-  '21-app-foundation':
-    'Audit and scaffold foundational SaaS pillars (Auth/RBAC, multi-tab Settings, Workspaces, Plugin Registry, `@theme.tools/*` thin-shell config) on pass 1 by fanning out independent foundation modules to parallel `opencode` (DeepSeek) workers.',
-  '22-visual-experience':
-    'Enforce 16-state OKLCH visual completeness and styled pill/chip rendering (`string[]` never comma-joined) across all views in parallel using `opencode` (DeepSeek) UI shards verified by `gemini`/`claude` visual QA.',
-  '23-content-seo':
-    'Generate per-route metadata, JSON-LD graphs, `sitemap.xml`, `llms.txt`, and research-backed editorial content in parallel waves using `opencode` (DeepSeek) workers.',
-  '24-functional':
-    'Decompose functional feature requests into contract-locked OpenSpec DAG nodes, implementing full plugin catalogs, Settings panels, and domain workflows in parallel via `opencode` (DeepSeek) swarms.',
-  '25-quality-performance':
-    'Enforce 100% unit test coverage, sub-200ms TTFR, and parallel Cloudflare Browser Run (`@cloudflare/playwright`) 6-breakpoint E2E verification using concurrent `opencode` (DeepSeek) test-writer swarms.',
-  '26-platform-delivery':
-    'Automate `main`-branch folding, `wrangler.toml` binding provisioning, custom domain connection, Cloudflare production deployment, and CDN cache purging at the conclusion of every multi-swarm build.',
-  '27-trust-compliance':
-    'Verify RBAC, tenant isolation, CSP Level 3, Trusted Types, GDPR/CCPA data export/deletion in Settings, and secret hygiene via adversarial `codex` security review over `opencode` (DeepSeek) implementation shards.',
-  '28-cf-integrations-reference':
-    'Provision Cloudflare Workers, D1, KV, R2, Queues, Workflows, AI, and Browser Rendering (`[browser]` / `@cloudflare/playwright`) bindings in parallel worktrees with deterministic local port leasing.',
-  'openclaw-integration':
-    'Coordinate Paperclip governance and OpenClaw 35-agent execution by routing frontier architecture and SCRUM synthesis to `claude`/`codex`/`gemini` while offloading 80%+ of throughput-safe coding and plugin swarms to `opencode` (DeepSeek via LiteLLM).',
-};
+const DISPATCH_MARKER = '**DeepSeek-first parallel dispatch**';
+const DISPATCH_DIRECTIVE = `- ${DISPATCH_MARKER} At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.`;
 
 const TRIAD_BULLET =
-  `- ${TRIAD_BULLET_MARKER}: At the end of every prompt round (running in parallel with final verification, deployment, and reporting), extract any possible meaning, preference, architectural lesson, reusable site code, or system configuration from the current agent window and store it concurrently into **\`heymegabyte/agent-skills\`** (for AI skills/rules/prompts — always updated under the **Minimum-Prompt Ecosystem Completeness Assumption**: assuming the skills *should have already been written* so that we write **as few prompts as possible** to finish **as complete a product or multi-repo ecosystem as possible** via massive parallel agent swarms), **\`heymegabyte/theme.tools\`** (for reusable site/app code across the 28 canonical \`@theme.tools/*\` libraries), and **\`heymegabyte/install.doctor\`** (for reusable system/host code).`;
+  `- ${TRIAD_BULLET_MARKER}: Review reuse during implementation under \`control-plane/RUNTIME.md\`. Capture cited proposals for application code in \`theme.tools\`, host configuration in \`install.doctor\`, and agent guidance in \`agent-skills\`. Submit authorized findings to same-run OpenSpec admission.`;
+
 const DELIVERY_CLOSURE_BULLET =
-  `- ${DELIVERY_CLOSURE_MARKER}: Run documentation/comment reconciliation and bounded \`theme.tools\`, \`install.doctor\`, and \`agent-skills\` extraction reviews concurrently with proportional tests and release preparation. Then serialize the integrity boundary: commit only the exact tested tree, push that commit normally to \`main\`, promote through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.`;
+  `- ${DELIVERY_CLOSURE_MARKER}: Run documentation/comment reconciliation and bounded \`theme.tools\`, \`install.doctor\`, and \`agent-skills\` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to \`main\`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.`;
 
-function findSkillFiles(rootDir: string): string[] {
-  const results: string[] = [];
-  if (!existsSync(rootDir)) return results;
+const WHOLE_CHANGE_DISPATCH = '- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.';
 
-  for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === 'node_modules' || entry.name === '.git') continue;
-    const directSkill = join(rootDir, entry.name, 'SKILL.md');
-    if (existsSync(directSkill) && statSync(directSkill).isFile()) {
-      results.push(directSkill);
-    }
-    if (entry.name === 'skills') {
-      const skillsDir = join(rootDir, 'skills');
-      for (const sub of readdirSync(skillsDir, { withFileTypes: true })) {
-        if (!sub.isDirectory()) continue;
-        const nestedSkill = join(skillsDir, sub.name, 'SKILL.md');
-        if (existsSync(nestedSkill) && statSync(nestedSkill).isFile()) {
-          results.push(nestedSkill);
-        }
-      }
-    }
-  }
-  return results.sort();
+const WORKFLOW = 'rules/parallel-multi-swarm-orchestration.md';
+const ARCHITECTURE = '- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.';
+
+interface Candidate {
+  path: string;
+  agent: boolean;
 }
 
-function findAgentFiles(rootDir: string): string[] {
-  const agentsDir = join(rootDir, 'agents');
-  if (!existsSync(agentsDir)) return [];
-  return readdirSync(agentsDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => join(agentsDir, entry.name))
-    .sort();
+interface Edit extends Candidate {
+  original: string;
+  next: string;
+  mode: number;
 }
 
-function buildSkillSection(skillDirName: string): string {
-  const specific =
-    DOMAIN_GUIDANCE[skillDirName] ||
-    'Decompose work into contract-locked OpenSpec DAG nodes, convene a right-sized SCRUM quorum (`claude` + `codex` + `gemini`) for key decisions, and offload all throughput-safe implementation, plugin catalogs, unit tests (100% coverage), and parallel Cloudflare Browser Run E2E suites to `opencode` (DeepSeek) swarms.';
-
-  return [
-    '',
-    SECTION_HEADING,
-    '',
-    '- **Evidence-Gated Autonomous Pipeline**: For material work, load `rules/evidence-gated-autonomous-orchestration.md` and enforce `INTAKE → ESTATE_INVENTORY → RESEARCH → SATURATION_GATE → INDEPENDENT_BRIEFS → HETEROGENEOUS_CONFERENCE → ARCHITECTURE_FIXED_POINT → ARCHITECT_ASSIGNMENT → OPENSPEC_COMPILATION → CONTRACT_FREEZE → SWARM_EXECUTION → INTEGRATION → ADVERSARIAL_VERIFICATION → COMPLETE`. Continue across reversible authorized phases without routine confirmation; preserve protected authority gates.',
-    `- **Domain Swarm Directive**: ${specific}`,
-    '- **Massive OpenCode (DeepSeek) Offload**: Whenever a task slice is throughput-safe (bounded implementation, plugin catalog shards, 100% unit test generation, Playwright E2E specs, migrations, or documentation), offload it to parallel **`opencode` swarms powered by DeepSeek** (`~/.agentskills/bin/opencode-deepseek.sh` via the LiteLLM 4-key pool `https://llm.megabyte.space/v1`) rather than consuming premium `claude`, `codex`, or `gemini` client quota.',
-    '- **Tri-Frontier Parallel Swarms & Right-Sized SCRUM Quorum**: When complex architectural synthesis, speculative critical-path racing, or adversarial verification is needed, run `claude`, `codex`, and `gemini` in parallel across isolated Git worktrees (`bin/multi-swarm-orchestrator.ts`) guided by a right-sized collaborative SCRUM meeting (`bin/scrum-deliberation-quorum.ts`) of only the required specialist agents. See `rules/parallel-multi-swarm-orchestration.md`.',
-    TRIAD_BULLET,
-    DELIVERY_CLOSURE_BULLET,
-    '',
-  ].join('\n');
+function entries(path: string) {
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  if (!info) return [];
+  if (!info.isDirectory()) throw new Error('Expected a source directory: ' + path);
+  return readdirSync(path, { withFileTypes: true });
 }
 
-function buildAgentSection(agentFileName: string): string {
-  const agentName = agentFileName.replace(/\.md$/, '');
-  return [
-    '',
-    '---',
-    '',
-    AGENT_SECTION_HEADING,
-    '',
-    `- **Massive Parallel Swarm Execution (\`${agentName}\`)**: Participate in right-sized collaborative SCRUM deliberation quorums (\`bin/scrum-deliberation-quorum.ts\`) only when your domain is active, and offload all throughput-safe implementation, plugin catalog shards, 100% unit tests, parallel Cloudflare Browser Run (\`@cloudflare/playwright\`) E2E suites, migrations, and documentation to parallel **\`opencode\` (DeepSeek)** worktree swarms (\`bin/multi-swarm-orchestrator.ts\`).`,
-    '- **End-of-Round Parallel Triad Meaning & Preference Extraction (`bin/triad-end-of-turn-sync.ts`)**: In parallel with Phase 4 Debrief & Verification at the end of every prompt round, extract any possible meaning, operator preference, architectural insight, reusable site component, or system config from the current agent window and store it concurrently into:',
-    '  1. **`heymegabyte/agent-skills` (AI Skills, Rules & Agent Master Prompts)** — updated under the **Minimum-Prompt Ecosystem Completeness Assumption**: always author and refine skills assuming they *should have already been written* so that the operator writes **as few prompts as possible (ideally one)** to finish **as complete a product (or entire multi-repo ecosystem) as possible** by automatically expanding scope and executing via massive parallel agent swarms (`Claude` + `Codex` + `Gemini` + 80%+ `OpenCode` DeepSeek offload).',
-    '  2. **`heymegabyte/theme.tools` (Site & Application Code)** — extracting reusable UI components (16 visual states, `0.333s` OKLCH transitions), themes, calculators, workflows, validators, hooks, and plugin adapters into the 28 canonical `@theme.tools/*` libraries so consumer repositories remain thin shells.',
-    '  3. **`heymegabyte/install.doctor` (System & Host Code)** — extracting reusable dotfiles, shell environment defaults, lazy CLI shims (`cnf-build-shims`), daemon units, and workstation/server provisioning logic.',
-    DELIVERY_CLOSURE_BULLET,
-    '',
-  ].join('\n');
-}
-
-export function enforceAcrossRoot(rootDir: string): {
-  skillsUpdated: number;
-  agentsUpdated: number;
-} {
-  let skillsUpdated = 0;
-  let agentsUpdated = 0;
-
-  for (const filePath of findSkillFiles(rootDir)) {
-    const content = readFileSync(filePath, 'utf8');
-    const skillDirName = basename(dirname(filePath));
-    if (!content.includes(SECTION_HEADING)) {
-      const nextContent = `${content.replace(/\s+$/, '')}\n${buildSkillSection(skillDirName)}`;
-      writeFileSync(filePath, nextContent, 'utf8');
-      skillsUpdated += 1;
-    } else if (!content.includes(TRIAD_BULLET_MARKER) || !content.includes(AUTONOMOUS_PIPELINE_MARKER) || !content.includes(DELIVERY_CLOSURE_MARKER)) {
-      const missing = [
-        !content.includes(AUTONOMOUS_PIPELINE_MARKER)
-          ? '- **Evidence-Gated Autonomous Pipeline**: For material work, load `rules/evidence-gated-autonomous-orchestration.md`; complete evidence saturation, heterogeneous independent briefs and conference, architecture fixed point, assigned-architect OpenSpec freeze, executable swarms, integration, and adversarial verification without routine confirmation pauses.'
-          : '',
-        !content.includes(TRIAD_BULLET_MARKER) ? TRIAD_BULLET : '',
-        !content.includes(DELIVERY_CLOSURE_MARKER) ? DELIVERY_CLOSURE_BULLET : '',
-      ].filter(Boolean).join('\n');
-      const nextContent = `${content.replace(/\s+$/, '')}\n${missing}\n`;
-      writeFileSync(filePath, nextContent, 'utf8');
-      skillsUpdated += 1;
+function discover(root: string): Candidate[] {
+  const files: Candidate[] = [];
+  function skills(parent: string) {
+    for (const entry of entries(parent)) {
+      // Directory aliases such as skills/operating-system have a separate canonical source.
+      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      const path = join(parent, entry.name, 'SKILL.md');
+      if (lstatSync(path, { throwIfNoEntry: false })) files.push({ path, agent: false });
     }
   }
-
-  for (const agentPath of findAgentFiles(rootDir)) {
-    const content = readFileSync(agentPath, 'utf8');
-    if (!content.includes(AGENT_SECTION_HEADING)) {
-      const nextContent = `${content.replace(/\s+$/, '')}\n${buildAgentSection(basename(agentPath))}`;
-      writeFileSync(agentPath, nextContent, 'utf8');
-      agentsUpdated += 1;
-    } else if (!content.includes(DELIVERY_CLOSURE_MARKER)) {
-      writeFileSync(agentPath, `${content.replace(/\s+$/, '')}\n${DELIVERY_CLOSURE_BULLET}\n`, 'utf8');
-      agentsUpdated += 1;
-    }
+  skills(root);
+  skills(join(root, 'skills'));
+  for (const area of ['.agents', 'openclaw-integration']) {
+    const parent = join(root, area);
+    const info = lstatSync(parent, { throwIfNoEntry: false });
+    if (!info) continue;
+    if (!info.isDirectory()) throw new Error('Unsafe skill parent: ' + parent);
+    skills(join(parent, 'skills'));
   }
-
-  return { skillsUpdated, agentsUpdated };
+  for (const entry of entries(join(root, 'agents'))) {
+    if (entry.isFile() && entry.name.endsWith('.md')) files.push({ path: join(root, 'agents', entry.name), agent: true });
+  }
+  return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const roots = [REPO_ROOT];
-  const livePluginRoot = resolve(process.env.HOME || '/Users/Apple', '.agentskills');
-  if (existsSync(livePluginRoot) && livePluginRoot !== REPO_ROOT) {
-    roots.push(livePluginRoot);
+/** Recognize the top-level headings and bullets used in this catalog. */
+function visibleLines(lines: string[], path: string) {
+  let frontmatter = lines[0]?.replace(/^\uFEFF/, '').trimEnd() === '---';
+  let comment = false;
+  let fence = '';
+  const visible = lines.map((raw, index) => {
+    const line = index ? raw : raw.replace(/^\uFEFF/, '');
+    if (frontmatter) {
+      if (index && /^(?:---|\.\.\.)\s*$/.test(line)) frontmatter = false;
+      return '';
+    }
+    if (fence) {
+      const close = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/)?.[1];
+      if (close?.startsWith(fence)) fence = '';
+      return '';
+    }
+    if (comment) {
+      if (line.includes('-->')) comment = false;
+      return '';
+    }
+    const opening = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    if (opening) {
+      fence = opening;
+      return '';
+    }
+    if (/^ {0,3}<!--/.test(line)) {
+      comment = !line.includes('-->');
+      return '';
+    }
+    if (/^(?: {4}|\t)/.test(line)) return '';
+    return line.trim().replace(/[ \t]+#+$/, '');
+  });
+  if (frontmatter || fence || comment) throw new Error('Unclosed Markdown block: ' + path);
+  return visible;
+}
+
+function reconcile(root: string, file: Candidate, content: string): string {
+  const { path, agent } = file;
+  if (!agent && dirname(dirname(path)) === join(root, '.agents', 'skills')) {
+    const legacy = "<!-- GENERATED by bin/gen-codex-skills.mjs from the category's SKILL.md — do not hand-edit. -->";
+    if (isGeneratedMirror(content) || content.trim() === legacy) return content;
   }
-  for (const root of roots) {
-    const res = enforceAcrossRoot(root);
-    console.log(JSON.stringify({ root, ...res }));
+  const newline = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.split(newline);
+  const visible = visibleLines(lines, path);
+  const heading = agent ? AGENT_SECTION_HEADING : SECTION_HEADING;
+  const start = visible.indexOf(heading);
+  if (start !== visible.lastIndexOf(heading)) throw new Error('Duplicate policy heading: ' + path);
+  const append = (block: string[]) => content + (content.endsWith(newline) ? '' : newline) +
+    newline + block.join(newline) + newline;
+  if (!agent && start < 0) {
+    const link = relative(dirname(path), join(root, WORKFLOW)).split(sep).join('/');
+    const reference = 'For material work, follow [the parallel delivery workflow](' + link + ').';
+    if (visible.includes(reference)) return content;
+    if (lstatSync(join(root, WORKFLOW), { throwIfNoEntry: false })?.isFile()) return append([reference]);
+  }
+
+  // Earlier versions placed some complete directives in later sections. Preserve these
+  // and authored variants, but never count a mention in a paragraph or example.
+  const has = (marker: string) => visible.some(line => line.startsWith('- ' + marker));
+  const missing = [
+    !has('**Whole-change dispatch**') && WHOLE_CHANGE_DISPATCH,
+    !agent && !has('**Architecture and verification**') && ARCHITECTURE,
+    !has(TRIAD_BULLET_MARKER) && !has(LEGACY_TRIAD_BULLET_MARKER) && TRIAD_BULLET,
+    !has(DISPATCH_MARKER) && DISPATCH_DIRECTIVE,
+    !has(DELIVERY_CLOSURE_MARKER) && DELIVERY_CLOSURE_BULLET,
+  ].filter((line): line is string => typeof line === 'string');
+  if (start < 0) return append([...(agent ? ['---', ''] : []), heading, '', ...missing]);
+  if (!missing.length) return content;
+  let end = start + 1;
+  while (end < lines.length && !/^#{1,6}(?:\s|$)/.test(visible[end]!)) end++;
+  while (end > start + 1 && !lines[end - 1]!.trim()) end--;
+  const gap = lines[end - 1]?.startsWith('- ') ? [] : [''];
+  lines.splice(end, 0, ...gap, ...missing, ...(lines[end] ? [''] : []));
+  return lines.join(newline) + (lines.at(-1) ? newline : '');
+}
+
+function inspect(path: string) {
+  const info = lstatSync(path);
+  if (!info.isFile() || info.nlink !== 1) throw new Error('Unsafe policy target: ' + path);
+  const bytes = readFileSync(path);
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  return { text, mode: info.mode & 0o777 };
+}
+
+function plan(root: string): Edit[] {
+  const edits: Edit[] = [];
+  for (const file of discover(root)) {
+    const { text: original, mode } = inspect(file.path);
+    const next = reconcile(root, file, original);
+    if (next !== original) edits.push({ ...file, original, next, mode });
+  }
+  return edits;
+}
+
+function apply(edits: Edit[]) {
+  for (const { path, mode, next, original } of edits) {
+    const dir = mkdtempSync(join(dirname(path), '.policy-'));
+    try {
+      const staged = join(dir, 'updated');
+      writeFileSync(staged, next, { flag: 'wx', mode: 0o600 });
+      chmodSync(staged, mode);
+      const current = inspect(path);
+      if (current.text !== original || current.mode !== mode) throw new Error('Source changed: ' + path);
+      renameSync(staged, path);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  const agentsUpdated = edits.filter(edit => edit.agent).length;
+  return { skillsUpdated: edits.length - agentsUpdated, agentsUpdated };
+}
+
+export function enforceAcrossRoot(rootDir: string) {
+  return apply(plan(realpathSync(rootDir)));
+}
+
+if (isCliEntrypoint(import.meta)) {
+  const args = process.argv.slice(2);
+  let check = false;
+  let selected: string | undefined;
+  while (args.length) {
+    const arg = args.shift();
+    if (arg === '--check' && !check) check = true;
+    else if (arg === '--root' && !selected && args[0] && !args[0].startsWith('-')) selected = args.shift();
+    else {
+      console.error('Usage: enforce-multi-swarm-across-skills.ts [--check] [--root PATH]');
+      process.exit(2);
+    }
+  }
+  try {
+    const root = realpathSync(selected ?? REPO_ROOT);
+    const edits = plan(root);
+    const paths = edits.map(edit => relative(root, edit.path));
+    if (check) {
+      console.log(JSON.stringify({ root, paths }));
+      if (paths.length) process.exitCode = 1;
+    } else {
+      console.log(JSON.stringify({ root, ...apply(edits) }));
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Policy update failed');
+    process.exitCode = 2;
   }
 }

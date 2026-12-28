@@ -4,8 +4,9 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -304,8 +305,8 @@ export const RetrieveChannelInputSchema = z.object({
 export const ListCustomersInputSchema = z.object({
   cursor: z.string().describe("A pagination cursor returned by a previous call to this endpoint.\nProvide this cursor to retrieve the next set of results for your original query.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
   limit: z.number().int().describe("The maximum number of results to return in a single page. This limit is advisory. The response might contain more or fewer results.\nIf the specified limit is less than 1 or greater than 100, Square returns a `400 VALUE_TOO_LOW` or `400 VALUE_TOO_HIGH` error. The default value is 100.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
-  sort_field: z.record(z.unknown()).describe("Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.").optional(),
-  sort_order: z.record(z.unknown()).describe("Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.").optional(),
+  sort_field: z.enum(["DEFAULT", "CREATED_AT"]).describe("Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.").optional(),
+  sort_order: z.enum(["DESC", "ASC"]).describe("Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.").optional(),
   count: z.boolean().describe("Indicates whether to return the total count of customers in the `count` field of the response.\n\nThe default value is `false`.").optional(),
 });
 
@@ -1209,7 +1210,7 @@ export const ListPaymentsInputSchema = z.object({
   offline_end_time: z.string().describe("Indicates the end of the time range for which to retrieve offline payments, in RFC 3339\nformat for timestamps. The range is determined using the\n`offline_payment_details.client_created_at` field for each Payment. If set, payments without a\nvalue set in `offline_payment_details.client_created_at` will not be returned.\n\nDefault: The current time.").optional(),
   updated_at_begin_time: z.string().describe("Indicates the start of the time range to retrieve payments for, in RFC 3339 format.  The\nrange is determined using the `updated_at` field for each Payment.").optional(),
   updated_at_end_time: z.string().describe("Indicates the end of the time range to retrieve payments for, in RFC 3339 format.  The\nrange is determined using the `updated_at` field for each Payment.").optional(),
-  sort_field: z.record(z.unknown()).describe("The field used to sort results by. The default is `CREATED_AT`.").optional(),
+  sort_field: z.enum(["CREATED_AT", "OFFLINE_CREATED_AT", "UPDATED_AT"]).describe("The field used to sort results by. The default is `CREATED_AT`.").optional(),
 });
 
 export const CreatePaymentInputSchema = z.object({
@@ -1536,7 +1537,7 @@ export const ListWebhookEventTypesInputSchema = z.object({
 export const ListWebhookSubscriptionsInputSchema = z.object({
   cursor: z.string().describe("A pagination cursor returned by a previous call to this endpoint.\nProvide this to retrieve the next set of results for your original query.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
   include_disabled: z.boolean().describe("Includes disabled [Subscription](entity:WebhookSubscription)s.\nBy default, all enabled [Subscription](entity:WebhookSubscription)s are returned.").optional(),
-  sort_order: z.record(z.unknown()).describe("Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.").optional(),
+  sort_order: z.enum(["DESC", "ASC"]).describe("Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.").optional(),
   limit: z.number().int().describe("The maximum number of results to be returned in a single page.\nIt is possible to receive fewer results than the specified limit on a given page.\nThe default value of 100 is also the maximum allowed value.\n\nDefault: 100").optional(),
 });
 
@@ -1620,7 +1621,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateBooking",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1628,7 +1634,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchAvailability",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1656,6 +1667,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "booking_id": {
           "type": "string",
           "description": "The ID of the [Booking](entity:Booking) object representing the to-be-updated booking."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1672,6 +1687,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "booking_id": {
           "type": "string",
           "description": "The ID of the [Booking](entity:Booking) object representing the to-be-cancelled booking."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1684,7 +1703,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveCatalogObjects",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1713,7 +1737,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "UpsertCatalogObject",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1765,7 +1794,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCatalogObjects",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1773,7 +1807,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCatalogItems",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1792,11 +1831,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_field": {
           "type": "string",
-          "description": "Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`."
+          "description": "Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.",
+          "enum": [
+            "DEFAULT",
+            "CREATED_AT"
+          ]
         },
         "sort_order": {
           "type": "string",
-          "description": "Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`."
+          "description": "Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.",
+          "enum": [
+            "DESC",
+            "ASC"
+          ]
         },
         "count": {
           "type": "boolean",
@@ -1810,7 +1857,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateCustomer",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1818,7 +1870,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BulkCreateCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1826,7 +1883,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BulkUpdateCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1834,7 +1896,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1862,6 +1929,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "customer_id": {
           "type": "string",
           "description": "The ID of the customer to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1894,7 +1965,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchChangeInventory",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1902,7 +1978,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveInventoryCounts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1958,7 +2039,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateLoyaltyAccount",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1966,7 +2052,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchLoyaltyAccounts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1994,6 +2085,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "account_id": {
           "type": "string",
           "description": "The ID of the target [loyalty account](entity:LoyaltyAccount)."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -2030,7 +2125,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateLoyaltyReward",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2042,6 +2142,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "reward_id": {
           "type": "string",
           "description": "The ID of the [loyalty reward](entity:LoyaltyReward) to redeem."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -2054,7 +2158,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateOrder",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2062,7 +2171,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveOrders",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2070,7 +2184,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CalculateOrder",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2078,7 +2197,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchOrders",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2106,6 +2230,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "order_id": {
           "type": "string",
           "description": "The ID of the order to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -2177,7 +2305,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_field": {
           "type": "string",
-          "description": "The field used to sort results by. The default is `CREATED_AT`."
+          "description": "The field used to sort results by. The default is `CREATED_AT`.",
+          "enum": [
+            "CREATED_AT",
+            "OFFLINE_CREATED_AT",
+            "UPDATED_AT"
+          ]
         }
       }
     }
@@ -2187,7 +2320,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreatePayment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2211,7 +2349,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "RefundPayment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2230,7 +2373,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_order": {
           "type": "string",
-          "description": "Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC."
+          "description": "Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.",
+          "enum": [
+            "DESC",
+            "ASC"
+          ]
         },
         "limit": {
           "type": "integer",
@@ -2244,7 +2391,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateWebhookSubscription",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -2272,6 +2424,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "subscription_id": {
           "type": "string",
           "description": "[REQUIRED] The ID of the [Subscription](entity:WebhookSubscription) to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -2304,6 +2460,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "subscription_id": {
           "type": "string",
           "description": "[REQUIRED] The ID of the [Subscription](entity:WebhookSubscription) to test."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -2318,1123 +2478,1170 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "ListBookings") {
-      const input = ListBookingsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings";
-      const qs = new URLSearchParams();
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (input.customer_id !== undefined) qs.set('customer_id', String(input.customer_id));
-      if (input.team_member_id !== undefined) qs.set('team_member_id', String(input.team_member_id));
-      if (input.location_id !== undefined) qs.set('location_id', String(input.location_id));
-      if (input.start_at_min !== undefined) qs.set('start_at_min', String(input.start_at_min));
-      if (input.start_at_max !== undefined) qs.set('start_at_max', String(input.start_at_max));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListBookingsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings";
+        const qs = new URLSearchParams();
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (input.customer_id !== undefined) qs.set('customer_id', String(input.customer_id));
+        if (input.team_member_id !== undefined) qs.set('team_member_id', String(input.team_member_id));
+        if (input.location_id !== undefined) qs.set('location_id', String(input.location_id));
+        if (input.start_at_min !== undefined) qs.set('start_at_min', String(input.start_at_min));
+        if (input.start_at_max !== undefined) qs.set('start_at_max', String(input.start_at_max));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBooking") {
-      const input = CreateBookingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateBookingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "SearchAvailability") {
-      const input = SearchAvailabilityInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings/availability/search";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchAvailabilityInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings/availability/search";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RetrieveBooking") {
-      const input = RetrieveBookingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
-      url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
+      const parsed = RetrieveBookingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
+        url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateBooking") {
-      const input = UpdateBookingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
-      url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateBookingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
+        url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CancelBooking") {
-      const input = CancelBookingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/bookings/{booking_id}/cancel";
-      url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CancelBookingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/bookings/{booking_id}/cancel";
+        url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "BatchRetrieveCatalogObjects") {
-      const input = BatchRetrieveCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/batch-retrieve";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BatchRetrieveCatalogObjectsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/batch-retrieve";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListCatalog") {
-      const input = ListCatalogInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/list";
-      const qs = new URLSearchParams();
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (input.types !== undefined) qs.set('types', String(input.types));
-      if (input.catalog_version !== undefined) qs.set('catalog_version', String(input.catalog_version));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListCatalogInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/list";
+        const qs = new URLSearchParams();
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (input.types !== undefined) qs.set('types', String(input.types));
+        if (input.catalog_version !== undefined) qs.set('catalog_version', String(input.catalog_version));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpsertCatalogObject") {
-      const input = UpsertCatalogObjectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/object";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpsertCatalogObjectInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/object";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "RetrieveCatalogObject") {
-      const input = RetrieveCatalogObjectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/object/{object_id}";
-      url = url.replace('{object_id}', encodeURIComponent(String(input.object_id)));
-      const qs = new URLSearchParams();
-      if (input.include_related_objects !== undefined) qs.set('include_related_objects', String(input.include_related_objects));
-      if (input.catalog_version !== undefined) qs.set('catalog_version', String(input.catalog_version));
-      if (input.include_category_path_to_root !== undefined) qs.set('include_category_path_to_root', String(input.include_category_path_to_root));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = RetrieveCatalogObjectInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/object/{object_id}";
+        url = url.replace('{object_id}', encodeURIComponent(String(input.object_id)));
+        const qs = new URLSearchParams();
+        if (input.include_related_objects !== undefined) qs.set('include_related_objects', String(input.include_related_objects));
+        if (input.catalog_version !== undefined) qs.set('catalog_version', String(input.catalog_version));
+        if (input.include_category_path_to_root !== undefined) qs.set('include_category_path_to_root', String(input.include_category_path_to_root));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteCatalogObject") {
-      const input = DeleteCatalogObjectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/object/{object_id}";
-      url = url.replace('{object_id}', encodeURIComponent(String(input.object_id)));
+      const parsed = DeleteCatalogObjectInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/object/{object_id}";
+        url = url.replace('{object_id}', encodeURIComponent(String(input.object_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "SearchCatalogObjects") {
-      const input = SearchCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/search";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchCatalogObjectsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/search";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "SearchCatalogItems") {
-      const input = SearchCatalogItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/catalog/search-catalog-items";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchCatalogItemsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/catalog/search-catalog-items";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListCustomers") {
-      const input = ListCustomersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers";
-      const qs = new URLSearchParams();
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.sort_field !== undefined) qs.set('sort_field', String(input.sort_field));
-      if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
-      if (input.count !== undefined) qs.set('count', String(input.count));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListCustomersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers";
+        const qs = new URLSearchParams();
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.sort_field !== undefined) qs.set('sort_field', String(input.sort_field));
+        if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
+        if (input.count !== undefined) qs.set('count', String(input.count));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateCustomer") {
-      const input = CreateCustomerInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateCustomerInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "BulkCreateCustomers") {
-      const input = BulkCreateCustomersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/bulk-create";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BulkCreateCustomersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/bulk-create";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "BulkUpdateCustomers") {
-      const input = BulkUpdateCustomersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/bulk-update";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BulkUpdateCustomersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/bulk-update";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "SearchCustomers") {
-      const input = SearchCustomersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/search";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchCustomersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/search";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RetrieveCustomer") {
-      const input = RetrieveCustomerInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/{customer_id}";
-      url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
+      const parsed = RetrieveCustomerInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/{customer_id}";
+        url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateCustomer") {
-      const input = UpdateCustomerInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/{customer_id}";
-      url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
-      const bodyKeys = new Set(["customer_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateCustomerInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/{customer_id}";
+        url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteCustomer") {
-      const input = DeleteCustomerInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/customers/{customer_id}";
-      url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
-      const qs = new URLSearchParams();
-      if (input.version !== undefined) qs.set('version', String(input.version));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = DeleteCustomerInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/customers/{customer_id}";
+        url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
+        const qs = new URLSearchParams();
+        if (input.version !== undefined) qs.set('version', String(input.version));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "BatchChangeInventory") {
-      const input = BatchChangeInventoryInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/inventory/changes/batch-create";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BatchChangeInventoryInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/inventory/changes/batch-create";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "BatchRetrieveInventoryCounts") {
-      const input = BatchRetrieveInventoryCountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/inventory/counts/batch-retrieve";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BatchRetrieveInventoryCountsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/inventory/counts/batch-retrieve";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RetrieveInventoryCount") {
-      const input = RetrieveInventoryCountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/inventory/{catalog_object_id}";
-      url = url.replace('{catalog_object_id}', encodeURIComponent(String(input.catalog_object_id)));
-      const qs = new URLSearchParams();
-      if (input.location_ids !== undefined) qs.set('location_ids', String(input.location_ids));
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = RetrieveInventoryCountInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/inventory/{catalog_object_id}";
+        url = url.replace('{catalog_object_id}', encodeURIComponent(String(input.catalog_object_id)));
+        const qs = new URLSearchParams();
+        if (input.location_ids !== undefined) qs.set('location_ids', String(input.location_ids));
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListLocations") {
-      const input = ListLocationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/locations";
+      const parsed = ListLocationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/locations";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RetrieveLocation") {
-      const input = RetrieveLocationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/locations/{location_id}";
-      url = url.replace('{location_id}', encodeURIComponent(String(input.location_id)));
+      const parsed = RetrieveLocationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/locations/{location_id}";
+        url = url.replace('{location_id}', encodeURIComponent(String(input.location_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "CreateLoyaltyAccount") {
-      const input = CreateLoyaltyAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/accounts";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateLoyaltyAccountInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/accounts";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "SearchLoyaltyAccounts") {
-      const input = SearchLoyaltyAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/accounts/search";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchLoyaltyAccountsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/accounts/search";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "RetrieveLoyaltyAccount") {
-      const input = RetrieveLoyaltyAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}";
-      url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
+      const parsed = RetrieveLoyaltyAccountInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}";
+        url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "AccumulateLoyaltyPoints") {
-      const input = AccumulateLoyaltyPointsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}/accumulate";
-      url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
-      const bodyKeys = new Set(["account_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = AccumulateLoyaltyPointsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}/accumulate";
+        url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListLoyaltyPrograms") {
-      const input = ListLoyaltyProgramsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/programs";
+      const parsed = ListLoyaltyProgramsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/programs";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "RetrieveLoyaltyProgram") {
-      const input = RetrieveLoyaltyProgramInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/programs/{program_id}";
-      url = url.replace('{program_id}', encodeURIComponent(String(input.program_id)));
+      const parsed = RetrieveLoyaltyProgramInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/programs/{program_id}";
+        url = url.replace('{program_id}', encodeURIComponent(String(input.program_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "CreateLoyaltyReward") {
-      const input = CreateLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/rewards";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateLoyaltyRewardInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/rewards";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RedeemLoyaltyReward") {
-      const input = RedeemLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/loyalty/rewards/{reward_id}/redeem";
-      url = url.replace('{reward_id}', encodeURIComponent(String(input.reward_id)));
-      const bodyKeys = new Set(["reward_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = RedeemLoyaltyRewardInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/loyalty/rewards/{reward_id}/redeem";
+        url = url.replace('{reward_id}', encodeURIComponent(String(input.reward_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "CreateOrder") {
-      const input = CreateOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateOrderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "BatchRetrieveOrders") {
-      const input = BatchRetrieveOrdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders/batch-retrieve";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = BatchRetrieveOrdersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders/batch-retrieve";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CalculateOrder") {
-      const input = CalculateOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders/calculate";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CalculateOrderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders/calculate";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "SearchOrders") {
-      const input = SearchOrdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders/search";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = SearchOrdersInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders/search";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "RetrieveOrder") {
-      const input = RetrieveOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders/{order_id}";
-      url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
+      const parsed = RetrieveOrderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders/{order_id}";
+        url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateOrder") {
-      const input = UpdateOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/orders/{order_id}";
-      url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
-      const bodyKeys = new Set(["order_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateOrderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/orders/{order_id}";
+        url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListPayments") {
-      const input = ListPaymentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/payments";
-      const qs = new URLSearchParams();
-      if (input.begin_time !== undefined) qs.set('begin_time', String(input.begin_time));
-      if (input.end_time !== undefined) qs.set('end_time', String(input.end_time));
-      if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (input.location_id !== undefined) qs.set('location_id', String(input.location_id));
-      if (input.total !== undefined) qs.set('total', String(input.total));
-      if (input.last_4 !== undefined) qs.set('last_4', String(input.last_4));
-      if (input.card_brand !== undefined) qs.set('card_brand', String(input.card_brand));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.is_offline_payment !== undefined) qs.set('is_offline_payment', String(input.is_offline_payment));
-      if (input.offline_begin_time !== undefined) qs.set('offline_begin_time', String(input.offline_begin_time));
-      if (input.offline_end_time !== undefined) qs.set('offline_end_time', String(input.offline_end_time));
-      if (input.updated_at_begin_time !== undefined) qs.set('updated_at_begin_time', String(input.updated_at_begin_time));
-      if (input.updated_at_end_time !== undefined) qs.set('updated_at_end_time', String(input.updated_at_end_time));
-      if (input.sort_field !== undefined) qs.set('sort_field', String(input.sort_field));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPaymentsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/payments";
+        const qs = new URLSearchParams();
+        if (input.begin_time !== undefined) qs.set('begin_time', String(input.begin_time));
+        if (input.end_time !== undefined) qs.set('end_time', String(input.end_time));
+        if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (input.location_id !== undefined) qs.set('location_id', String(input.location_id));
+        if (input.total !== undefined) qs.set('total', String(input.total));
+        if (input.last_4 !== undefined) qs.set('last_4', String(input.last_4));
+        if (input.card_brand !== undefined) qs.set('card_brand', String(input.card_brand));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.is_offline_payment !== undefined) qs.set('is_offline_payment', String(input.is_offline_payment));
+        if (input.offline_begin_time !== undefined) qs.set('offline_begin_time', String(input.offline_begin_time));
+        if (input.offline_end_time !== undefined) qs.set('offline_end_time', String(input.offline_end_time));
+        if (input.updated_at_begin_time !== undefined) qs.set('updated_at_begin_time', String(input.updated_at_begin_time));
+        if (input.updated_at_end_time !== undefined) qs.set('updated_at_end_time', String(input.updated_at_end_time));
+        if (input.sort_field !== undefined) qs.set('sort_field', String(input.sort_field));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreatePayment") {
-      const input = CreatePaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/payments";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreatePaymentInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/payments";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "GetPayment") {
-      const input = GetPaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/payments/{payment_id}";
-      url = url.replace('{payment_id}', encodeURIComponent(String(input.payment_id)));
+      const parsed = GetPaymentInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/payments/{payment_id}";
+        url = url.replace('{payment_id}', encodeURIComponent(String(input.payment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "RefundPayment") {
-      const input = RefundPaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/refunds";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = RefundPaymentInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/refunds";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "ListWebhookSubscriptions") {
-      const input = ListWebhookSubscriptionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
-      const qs = new URLSearchParams();
-      if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
-      if (input.include_disabled !== undefined) qs.set('include_disabled', String(input.include_disabled));
-      if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListWebhookSubscriptionsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
+        const qs = new URLSearchParams();
+        if (input.cursor !== undefined) qs.set('cursor', String(input.cursor));
+        if (input.include_disabled !== undefined) qs.set('include_disabled', String(input.include_disabled));
+        if (input.sort_order !== undefined) qs.set('sort_order', String(input.sort_order));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateWebhookSubscription") {
-      const input = CreateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
-      const bodyKeys = new Set([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateWebhookSubscriptionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "RetrieveWebhookSubscription") {
-      const input = RetrieveWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
-      url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+      const parsed = RetrieveWebhookSubscriptionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
+        url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateWebhookSubscription") {
-      const input = UpdateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
-      url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateWebhookSubscriptionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
+        url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteWebhookSubscription") {
-      const input = DeleteWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
-      url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+      const parsed = DeleteWebhookSubscriptionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
+        url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
     if (request.params.name === "TestWebhookSubscription") {
-      const input = TestWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}/test";
-      url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = TestWebhookSubscriptionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}/test";
+        url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: `Unknown tool: ${request.params.name}` }],
-  };
+  throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
 });
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -3445,7 +3652,7 @@ async function main() {
   process.stderr.write('square-mcp MCP server running on stdio\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(`Fatal: ${err instanceof Error ? err.message : String(err)}\n`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\n');
   process.exit(1);
 });

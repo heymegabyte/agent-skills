@@ -1,19 +1,16 @@
 ---
 name: "quality-and-verification"
-description: "5-level verification pyramid: static→unit→Playwright E2E (homepage-first, 6bp)→AI visual→post-deploy. 8-check quality gate. Multi-agent testing (functional/security/a11y/performance). Playwright v1.56+ AI agents (Planner/Generator/Healer, v1.63 current). WCAG 2.2 AA via axe-core v4.13. Percy+Chromatic visual regression. ADA Title II 2027/2028 deadlines."
+description: "Use when verifying a change, diagnosing a failing test or preparing release evidence. Covers TypeScript, Playwright journeys, accessibility checks, visual review and post-deploy verification."
 metadata:
   version: "2.1.0"
-  updated: "2026-10-04"
+  updated: "2026-12-14"
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
-compatibility:
-  claude-code: ">=2.0.0"
-  agentskills: ">=1.0.0"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 submodules:
   - accessibility-gate.md
   - adversarial-testing.md
-  - llm-evals.md
   - agentic-security.md
   - audio-video-sync.md
   - build-breaking-rules.md
@@ -24,6 +21,7 @@ submodules:
   - e2e-accumulation.md
   - eval-driven-development.md
   - evidence-collection.md
+  - llm-evals.md
   - performance-optimization.md
   - picovoice-eagle-biometric.md
   - security-hardening.md
@@ -34,6 +32,7 @@ submodules:
   - stagehand-ai-testing.md
   - tdd-verification.md
   - testing-matrices.md
+  - typescript-engineering.md
   - ui-completeness-sweep.md
   - visual-inspection-loop.md
   - visual-regression.md
@@ -46,108 +45,97 @@ triggers:
   - "verify"
   - "qa"
   - "lighthouse"
+  - "typescript contract"
+  - "semantic rename"
+  - "theme-ts-references"
+  - "typed lint"
+  - "typed eslint rule"
+  - "typescript declaration tarball"
+  - "negative type assertion"
 paths:
   - "*"
 ---
 
 # 07 — Quality and Verification
 
-Run the 5-level verification pyramid (static→unit→E2E→AI visual→post-deploy) with WCAG 2.2 AA and 8-gate quality enforcement on every change.
+<!-- budget: ~1900 -->
+
+Apply the five verification levels to the affected surface. For a release, prove the user outcome on the running revision.
 
 ## 5-level pyramid (bottom to top)
 
-1. **Static** — TS strict + ESLint + oxlint + Prettier + knip (dead code)
-2. **Unit** — Vitest 5 (browser mode default, static test discovery, Playwright-trace links)
-3. **Playwright E2E** — homepage-first, 6 viewports × 3 browsers, hermetic, parallel
-4. **AI visual** — vision rubric ≥9/10 per route in focused one- or two-viewport critique passes; use 4+ simultaneously only for a documented breakpoint risk
-5. **Post-deploy** — `wrangler tail` clean + console-error-free + axe-clean + Lighthouse green
+1. **Static** — follow the [TypeScript engineering workflow](typescript-engineering.md) for compiler checks, typed lint and contract changes.
+2. **Unit** — use pinned Vitest settings. Configure a provider for browser mode when required.
+3. **Playwright E2E** — reproduce the failure before the fix and assert the expected result after it.
+4. **AI visual** — review one or two captures per pass until all required states and six viewports are covered.
+5. **Post-deploy** — verify the serving revision and repeat critical outcomes with isolated synthetic tenants.
 
-## 8-check quality gate (every PR)
+## 8-check quality gate (every release)
 
-1. `npm run typecheck` clean (0 errors)
-2. `npm run lint` clean (0 errors, 0 warnings)
-3. `npm test` (Vitest) green
-4. `npm run e2e:prod` green at 6 breakpoints
-5. axe-core 0 violations per `_kernel/standards.md#wcag22`
-6. Lighthouse Perf ≥90, A11y ≥95, BP ≥95, SEO ≥95 (authoritative: `EMDASH_LIGHTHOUSE_MIN_*` in `~/.claude` env)
-7. AI vision QA ≥9/10 per route (authoritative: `EMDASH_AI_VISION_MIN`)
-8. Console / CSP / network errors = 0
+1. Typecheck the final tree using repository scripts.
+2. Require clean lint, including warnings.
+3. Run unit tests and applicable coverage and mutation gates.
+4. Run the production journey suite at six breakpoints. Skipped requirements remain unverified.
+5. Require zero axe violations, inspect incomplete checks and manually verify WCAG 2.2 AA.
+6. Lighthouse Performance ≥90, Accessibility ≥95, Best Practices ≥95 and SEO ≥95.
+7. AI vision QA ≥9/10 on each required review.
+8. Require zero unexpected console, CSP and network failures.
 
-Any fail = blocker. Fix-forward per `rules/verification-loop.md`.
+Confirm a negative control fails on a wrong result. Apply `rules/verification-loop.md` on failure.
 
-## Playwright Test Agents (agents since v1.56; v1.63 current)
+## Playwright Test Agents (project baseline v1.63+)
 
-- `npx playwright init-agents --loop=claude` once per repo
-- **Planner** — Markdown plan; **Generator** — test code; **Healer** — auto-fix broken selectors (run before manual rewrite)
-- `browser.bind()` for MCP interop; `page.screencast` for video receipts on flaky specs
+- Check installed `playwright init-agents --help` for supported clients before generating scaffolding.
+- Review planner scenarios, generated assertions and healer edits. Reject silent skips or weakened expectations.
+- Retain traces and video for failures under the project's data policy.
 
 ## Hermetic spec contract (per `rules/e2e-testing.md`)
 
-1. Starts at homepage (`/`); navigates via clicks/keyboard
-2. Seeds own data via `_fixtures/`; cleans own data after-each
-3. Does not write to localStorage / IDB / cookies next spec reads
-4. Does not depend on `Date.now()` / timezone / random
-5. Does not open network to live third-party APIs (MSW / stub)
-
-Violating any = build fail.
+1. Start at `/` and navigate by clicks or keyboard.
+2. Seed prerequisites in per-test fixtures. Exercise the action through the UI. Verify persistence after reload.
+3. Isolate browser storage and data per run, project, shard, worker and test. Clean up only owned fixtures.
+4. Control clocks, timezone and random seeds. Use retrying assertions.
+5. Stub third parties in hermetic tests. Production smoke uses approved synthetic operations without customer charges or messages.
 
 ## Parallel execution
 
-- `fullyParallel: true`
-- `workers: process.env.CI ? '50%' : '75%'`
-- Sharded via `--shard=$INDEX/$TOTAL`
-- 6 viewports per `_kernel/standards.md#breakpoints`; 3 browsers: Chromium, Firefox, WebKit
+- Set `fullyParallel: true` for isolated cases. Bound workers by capacity and available fixture identities.
+- Use `--shard=$INDEX/$TOTAL` with one-based indices. Merge reports and confirm all shards completed.
+- Configure six viewports from `_kernel/standards.md#breakpoints` across Chromium, Firefox and WebKit.
 
 ## AI visual QA
 
-- Random snapshot sampling 30% per step (seeded hash, reproducible)
-- New-section AI vision: `e2e/__seen-routes__.json` gates first render of unknown routes
-- Rubric: layout sane / contrast WCAG AA / brand / no slop / ≥9/10 (Claude Sonnet 4.6 or GPT Image 2 vision)
-- Baselines in `e2e/__snapshots__/`; pixelmatch tolerance 0.1% / 0.5% area
-- Per `rules/e2e-testing.md`
+- Use seeded sampling for extra checks only. Recapture required states on the current revision.
+- Follow the [visual inspection loop](visual-inspection-loop.md). Measure contrast and verify keyboard and focus behavior.
 
 ## Visual regression
 
-- **Percy AI Visual Review** — 3× faster review, 40% OCR-based noise filter, full-page + flows
-- **Chromatic** — component-level via Storybook
-- **pixelmatch** — local deterministic CI (three-tier: local → PR → deploy)
+- Match browser, OS, fonts and data across runs. Review baseline changes before accepting them.
+- Distinguish per-pixel sensitivity from allowed changed area. Follow [visual regression](visual-regression.md) for project tolerances.
 
 ## Multi-agent testing
 
-Spawn parallel in single `Agent` call:
-
-- **functional-tester** — happy path + edge cases
-- **security-reviewer** — OWASP Top 10:2025 per `_kernel/standards.md#owasp2025`
-- **accessibility-auditor** — axe 6bp + WCAG 2.2 manual review
-- **performance-profiler** — Lighthouse CI + bundle audit + INP via LoAF
-- **visual-qa** — AI vision rubric ≥9/10
-
-Each: 100–300 word brief, ≤200 word summary back. Per `rules/agent-selection.md`.
+Use available independent reviewers for functional, accessibility, performance and visual checks. One owner applies and verifies fixes per change.
+See `rules/agent-selection.md`.
 
 ## INP debugging
 
-- `PerformanceObserver` type `long-animation-frame` (LoAF, Chrome 123+)
-- For SPA per-route CWV: web-vitals v4+ with `softNavs:true`
-- Target ≤100ms cinematic; ≤200ms = fail per `_kernel/standards.md#cwv`
+- INP target ≤100ms, ceiling ≤200ms. Compare the 75th percentile of page visits separately on mobile and desktop.
+- Record the observation window and sample size. Report insufficient field samples as unverified.
+- Correlate slow interactions with long animation frames where supported. Label soft navigation diagnostics separately.
 
 ## Console-error gate
 
-After every deploy: browser console must show 0 CSP violations, 0 JS errors, 0 failed resources. Fixed by `rules/verification-loop.md` console-error gate.
+Capture errors before navigation. Fail unexpected failures including HTTP errors. Isolate expected negative responses in dedicated cases and assert each exact outcome.
 
 ## E2E accumulation
 
-- Tests NEVER deleted, only appended
-- `journey.spec.ts` serial + stateful — each feature adds steps
-- 100% feature coverage matrix in `e2e/FEATURES.md`
-- Removed features: skip + comment, do not delete
+Append independent journey specs. Keep dependent steps within a single test. Document skips for retired features with a reason and preserve regression history.
 
 ## Inventory enforcement
 
-- `e2e/FEATURES.md` — row per feature
-- `e2e/COVERAGE.yml` — feature→spec map; CI fails on any feature without entry/test
-- Pre-commit lint: new component without matching `e2e/<feature>/` warns
-
-## See submodules: ai-vision-qa.md, multi-agent-testing.md, visual-regression.md.
+- Map each feature in `e2e/FEATURES.md` and `e2e/COVERAGE.yml` to executed assertions. Refresh affected selectors after moving tests.
+- For compiler-assisted edits, load [contract testing](contract-testing.md) and check the saved rename preview against authored sources.
 
 ## Prompt Hydration verification handoff
 
@@ -156,3 +144,5 @@ Derive tests from hydrated acceptance criteria, applicable `coverageMatrix` rows
 ## Theme.tools ecosystem contract (required)
 
 Use this skill's testing/telemetry packages from `config/theme-tools-skill-map.json`; canonical shared-harness procedure remains in `rules/theme-tools-skill-integration.md`.
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).

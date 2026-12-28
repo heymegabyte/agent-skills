@@ -6,9 +6,8 @@
 # Each helper prints to stdout (the JSON destination per the doctrine).
 
 # json_escape <string>
-#   Echo a JSON-escaped version of the input. Handles backslash, double-quote,
-#   newline, carriage return, and tab — the 5 mandatory JSON string escapes
-#   per RFC 8259 § 7. Pass-98 hardening: previously only escaped \ and ".
+#   Escape quotes, backslashes and all C0 controls Bash can represent.
+#   Bash strings cannot contain NUL. RFC 8259 section 7.
 json_escape() {
   local s="$1"
   s="${s//\\/\\\\}"
@@ -16,6 +15,14 @@ json_escape() {
   s="${s//$'\n'/\\n}"
   s="${s//$'\r'/\\r}"
   s="${s//$'\t'/\\t}"
+  if [[ "$s" == *[[:cntrl:]]* ]]; then
+    local i ch escape
+    for ((i = 1; i < 32; i++)); do
+      printf -v ch '%b' "$(printf '\\%03o' "$i")"
+      printf -v escape '\\u%04x' "$i"
+      s="${s//"$ch"/"$escape"}"
+    done
+  fi
   printf '%s' "$s"
 }
 

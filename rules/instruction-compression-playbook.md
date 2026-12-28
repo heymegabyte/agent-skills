@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "instruction-compression-playbook"
 priority: 2
@@ -21,101 +21,95 @@ paths:
 
 # Instruction Compression Playbook
 
-How to compress any AI-instruction file (rule / skill / SKILL.md / AGENTS.md) without shedding meaning. Research-grounded (Anthropic Skills docs, context-engineering 2025-26, LLMLingua, EARS, llms.txt). Eat the dogfood: this file obeys its own rules.
-Cross-links: `[[brian-preferences]]` `[[always]]` `[[drift-detection]]` `[[repo-folder-hygiene]]` `[[prompt-as-training-signal]]`
+Shorten rules, skills and project instructions while preserving decisions. See [[brian-preferences]], [[always]], [[drift-detection]], [[repo-folder-hygiene]] and [[prompt-as-training-signal]].
 
-## The governing priority (Brian, 2026-06-21)
+## Contents
 
-- **Business requirements > inferable knowledge.** It matters more that the AI clearly knows every business requirement it CANNOT infer (brand values, vendor/version choices, thresholds, named files, hard rules) than that a file restates general engineering the model already knows. Spend tokens on the former; cut the latter to near-zero.
-- **All rules stay available; each costs far fewer tokens.** Compress content — do NOT drop rules. Total per-prompt load must shrink, not the rule count.
+- [Compression test](#compression-test) and [budget](#always-loaded-budget)
+- [Core rules](#core-rules), [targets](#differential-budget) and [structure](#structural-moves)
+- [Requirements](#ears-requirements) and [verification](#verification)
 
-## The compression test
+## Governing priority (Brian, 2026-06-21)
 
-- Compression is **lossless when it removes tokens the model already infers** (definitions of known concepts, filler, hedging, restated context, rationale/"why this matters"). Cut these freely.
-- Compression is **lossy when it removes a constraint that would change a specific action** (a business requirement). Keep these verbatim.
-- Before deleting a line ask: *"Would removing this cause a specific wrong action?"* No → delete. Yes → keep, tighten wording.
+- Preserve every business requirement, including brand values, vendors, versions, named files and thresholds.
+- Keep all rules available. Reduce per-prompt cost by removing repetition and scoping detail to the task.
 
-## Always-loaded budget — HARD GATE (every-prompt cost)
+## Compression test
 
-- Rules with `priority: 1` OR `paths: ["*"]` load on EVERY prompt. Their aggregate token total is capped by `bin/audit-always-load-budget.mjs` (blocking gate 19): `tier-1 ≤ 38K`, `eligible(+paths:*) ≤ ELIGIBLE_BUDGET`. The eligible budget is a **RATCHET — lower it as the arc compresses; it may only go down.** This is what stops per-prompt load drifting back toward 150K.
-- **Logs / archives / records are NEVER `paths: ["*"]`.** They are records, not instructions — scope `paths` to a concern (they still load via their triggers when relevant). `[[principles-incident-log]]`, `[[root-cause-validator-findings]]` → `concern:observability`. Don't compress their content (per Don't below); just keep them OUT of the every-prompt set.
-- **New always-loaded rule** (`priority:1` or `paths:["*"]`) must justify "truly every prompt?" AND fit the ratchet — else `priority:2` + a concern path (loads via triggers).
+- Record each trigger, required action, exception, authority boundary and observable result before editing.
+- Replay a matching case, a near miss and a failure case before and after the edit. Restore any condition that changes the expected decision.
+- Preserve exact literals and rationale that prevents a specific wrong action. Cut definitions the intended reader can infer.
 
-## Core rules (MUST)
+## Always-loaded budget
 
-1. **Description carries activation** — frontmatter `description`/`triggers` load every session; body is lazy. Spend 80% of effort here: what it does + exact trigger phrases, ≤1024 chars.
-2. **Imperative over prose** — "Make sure tests pass" → `Run tests before marking done`. Commands are ~60% shorter and unambiguous. <!-- validator-ignore: filler -->
-3. **Atomic rules** — one rule per bullet, one idea per sentence. Never `and` two actions into one line; the model satisfies whichever token is most salient.
-4. **Structure over paragraphs** — bullets transmit ~3× constraints per token vs prose. Headers are positional anchors for recall.
-5. **Delete filler** — strip near-zero-information tokens: "please", "make sure", "be careful", "remember to", "try to", "ideally", "as appropriate", "in order to". <!-- validator-ignore: filler -->
-6. **One canonical per concept** — no parallel truths. Duplicate rule across files → keep one, others cross-link. Conflicting rules are the #1 instruction-failure mode.
-7. **Consistent vocabulary** — one term per concept globally (pick `handler` OR `route`, never both). Consistency removes disambiguation tokens.
-8. **Cut what the model knows** — never explain what a PDF/HMAC/webhook *is*. Omitting known context is free compression.
+- Run `node bin/audit-always-load-budget.mjs --json --ci`. It estimates each file as UTF-8 bytes divided by four, rounded up, including metadata.
+- The offline router reserves priority 1 root guidance. Portable skills under `skills/` use priority 1 for task ranking.
+- The eligible estimate adds entries with a priority number greater than 1 and a literal `*` in `paths`. Selection limits and client loading affect delivery.
+- Read both ceilings from the report. Lower the eligible ceiling as guidance shrinks. Never raise it to fit an edit.
+- Justify each global rule. Otherwise use priority 2 with a specific path and relevant triggers.
+- Scope logs such as [[principles-incident-log]] and [[root-cause-validator-findings]] to their concern. Keep them off wildcard paths.
 
-## Differential budget (SHOULD)
+## Core rules
 
-- **Behavioral rules** — compress 10-20%. Cut filler, keep every constraint.
-- **Worked examples** — compress 60-80%. Keep ONE canonical example per pattern; delete the rest.
-- **Code blocks** — do NOT gut working code; it is reference, not prose. Long code-heavy files are legitimate (`[[webhook-receiver-architecture]]` = 523 lines, fine). Apply progressive disclosure instead (Rule below).
-- **User-facing query templates** — compress 0%. Exact wording matters.
+- Write a third-person [skill description](https://agentskills.io/specification) of 1–1024 characters stating what the skill does and when to use it.
+- Keep local router `triggers` separate from the portable description. Check discovery in the target client.
+- Use direct verbs and one action per bullet. Keep conditions beside the action.
+- Remove filler while retaining the distinction between required, optional and prohibited behavior.
+- Use one term per concept. Link to one canonical rule and verify that readers can reach it.
 
-## Dynamic sourcing — `reference/` (Brian, 2026-06-21)
+## Differential budget
 
-- Heavy **implementation detail** (full code handlers, schemas, RFC templates, exhaustive examples) lives in `reference/<owning-rule>.md`, NOT inline. The router indexes only `rules/*.md` + `*/SKILL.md`, so `reference/` costs **0 tokens until Read on demand**.
-- Keep in the rule: the **requirement** (WHAT/WHEN, thresholds, vendor/version, [MUST]) + a plain-path pointer `` See `reference/<topic>.md` ``. Move out: the **HOW** (long code, boilerplate).
-- Keep inline: short snippets that ARE the spec (a required header value, a legally-required field). Pointer is a plain path, NOT a `[[crosslink]]`.
-- Net effect: a domain rule loads lean every time its triggers fire; the implementation is one `Read` away when actually building. See `reference/README.md` (incl. sub-agent absolute-path resolution + gate 24 pointer integrity).
+- Treat 10–20% reduction for behavior and 60–80% for repetitive examples as local targets. Preserve distinct failure cases.
+- Keep working code intact and retain a canonical example per pattern. Preserve user-facing query templates verbatim.
 
-## Structural moves (SHOULD)
+## Dynamic sourcing (Brian, 2026-06-21)
 
-- **Progressive disclosure** — SKILL.md is a table of contents. Inline only what changes per-task; link the rest one level deep (`See [[ref]]` for rules, `` `reference/<topic>.md` `` for code). Never nest references >1 deep.
-- **Critical-first-and-last** — put the most load-bearing constraint in the first 10 lines AND echo in the last 5. Middle-context recall is ~40% worse (U-curve / "lost in the middle").
-- **Archive temporal guidance** — date-stamped patterns ("before Aug 2025…") go stale; wrap in `<details>` or a `## Legacy` block so they cost 0 tokens to skip.
-- **TOC for files >100 lines** — add a `## Contents` block so the file can be preview-read without full load.
-- **Scripts over inline code** — a pre-built `validate.mjs` costs one reference line; the inline equivalent costs 30+. Scripts are also more reliable.
+- Move long handlers, schemas and templates to `reference/<owning-rule>.md`. The offline router excludes this directory from discovery.
+- Keep requirements, required snippets, thresholds and the condition for opening the reference inline.
+- Resolve plain paths from the active catalog root. Pass the resolved path and section to delegated readers.
+- Check the installed copy as well as the checkout. See `reference/README.md` for distribution checks.
+- Bundle standalone skill resources under `references/` relative to `SKILL.md`. Link directly from the skill.
 
-## EARS — rewrite loose rules as atomic testable requirements
+## Structural moves
 
-- **Ubiquitous** — `The [system] shall [action]` (always active).
-- **Event** — `When [trigger], the [system] shall [action]`.
-- **State** — `While [state], the [system] shall [action]`.
-- **Unwanted** — `If [error/condition], then the [system] shall [response]`.
-- **Optional** — `Where [feature present], the [system] shall [action]`.
-- Tag tier inline: `[MUST]` / `[SHOULD]` / `[COULD]` (MoSCoW) so priority survives compression.
+- Lead with critical constraints. [Long-context experiments](https://arxiv.org/abs/2307.03172) found position effects that vary by task and model.
+- Move obsolete detail to dated records. Collapsing a section with `<details>` still leaves its text in the loaded file.
+- Add a contents section above 100 lines. Keep references one level deep.
+- Prefer a tested script for repeatable checks. Document invocation, prerequisites and failure handling.
 
-### Before / after
+## EARS requirements
 
-- ✗ *"Handle errors well in the API."*
-- ✓ `[MUST] If a fetch() throws or returns 4xx-5xx, the handler shall return { isError: true, content: [{ type:'text', text: JSON.stringify({code,message}) }] }.`
-- ✗ *"Make sure the description field is good."* <!-- validator-ignore: filler -->
-- ✓ `The description shall: (1) third person, (2) state what it does, (3) ≥3 trigger phrases, (4) ≤1024 chars.`
+Use the [EARS patterns](https://alistairmavin.com/ears/) to make each response testable.
 
-## Do / Don't
+- **Ubiquitous** — The system shall perform the action.
+- **Event** — When the event occurs, the system shall perform the action.
+- **State** — While the state holds, the system shall perform the action.
+- **Unwanted behavior** — If the error occurs, then the system shall perform the recovery.
+- **Optional feature** — Where the feature exists, the system shall perform the action.
+- Preserve priority separately using [MoSCoW](https://www.agilebusiness.org/resource/what-is-moscow-prioritization/) tags such as `[MUST]`, `[SHOULD]` and `[COULD]`. Record exclusions for this delivery.
 
-### Do
+### Worked example
 
-- Read 10 lines of a sibling rule before writing — match its density.
-- Keep frontmatter, cross-links, and code blocks intact.
-- Run `npx markdownlint-cli2` (or repo lint) after every rewrite.
-- Track token/line delta; shrinking is the goal.
+- Vague request — Check growth.
+- `[MUST]` If a rule with a nonempty baseline grows by more than 20% in lines without a justification marker, then the growth check in CI mode shall exit 1.
+- Test 100 lines growing to 120 and 121. Only 121 crosses the threshold. Repeat with a valid marker and with an unavailable baseline.
 
-### Don't
+## Verification
 
-- Don't compress historical logs (`[[principles-incident-log]]`, retrospectives) — they are records, not instructions.
-- Don't delete a constraint to hit a line target — meaning beats brevity.
-- Don't introduce markdown tables for simple key→value maps — use `- **key** — value` (per `[[brian-preferences]]`).
-- Don't grow a file >20% without a `## Why this grew` note.
+- Compare the first ten lines of a sibling rule. Preserve frontmatter, cross-links and code during prose edits.
+- Leave historical records intact. Use bullets for simple key-value pairs. Record line and estimated cost changes.
+- Justify rule growth above 20% with a top-level `## Why this grew` section. Keep examples of markers inside fences.
+- Run `npm run lint` from the checkout. Check headings and external destinations separately.
 
-## Wired validators (run on every commit)
+### Blocking checks in `bin/lint-all.sh`
 
-- `bin/audit-crosslinks.mjs` — every `[[slug]]` must resolve to a rule/command/skill/numbered-dir `.md`. Blocking gate 16 in `bin/lint-all.sh` (`--ci` exits 1 on any broken link). Skips fenced + inline code.
-- `bin/check-compression-regression.mjs` — fails any `rules/*.md` growing >20% vs git HEAD without `## Why this grew` or `<!-- grow-ok -->`. Blocking gate 17. Locks in compression gains.
-- `bin/audit-instruction-files.mjs` — token-budget + EARS/hedge + filler audit (`--json`/`--ci`). Manual/pre-commit tool; strips inline-code spans, honors `<!-- validator-ignore: filler|hedge -->`. Not a blocking gate (long code-reference files legitimately exceed the line budget).
-- `bin/audit-trigger-collisions.mjs` — inverted index of frontmatter `triggers:` across rules + skills; reports phrases shared by ≥2 files. Advisory (NOT blocking) — the router loads ALL matching rules, so shared triggers are usually intentional.
-- `bin/audit-near-duplicates.mjs` — 3-gram shingle Jaccard across rules/ (no embeddings); reports merge candidates. Advisory — corpus currently well-differentiated (max 0.053).
+- `bin/audit-crosslinks.mjs` checks wiki links. `bin/check-reference-pointers.mjs` checks reference documents.
+- `bin/check-compression-regression.mjs` compares working rule line counts to Git HEAD. It also recognizes a standalone `<!-- grow-ok -->` marker.
+- `bin/audit-always-load-budget.mjs` checks both estimates. An incomplete audit needs investigation even when no overage appears.
 
-## See
+### Additional audits
 
-- ``skill-authoring-contract`` § File format — the canonical bullet style
-- `retrospectives/arc-2026-06-18-compression-optimization.md` — live arc tracker + 50-idea roadmap
-- ``validator-precision-discipline`` — when codifying these as a linter, prefer false-negatives
+- `node bin/audit-instruction-files.mjs --json` reports line budgets, hedges and filler. CI mode fails on budget or filler violations.
+- `node bin/audit-trigger-collisions.mjs` reports exact shared phrases. Review intentional overlaps before using its stricter CI mode.
+- `node bin/audit-near-duplicates.mjs` compares three-word shingles with Jaccard similarity. Inspect behavior before merging candidates.
+- Consult the [historical compression review](https://github.com/heymegabyte/agent-skills/blob/main/retrospectives/arc-2026-06-18-compression-optimization.md) for earlier tradeoffs.

@@ -4,224 +4,151 @@ Sourced on demand by `rules/mcp-server-hardening.md`.
 
 ---
 
-## 1. Per-tool rate limiting — DO sliding-window implementation
+## 1. Durable admission on Workers
 
-`McpRateLimiter` Durable Object + `checkRateLimit` dispatch helper. The DO tracks
-per-user/per-tool request timestamps in memory; the helper reads `TOOL_RATE_LIMITS`
-config and throws `McpError` on 429. Add the `MCP_RATE_LIMITER` DO binding to
-`wrangler.toml`.
+The scaffold's in-memory example loses counters on eviction. For strict sliding windows use a SQLite-backed Durable Object per scoped key.
+Bind `MCP_RATE_LIMITER` to the exported class with a reviewed SQLite migration. Keep this interface private to trusted dispatch.
 
-```ts
-// src/rate-limiter.ts
-export class McpRateLimiter implements DurableObject {
-  private requests: number[] = [];
+- Authenticate and authorize first. Derive a collision-safe key from tenant, actor and registered tool using a serialized tuple of validated opaque IDs.
+- Select a bounded window and limit from trusted server configuration. Do not accept quota settings from tool arguments.
+- Run pruning, count and conditional insertion together in one synchronous storage transaction using `ctx.storage.transactionSync`.
+- Read the count inside the transaction. Insert one row only when below the limit. Keep duplicate timestamps as distinct events.
+- Capture the current epoch milliseconds once per decision. Bind the cutoff as current time minus the window. Execute the schema initialization once per object startup.
 
-  async fetch(req: Request): Promise<Response> {
-    const body = await req.json<{ toolName: string; windowMs: number; limit: number }>();
-    const now = Date.now();
-    this.requests = this.requests.filter(t => t > now - body.windowMs);
-    if (this.requests.length >= body.limit) {
-      return Response.json({ allowed: false, retryAfter: Math.ceil((this.requests[0] + body.windowMs - now) / 1000) }, { status: 429 });
-    }
-    this.requests.push(now);
-    return Response.json({ allowed: true });
-  }
-}
+```sql
+CREATE TABLE IF NOT EXISTS admissions (at_ms INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS admissions_time ON admissions(at_ms);
 ```
 
-```ts
-// src/index.ts — tool dispatch helper
-async function checkRateLimit(env: Env, toolName: string, userId: string): Promise<void> {
-  const key = `${userId}:${toolName}`;
-  const id = env.MCP_RATE_LIMITER.idFromName(key);
-  const stub = env.MCP_RATE_LIMITER.get(id);
-  const cfg = TOOL_RATE_LIMITS[toolName] ?? { windowMs: 60_000, limit: 60 };
-  const res = await stub.fetch('https://do/', { method: 'POST', body: JSON.stringify({ toolName, ...cfg }) });
-  const { allowed, retryAfter } = await res.json<{ allowed: boolean; retryAfter?: number }>();
-  if (!allowed) throw new McpError(ErrorCode.InvalidRequest, `Rate limit exceeded for ${toolName}. Retry in ${retryAfter}s.`);
-}
+```sql
+DELETE FROM admissions WHERE at_ms <= ?;
+SELECT COUNT(*) AS used, MIN(at_ms) AS oldest FROM admissions;
 ```
 
-`wrangler.toml` binding:
+Only on admission, within the same transaction:
 
-```toml
-[[durable_objects.bindings]]
-name = "MCP_RATE_LIMITER"
-class_name = "McpRateLimiter"
+```sql
+INSERT INTO admissions(at_ms) VALUES (?);
 ```
 
----
+- Return the decision after the transaction succeeds. For denial, calculate retry delay from the oldest retained admission and window.
+- On storage failure deny dispatch. Keep separate limits for concurrency and total spend. Plan expiry cleanup for inactive objects.
+- Test same-time and simultaneous arrivals, exact expiry, independent scopes and a restart backed by the same storage. Verify a storage failure never invokes the handler.
 
 ## 2. Audit logging — `mcp_tool_calls` D1 schema + `logToolCall` helper
 
-D1 DDL and the `logToolCall` wrapper. Hash args with SHA-256 before storing — never raw values.
-Nightly cron purges rows older than 90 days.
-
-```sql
-CREATE TABLE IF NOT EXISTS mcp_tool_calls (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  timestamp   TEXT    NOT NULL DEFAULT (datetime('now')),
-  tool_name   TEXT    NOT NULL,
-  args_sha256 TEXT    NOT NULL,           -- SHA-256 of scrubbed args JSON, hex-encoded
-  response_status TEXT NOT NULL,          -- 'success' | 'error' | 'rate_limited' | 'auth_denied'
-  latency_ms  INTEGER NOT NULL,
-  user_id     TEXT    NOT NULL,           -- CF Access JWT sub claim, or 'stdio:parent' for stdio transport
-  server_name TEXT    NOT NULL,           -- from package.json "name"
-  error_code  TEXT                        -- MCP ErrorCode string, null on success
-);
-
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_timestamp ON mcp_tool_calls(timestamp);
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_tool      ON mcp_tool_calls(tool_name, timestamp);
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_user      ON mcp_tool_calls(user_id, timestamp);
-```
+The generator supplies `src/audit-log.ts`, `src/scrub-pii.ts` and `migrations/0001_mcp_tool_calls.sql` with `--harden`. Apply that migration to the intended D1 database and verify the table, status constraint and indexes before binding `AUDIT_DB`. Existing tables may need a reviewed migration.
 
 ```ts
-async function logToolCall(env: Env, entry: {
-  toolName: string;
-  scrubbedArgs: unknown;
-  status: 'success' | 'error' | 'rate_limited' | 'auth_denied';
-  latencyMs: number;
-  userId: string;
-  errorCode?: string;
-}): Promise<void> {
-  const argsJson = JSON.stringify(entry.scrubbedArgs);
-  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(argsJson));
-  const argsSha256 = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
+import { logToolCall, withAuditLog } from './audit-log.js'
 
-  await env.DB.prepare(
-    `INSERT INTO mcp_tool_calls (tool_name, args_sha256, response_status, latency_ms, user_id, server_name, error_code)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).bind(entry.toolName, argsSha256, entry.status, entry.latencyMs, entry.userId, SERVER_NAME, entry.errorCode ?? null).run();
-}
+// Bind a trusted actor per request. Apply authentication and validation first.
+const invoke = withAuditLog(handler, env, registeredServer, opaqueActorId)
+const result = await invoke(registeredTool, validatedArgs)
 ```
+
+- The wrapper preserves the returned result or thrown value. It records a resolved MCP failure with `isError: true` as an error. It never serializes response content.
+- Pass empty arguments to `logToolCall` for denials before dispatch. Map status to `auth_denied` or `rate_limited` and never store raw exception details.
+- The helper hashes screened JSON, including truncation markers. Keys and order affect the digest. Do not use it as a unique request ID, authorization decision or proof that sensitive data is anonymous.
+- The wrapper stops waiting after 2500 ms. Storage may still finish. A returned tool result does not prove delivery. Reconcile required audit records independently and do not replay tools.
+- Exercise the [D1 binding](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) with synthetic calls. Verify stored status, identity and absence of raw arguments or results. Separately test a failed and stalled sink.
+- Apply [the audit retention policy](pii-handling-discipline.md) to identifiers, backups and exports.
 
 ---
 
-## 3. Destructive tool gate — `src/config.ts` + `assertDestructiveAllowed`
+## 3. Destructive tool permissions
 
-`ALLOW_DESTRUCTIVE` env var enables all destructive tools; `DESTRUCTIVE_ALLOWLIST` is a
-comma-separated list for per-tool allowlisting. Gate fires in dispatch before rate
-limiting and before the handler.
+Hardened forge output checks permission before validating arguments or issuing requests. Denials return `DESTRUCTIVE_BLOCKED` in a tool error.
 
-```ts
-// src/config.ts
-export const ALLOW_DESTRUCTIVE = env.ALLOW_DESTRUCTIVE === 'true'
-  || (globalThis as any).__MCP_ALLOW_DESTRUCTIVE === true;  // set by parent process for stdio
-
-export const DESTRUCTIVE_ALLOWLIST: Set<string> = new Set(
-  (env.DESTRUCTIVE_ALLOWLIST ?? '').split(',').map(s => s.trim()).filter(Boolean)
-);
-```
+- Identify DELETE methods even when their operation identifiers are opaque. Check action tokens in camelCase, snake_case and punctuated names.
+- Review the resulting list for operations with provider-specific side effects. Explicitly register additional destructive operations in a hand-written server.
+- Use only the exact string `true` to enable all classified operations. Prefer a comma-separated list of exact tool identifiers.
 
 ```ts
-function assertDestructiveAllowed(toolName: string): void {
-  const isDestructive = /^(delete|cancel|void|refund|remove|purge|wipe|drop)_/.test(toolName);
-  if (!isDestructive) return;
+interface PermissionBindings {
+  ALLOW_DESTRUCTIVE?: string;
+  DESTRUCTIVE_ALLOWLIST?: string;
+}
 
-  if (!ALLOW_DESTRUCTIVE && !DESTRUCTIVE_ALLOWLIST.has(toolName)) {
-    throw new McpError(
-      ErrorCode.InvalidRequest,
-      `Tool "${toolName}" is destructive and not in the allowlist. ` +
-      `Set ALLOW_DESTRUCTIVE=true or add to DESTRUCTIVE_ALLOWLIST env var to enable.`
-    );
-  }
+function permitsDestructiveTool(toolName: string, bindings: PermissionBindings): boolean {
+  return bindings.ALLOW_DESTRUCTIVE === 'true'
+    || (bindings.DESTRUCTIVE_ALLOWLIST ?? '').split(',').some(id => id.trim() === toolName);
 }
 ```
 
-Provision secrets:
+Check this only for known, nonempty registered names. For stdio, pass the child environment. For Workers, use the current request's bindings.
 
 ```bash
-# Enable all destructive tools (use with care):
-wrangler secret put ALLOW_DESTRUCTIVE    # enter: true
-
-# Or allowlist specific tools only (preferred):
-wrangler secret put DESTRUCTIVE_ALLOWLIST  # enter: delete_item,cancel_subscription
+wrangler secret put DESTRUCTIVE_ALLOWLIST
 ```
 
-For stdio servers, the parent process sets `process.env.ALLOW_DESTRUCTIVE` or
-`__MCP_ALLOW_DESTRUCTIVE` on the child.
+For example, entering `delete_item,cancel_subscription` permits those two identifiers. Setting `ALLOW_DESTRUCTIVE=false` leaves the list in effect.
+
+### Worker access
+
+- The generated HTTP endpoint requires `MCP_SECRET` and `API_KEY`. It rejects cross-origin browser requests and accepts authenticated clients without an Origin header.
+- The shared bearer secret authenticates a client. It supplies no individual actor identity or resource grants. Add actor authorization before exposing sensitive operations.
+- Enable audit and rate limiting only after connecting their handlers and provisioning the corresponding bindings.
+- Test with `npm run check:mcp-builds` in the catalog. The isolated fixture uses the locked SDK, synthetic bindings and local responses.
 
 ---
 
 ## 4. Auth — `verifyRequest` for HTTP transport
 
-CF Access JWT preferred; static bearer token as internal fallback. Add to Hono handler
-or raw `fetch` entry point BEFORE routing to MCP transport layer.
+For an internal human-only MCP Worker, call this guard before dispatch. Replace the
+team issuer and audience with trusted application configuration. Return HTTP 401 on
+verification failure. Authorize the verified actor for each tool and resource separately.
 
 ```ts
-// src/auth.ts
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 
-const CF_ACCESS_CERTS = createRemoteJWKSet(
-  new URL(`https://${CF_ACCESS_TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`)
-);
+const issuer = 'https://your-team.cloudflareaccess.com';
+const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer));
 
-export async function verifyRequest(req: Request, env: Env): Promise<string> {
-  // 1. Try CF Access JWT (preferred — zero-trust, no secret in client)
-  const cfJwt = req.headers.get('Cf-Access-Jwt-Assertion');
-  if (cfJwt) {
-    const { payload } = await jwtVerify(cfJwt, CF_ACCESS_CERTS, { audience: env.CF_ACCESS_AUD });
-    return String(payload.sub ?? payload.email ?? 'cf-access:unknown');
+export async function verifyRequest(req: Request): Promise<string> {
+  const token = req.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token) throw new Error('Missing Access assertion');
+  const { payload } = await jwtVerify(token, keys, {
+    algorithms: ['RS256'],
+    issuer,
+    audience: 'mcp-aud',
+    requiredClaims: ['exp', 'sub', 'email'],
+  });
+  if (typeof payload.sub !== 'string' || !payload.sub.trim() ||
+      typeof payload.email !== 'string' || !payload.email.trim()) {
+    throw new Error('Missing human identity');
   }
-
-  // 2. Fall back to static bearer token (internal services)
-  const auth = req.headers.get('Authorization') ?? '';
-  if (auth.startsWith('Bearer ') && auth.slice(7) === env.MCP_API_TOKEN) {
-    return 'bearer:internal';
-  }
-
-  throw new McpError(ErrorCode.InvalidRequest, 'Unauthorized — CF Access JWT or Bearer token required.');
+  return payload.sub;
 }
 ```
 
----
-
-## 5. Resource limits — dispatch enforcement code
-
-Enforce in dispatch before Zod parse. Fail fast — never let oversized payloads reach
-the handler. Limits are configurable via env vars (defaults in the rule's table).
-
-```ts
-// In dispatch before Zod parse:
-const argsStr = JSON.stringify(toolArgs);
-const maxArgs = parseInt(env.MCP_MAX_ARGS_BYTES ?? '65536');
-if (argsStr.length > maxArgs) {
-  throw new McpError(ErrorCode.InvalidParams, `Args payload ${argsStr.length}B exceeds limit ${maxArgs}B`);
-}
-
-// Wrap handler with timeout:
-const maxMs = parseInt(env.MCP_TOOL_TIMEOUT_MS ?? '30000');
-const result = await Promise.race([
-  handler(parsed.data),
-  new Promise<never>((_, rej) => setTimeout(() => rej(new McpError(ErrorCode.InternalError, 'Tool timeout')), maxMs))
-]);
-
-// Check response size before returning:
-const resStr = JSON.stringify(result);
-const maxRes = parseInt(env.MCP_MAX_RESPONSE_BYTES ?? '1048576');
-if (resStr.length > maxRes) {
-  throw new McpError(ErrorCode.InternalError, `Response ${resStr.length}B exceeds limit ${maxRes}B — tool must paginate`);
-}
-```
+Use a separate service audience for workloads. Keep OAuth resource validation in place
+for protected MCP transports. See `[[mcp-auth-options]]` for credential selection.
 
 ---
+
+## 5. Resource limits
+
+- Enforce transport byte limits while receiving the body, including streamed or decompressed input. Bound parsing depth and aggregate request size.
+- Validate configuration as bounded positive integers. Apply the rule's limits to serialized UTF-8 bytes. Reject unsupported values safely.
+- For bounded JSON payloads use `new TextEncoder().encode(JSON.stringify(value)).byteLength`. Test non-ASCII content at and above the cap.
+- Paginate or limit output before building large objects. Validate the final envelope and encoded size before delivery.
+- Bound concurrent calls with recoverable leases. Pass cancellation signals to supported operations and release capacity after the work stops.
+- A timeout only establishes that the caller stopped waiting. Reconcile unknown outcomes before retrying effects.
 
 ## 6. Zod `.strict()` enforcement pattern
 
 Full dispatch pattern showing validation error logging before throwing.
 
 ```ts
-// WRONG — accepts arbitrary extra fields
-const schema = z.object({ id: z.string() });
-
-// CORRECT — rejects unknown fields
+// Reject unknown fields at the boundary
 const schema = z.object({ id: z.string() }).strict();
 
 // Enforcement in dispatch:
 const parsed = schema.safeParse(toolArgs);
 if (!parsed.success) {
-  await logToolCall(env, { toolName, scrubbedArgs: redactPii(toolArgs), status: 'error',
-    latencyMs: 0, userId, errorCode: 'InvalidParams' });
-  throw new McpError(ErrorCode.InvalidParams, parsed.error.message);
+  await logToolCall(env, { toolName, scrubbedArgs: {}, status: 'error',
+    latencyMs: 0, userId, serverName: registeredServer, errorCode: 'InvalidParams' });
+  throw new McpError(ErrorCode.InvalidParams, 'Invalid tool arguments');
 }
 ```

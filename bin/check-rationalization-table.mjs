@@ -13,13 +13,7 @@
 //   node bin/check-rationalization-table.mjs --json     # { meta, violations[], summary }
 //   node bin/check-rationalization-table.mjs --ci        # exit 1 on any violation
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-
-const ROOT = new URL('..', import.meta.url).pathname;
-const args = new Set(process.argv.slice(2));
-const json = args.has('--json');
-const ci = args.has('--ci');
+import { inventory, prose, report } from './lib/skill-advisories.mjs';
 
 // Is this file a discipline rule (prohibits a behavior, not just describing a pattern)?
 function isDiscipline(text) {
@@ -38,64 +32,55 @@ function isDiscipline(text) {
   return markers.some((re) => re.test(text));
 }
 
-// Does it already have a rationalization table?
-function hasRationalizationTable(text) {
-  return /Excuse.*Reality|reality.*excuse|rationalization/i.test(text) &&
-    /\|.+\|.+\|/.test(text); // table row
+function cells(line) {
+  return line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim());
 }
 
-// Does it already have a red-flags list?
-function hasRedFlags(text) {
-  return /red.flags?.{0,20}(STOP|list|start over)/is.test(text) ||
-    /## Red Flags/i.test(text);
+function hasRationalizationTable(lines) {
+  return lines.some((line, i) => {
+    if (!line.includes('|')) return false;
+    const header = cells(line);
+    if (!header.some(cell => /\b(excuses?|rationalizations?)\b/i.test(cell)) ||
+        !header.some(cell => /\b(reality|rebuttal|response)\b/i.test(cell))) return false;
+    const separator = cells(lines[i + 1] ?? '');
+    const row = cells(lines[i + 2] ?? '');
+    return header.length >= 2 && separator.length === header.length &&
+      separator.every(cell => /^:?-+:?$/.test(cell)) && row.filter(Boolean).length >= 2;
+  });
 }
 
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const s = statSync(p);
-    if (s.isDirectory()) walk(p, out);
-    else if (name.endsWith('.md')) out.push(p);
+function hasRedFlags(lines) {
+  let section = false;
+  for (const line of lines) {
+    if (/^ {0,3}#{1,6}\s/.test(line)) section = /\bred[ -]flags?\b/i.test(line);
+    else if (section && /^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)) return true;
   }
-  return out;
+  return false;
 }
 
+const scan = inventory({ rules: true });
 const violations = [];
-const files = [
-  ...walk(join(ROOT, 'rules')),
-  ...walk(join(ROOT)).filter((f) => f.endsWith('/SKILL.md')),
-];
-
-for (const file of files) {
-  let text;
-  try { text = readFileSync(file, 'utf8'); } catch { continue; }
-  if (!isDiscipline(text)) continue;
-
-  const short = file.replace(ROOT, '');
-  const hasTable = hasRationalizationTable(text);
-  const hasFlags = hasRedFlags(text);
+for (const [file, raw] of scan.documents) {
+  const lines = raw.split(/\r\n?|\n/);
+  if (lines[0]?.trim() === '---') {
+    const end = lines.findIndex((line, i) => i > 0 && line.trim() === '---');
+    if (end > 0) lines.splice(0, end + 1);
+  }
+  const body = prose(lines);
+  if (!isDiscipline(body.join('\n'))) continue;
+  const hasTable = hasRationalizationTable(body);
+  const hasFlags = hasRedFlags(body);
 
   if (!hasTable && !hasFlags) {
-    violations.push({ file: short, kind: 'missing-both', detail: 'discipline rule with no rationalization table or red-flags list' });
+    violations.push({ file, kind: 'missing-both', detail: 'discipline rule with no rationalization table or red-flags list' });
   } else if (!hasTable) {
-    violations.push({ file: short, kind: 'missing-table', detail: 'has red-flags but no rationalization table' });
+    violations.push({ file, kind: 'missing-table', detail: 'has red-flags but no rationalization table' });
   } else if (!hasFlags) {
-    violations.push({ file: short, kind: 'missing-red-flags', detail: 'has rationalization table but no red-flags list' });
+    violations.push({ file, kind: 'missing-red-flags', detail: 'has rationalization table but no red-flags list' });
   }
 }
 
 violations.sort((a, b) => a.file.localeCompare(b.file));
 
-if (json) {
-  console.log(JSON.stringify({ meta: { kind: 'advisory' }, violations, summary: { count: violations.length, exit: ci && violations.length ? 1 : 0 } }, null, 2));
-} else if (violations.length === 0) {
-  console.log('✓ all discipline rules carry rationalization-table + red-flags');
-} else {
-  console.log(`Rationalization-table linter — ${violations.length} discipline rules could benefit:\n`);
-  for (const v of violations) {
-    console.log(`  ${v.kind.padEnd(16)} ${v.file}`);
-  }
-  console.log('\n  Fix: add a | Excuse | Reality | table + ## Red Flags list per [[skill-authoring-contract]].');
-}
-
-process.exit(ci && violations.length ? 1 : 0);
+report(scan, violations, '✓ discipline guidance checks passed', 'Discipline guidance',
+  v => '  ' + v.kind.padEnd(18) + ' ' + v.file + ' — ' + v.detail);

@@ -20,319 +20,187 @@
  * Exit codes:
  *   0  All thresholds pass
  *   1  Threshold violation or regression vs prior run
- *   2  Missing dependency or internal error
+ *   2  Invalid input, missing dependency, unusable measurement or internal error
  */
 
-import { existsSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 
-// ─── CLI args ─────────────────────────────────────────────────────────────────
+const CI = process.argv.slice(2).includes('--ci');
+const validator = 'validate-ttfr';
+const profile = 'devtools-3g-v1';
 
-const args = process.argv.slice(2);
-
-function argVal(name) {
-  const a = args.find(a => a.startsWith(`--${name}=`));
-  return a ? a.slice(name.length + 3) : null;
-}
-
-const URL_ARG      = argVal('url');
-const BP_ARG       = parseInt(argVal('breakpoint') ?? '375', 10);
-const LCP_LIMIT    = parseInt(argVal('lcp') ?? '2000', 10);
-const FCP_LIMIT    = parseInt(argVal('fcp') ?? '1200', 10);
-const DRY_RUN      = args.includes('--dry-run');
-const CI           = args.includes('--ci');
-const HISTORY_DIR  = argVal('history') ?? join(process.cwd(), 'tools', 'ttfr', 'runs');
-
-const VALID_BPS = new Set([375, 390, 768, 1024, 1280, 1920]);
-
-// ─── Output helpers ───────────────────────────────────────────────────────────
-
-function ndjson(obj) {
-  process.stdout.write(JSON.stringify({ ...obj, ts: new Date().toISOString() }) + '\n');
+function emit(record) {
+  if (CI) process.stdout.write(JSON.stringify(record) + '\n');
 }
 
 function out(msg) {
-  if (!CI) process.stderr.write(`${msg}\n`);
+  if (!CI) process.stderr.write(msg + '\n');
 }
 
-function banner(msg) {
-  if (!CI) out(`\n${msg}\n${'─'.repeat(62)}`);
-}
-
-// ─── Validation ───────────────────────────────────────────────────────────────
-
-function validateArgs() {
-  if (!URL_ARG) {
-    process.stderr.write('[error] --url=<url> is required\n');
-    process.stderr.write('Usage: node validate-ttfr.mjs --url=https://example.com [--breakpoint=375]\n');
-    process.exit(2);
+function parseOptions() {
+  const { values, tokens } = parseArgs({
+    tokens: true,
+    options: {
+      url: { type: 'string' },
+      breakpoint: { type: 'string', default: '375' },
+      lcp: { type: 'string', default: '2000' },
+      fcp: { type: 'string', default: '1200' },
+      history: { type: 'string', default: join(process.cwd(), 'tools', 'ttfr', 'runs') },
+      'dry-run': { type: 'boolean' },
+      ci: { type: 'boolean' },
+    },
+  });
+  const names = tokens.filter(t => t.kind === 'option').map(t => t.name);
+  if (new Set(names).size !== names.length) throw Error('Duplicate option');
+  if (!values.url || !URL.canParse(values.url)) throw Error('--url requires an absolute URL');
+  const target = new URL(values.url);
+  if (!['https:', 'http:'].includes(target.protocol) || target.username || target.password) {
+    throw Error('Use an HTTP(S) URL without embedded credentials');
   }
-  if (!VALID_BPS.has(BP_ARG)) {
-    process.stderr.write(`[error] --breakpoint must be one of: ${[...VALID_BPS].join('|')}\n`);
-    process.exit(2);
+  for (const key of ['breakpoint', 'lcp', 'fcp']) {
+    if (!/^[1-9]\d*$/.test(values[key]) || !Number.isSafeInteger(Number(values[key]))) {
+      throw Error('--' + key + ' must be a positive integer');
+    }
   }
+  if (!values.history.trim()) throw Error('Missing history directory');
+  const breakpoint = Number(values.breakpoint);
+  if (![375, 390, 768, 1024, 1280, 1920].includes(breakpoint)) throw Error('Unsupported breakpoint');
+  return { url: target.href, breakpoint, lcp: Number(values.lcp), fcp: Number(values.fcp),
+    history: values.history, dry: values['dry-run'] };
 }
-
-// ─── Dependency check ─────────────────────────────────────────────────────────
 
 async function requireDeps() {
-  try {
-    const { default: chromeLauncher } = await import('chrome-launcher');
-    const { default: lighthouse } = await import('lighthouse');
-    return { chromeLauncher, lighthouse };
-  } catch {
-    process.stderr.write(
-      '[error] Missing optional dependencies. Install them first:\n' +
-      '  npm i -D lighthouse chrome-launcher\n' +
-      'Then re-run validate-ttfr.\n'
-    );
-    process.exit(2);
+  const [chrome, { default: lighthouse }] = await Promise.all([import('chrome-launcher'), import('lighthouse')])
+    .catch(e => { throw Error('Install lighthouse and chrome-launcher to run this audit. ' + e.code); });
+  if (typeof chrome.launch !== 'function' || typeof lighthouse !== 'function') {
+    throw Error('Unsupported chrome-launcher or Lighthouse exports');
   }
+  return { chrome, lighthouse };
 }
 
-// ─── Lighthouse run ───────────────────────────────────────────────────────────
-
-/**
- * Maps our breakpoint to a Lighthouse-compatible screen emulation.
- * Lighthouse's "mobile" preset covers 375/390. We override width for others.
- */
-function screenConfig(bp) {
-  const mobile = bp <= 480;
+function settingsFor(width) {
+  const mobile = width <= 390;
   return {
-    mobile,
-    width: bp,
-    height: mobile ? 812 : 900,
-    deviceScaleFactor: mobile ? 2 : 1,
-    disabled: false,
+    onlyAudits: ['first-contentful-paint', 'largest-contentful-paint', 'cumulative-layout-shift', 'speed-index'],
+    formFactor: mobile ? 'mobile' : 'desktop',
+    emulatedUserAgent: true,
+    screenEmulation: { mobile, width, height: mobile ? 812 : 900, deviceScaleFactor: mobile ? 2 : 1, disabled: false },
+    disableStorageReset: false,
+    throttlingMethod: 'devtools',
+    throttling: { requestLatencyMs: 100, downloadThroughputKbps: 1536, uploadThroughputKbps: 750, cpuSlowdownMultiplier: 6 },
   };
 }
 
-/**
- * 3G throttling preset (matches Lighthouse's "slow-4g" / devtools 3G preset).
- * downloadThroughput: 1.5 Mbps, uploadThroughput: 750 kbps, latency: 100ms
- */
-const THROTTLING_3G = {
-  rttMs: 100,
-  throughputKbps: 1.5 * 1024,     // 1536 kbps down
-  uploadThroughputKbps: 750,
-  cpuSlowdownMultiplier: 6,        // mid-range Android
-  requestLatencyMs: 0,
-  downloadThroughputKbps: 1.5 * 1024,
-};
-
-async function runLighthouse(url, bp, chromeLauncher, lighthouse) {
-  out(`Launching Chrome for ${url} at ${bp}px viewport…`);
-
-  const chrome = await chromeLauncher.launch({
-    chromeFlags: ['--headless', '--disable-gpu', '--no-sandbox'],
-  });
-
-  let result;
+async function measure({ url, breakpoint }, { chrome, lighthouse }) {
+  const browser = await chrome.launch({ chromeFlags: ['--headless'] });
   try {
-    const screen = screenConfig(bp);
-    result = await lighthouse(url, {
-      port: chrome.port,
-      output: 'json',
-      logLevel: 'error',
-      onlyAudits: [
-        'first-contentful-paint',
-        'largest-contentful-paint',
-        'cumulative-layout-shift',
-        'interactive',
-        'speed-index',
-      ],
-      settings: {
-        throttlingMethod: 'simulate',
-        throttling: THROTTLING_3G,
-        emulatedFormFactor: screen.mobile ? 'mobile' : 'desktop',
-        screenEmulation: screen,
-        disableStorageReset: false,   // cold cache
-      },
-    }, { extends: 'lighthouse:default' });
-  } finally {
-    await chrome.kill();
-  }
-
-  return result;
-}
-
-// ─── Metric extraction ────────────────────────────────────────────────────────
-
-function extractMetrics(lhResult) {
-  const audits = lhResult?.lhr?.audits ?? {};
-
-  function ms(auditId) {
-    const a = audits[auditId];
-    if (!a) return null;
-    // numericValue is in ms for time-based audits
-    return typeof a.numericValue === 'number' ? Math.round(a.numericValue) : null;
-  }
-
-  return {
-    lcp: ms('largest-contentful-paint'),
-    fcp: ms('first-contentful-paint'),
-    cls: audits['cumulative-layout-shift']?.numericValue ?? null,
-    tti: ms('interactive'),
-    score: lhResult?.lhr?.categories?.performance?.score ?? null,
-  };
-}
-
-// ─── History ──────────────────────────────────────────────────────────────────
-
-function ensureHistoryDir() {
-  if (!existsSync(HISTORY_DIR)) {
-    mkdirSync(HISTORY_DIR, { recursive: true });
-  }
-}
-
-function loadPriorRun(url, bp) {
-  if (!existsSync(HISTORY_DIR)) return null;
-  const files = readdirSync(HISTORY_DIR)
-    .filter(f => f.endsWith('.ndjson'))
-    .sort()
-    .reverse(); // newest first
-
-  for (const f of files) {
-    try {
-      const lines = readFileSync(join(HISTORY_DIR, f), 'utf8').trim().split('\n');
-      for (const line of lines.reverse()) {
-        const record = JSON.parse(line);
-        if (record.url === url && record.breakpoint === bp && record.status === 'pass') {
-          return record;
-        }
+    const result = await lighthouse(url, { port: browser.port, output: 'json', logLevel: 'error' },
+      { extends: 'lighthouse:default', settings: settingsFor(breakpoint) });
+    const report = result?.lhr;
+    if (!report || report.runtimeError || report.requestedUrl !== url || !report.lighthouseVersion) {
+      throw Error('Missing, failed or mismatched Lighthouse report');
+    }
+    const expected = settingsFor(breakpoint);
+    const actual = report.configSettings;
+    for (const key of ['formFactor', 'disableStorageReset', 'throttlingMethod']) {
+      if (actual?.[key] !== expected[key]) throw Error('Unexpected Lighthouse setting ' + key);
+    }
+    for (const key of ['screenEmulation', 'throttling']) {
+      for (const [field, value] of Object.entries(expected[key])) {
+        if (actual[key]?.[field] !== value) throw Error('Unexpected Lighthouse setting ' + key + '.' + field);
       }
-    } catch {
-      // corrupt file — skip
+    }
+    return report;
+  } finally {
+    await browser.kill();
+  }
+}
+
+function valid(value) {
+  return Number.isFinite(value) && value >= 0;
+}
+
+function extractMetrics(report) {
+  function paint(id) {
+    const a = report.audits?.[id];
+    if (!valid(a?.numericValue) || a.numericUnit !== 'millisecond' || a.scoreDisplayMode !== 'numeric' || a.errorMessage) {
+      throw Error('Invalid Lighthouse measurement for ' + id);
+    }
+    return a.numericValue;
+  }
+  const optional = value => valid(value) ? value : null;
+  return {
+    lcp: paint('largest-contentful-paint'),
+    fcp: paint('first-contentful-paint'),
+    cls: optional(report.audits['cumulative-layout-shift']?.numericValue),
+    tti: optional(report.audits.interactive?.numericValue),
+    score: optional(report.categories?.performance?.score),
+  };
+}
+
+function loadPriorRun(dir, context) {
+  let latest = null;
+  for (const file of readdirSync(dir, { withFileTypes: true })) {
+    if (!file.isFile() || !file.name.endsWith('.ndjson')) continue;
+    for (const line of readFileSync(join(dir, file.name), 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      let record;
+      try { record = JSON.parse(line); } catch { continue; }
+      if (record?.status !== 'pass' || !Object.entries(context).every(([k, v]) => record[k] === v)) continue;
+      if (!valid(record.metrics?.lcp) || !valid(record.metrics?.fcp)) continue;
+      const time = Date.parse(record.ts);
+      if (Number.isFinite(time) && time <= Date.now() && (!latest || time > Date.parse(latest.ts))) latest = record;
     }
   }
-  return null;
+  return latest;
 }
 
-function saveRun(record) {
-  ensureHistoryDir();
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const filename = `${timestamp}.ndjson`;
-  const filepath = join(HISTORY_DIR, filename);
-  writeFileSync(filepath, JSON.stringify(record) + '\n', 'utf8');
-  return filepath;
+function checkThresholds(metrics, limits, prior) {
+  return ['lcp', 'fcp'].map(key => {
+    const value = metrics[key];
+    const limit = limits[key];
+    const previous = prior?.metrics[key] ?? null;
+    const regression = previous !== null && value > previous * 1.05;
+    return { name: key.toUpperCase(), value, limit, prior: previous, regression,
+      status: value > limit ? 'fail' : regression ? 'regression' : 'pass' };
+  });
 }
-
-// ─── Threshold check ─────────────────────────────────────────────────────────
-
-function checkThresholds(metrics, prior) {
-  const results = [];
-
-  function check(name, value, limit, priorValue) {
-    if (value === null) {
-      results.push({ name, status: 'unknown', value: null, limit, message: 'Metric not available from Lighthouse' });
-      return;
-    }
-    const passes = value <= limit;
-    const regression = prior && priorValue !== null && value > priorValue * 1.05; // >5% worse = regression
-    results.push({
-      name,
-      status: passes ? (regression ? 'regression' : 'pass') : 'fail',
-      value,
-      limit,
-      prior: priorValue ?? null,
-      regression: regression && passes, // passes threshold but regressed vs prior
-    });
-  }
-
-  check('LCP', metrics.lcp, LCP_LIMIT, prior?.metrics?.lcp ?? null);
-  check('FCP', metrics.fcp, FCP_LIMIT, prior?.metrics?.fcp ?? null);
-
-  return results;
-}
-
-// ─── Main ─────────────────────────────────────────────────────────────────────
 
 async function main() {
-  validateArgs();
-  banner('validate-ttfr  ·  TTFR North Star (LCP/FCP cold-cache 3G)');
-
-  out(`  URL:        ${URL_ARG}`);
-  out(`  Breakpoint: ${BP_ARG}px`);
-  out(`  Thresholds: LCP ≤ ${LCP_LIMIT}ms  FCP ≤ ${FCP_LIMIT}ms`);
-  out(`  History:    ${HISTORY_DIR}`);
-
-  if (DRY_RUN) {
-    out('\n[dry-run] Dependency check only — skipping Lighthouse run.');
-    await requireDeps();
-    out('[dry-run] Dependencies present. Pass.');
-    if (CI) ndjson({ validator: 'validate-ttfr', status: 'dry-run', url: URL_ARG, breakpoint: BP_ARG });
-    process.exit(0);
+  const options = parseOptions();
+  const { url, breakpoint, history } = options;
+  const deps = await requireDeps();
+  if (options.dry) {
+    out('Dependencies loaded. No audit performed.');
+    emit({ validator, url, breakpoint, status: 'dry-run', ts: new Date().toISOString() });
+    return;
   }
-
-  const { chromeLauncher, lighthouse } = await requireDeps();
-
-  out('\nRunning Lighthouse (throttled 3G, cold cache)…');
-  let lhResult;
-  try {
-    lhResult = await runLighthouse(URL_ARG, BP_ARG, chromeLauncher, lighthouse);
-  } catch (e) {
-    process.stderr.write(`[error] Lighthouse failed: ${e.message}\n`);
-    process.exit(2);
-  }
-
-  const metrics = extractMetrics(lhResult);
-  out(`\n  LCP:   ${metrics.lcp ?? 'n/a'}ms  (limit ${LCP_LIMIT}ms)`);
-  out(`  FCP:   ${metrics.fcp ?? 'n/a'}ms  (limit ${FCP_LIMIT}ms)`);
-  out(`  CLS:   ${metrics.cls !== null ? metrics.cls.toFixed(3) : 'n/a'}  (target ≤0.05)`);
-  out(`  Score: ${metrics.score !== null ? Math.round(metrics.score * 100) : 'n/a'}`);
-
-  const prior = loadPriorRun(URL_ARG, BP_ARG);
-  if (prior) {
-    out(`\n  Prior run: ${prior.ts}  LCP ${prior.metrics?.lcp ?? 'n/a'}ms  FCP ${prior.metrics?.fcp ?? 'n/a'}ms`);
-  }
-
-  const checks = checkThresholds(metrics, prior);
-  const overallPass = checks.every(c => c.status === 'pass' || c.status === 'unknown');
-  const hasRegression = checks.some(c => c.status === 'regression');
-  const hasFail = checks.some(c => c.status === 'fail');
-
-  out('');
+  out('Auditing ' + url + ' at ' + breakpoint + 'px with cold-cache DevTools throttling');
+  const report = await measure(options, deps);
+  const context = { validator, url, breakpoint, profile, lighthouseVersion: report.lighthouseVersion };
+  const metrics = extractMetrics(report);
+  mkdirSync(history, { recursive: true });
+  const checks = checkThresholds(metrics, options, loadPriorRun(history, context));
+  const status = checks.some(c => c.status === 'fail') ? 'fail'
+    : checks.some(c => c.status === 'regression') ? 'regression' : 'pass';
+  const ts = new Date().toISOString();
+  const record = { ...context, metrics, checks, status, ts };
+  const path = join(history, ts.replace(/[:.]/g, '-') + '-' + randomUUID() + '.ndjson');
+  writeFileSync(path, JSON.stringify(record) + '\n', { flag: 'wx' });
+  emit(record);
   for (const c of checks) {
-    const icon = c.status === 'pass' ? '✓' : c.status === 'fail' ? '✗' : c.status === 'regression' ? '⚠' : '?';
-    const note = c.regression ? ` (regression vs prior ${c.prior}ms)` : '';
-    out(`  ${icon} ${c.name}: ${c.value ?? 'n/a'}ms${note}`);
+    out(`${c.name} ${c.value}ms (limit ${c.limit}ms, prior ${c.prior ?? 'n/a'}) ${c.status}`);
+    if (c.status !== 'pass') emit({ validator, status: c.status, metric: c.name, value: c.value, limit: c.limit, url, ts });
   }
-
-  const runRecord = {
-    validator: 'validate-ttfr',
-    url: URL_ARG,
-    breakpoint: BP_ARG,
-    metrics,
-    checks,
-    status: hasFail ? 'fail' : hasRegression ? 'regression' : 'pass',
-    ts: new Date().toISOString(),
-  };
-
-  // Always persist the run to history
-  const savedPath = saveRun(runRecord);
-  out(`\n  Run saved: ${savedPath}`);
-
-  if (CI) ndjson(runRecord);
-
-  if (hasFail || hasRegression) {
-    const failChecks = checks.filter(c => c.status === 'fail' || c.status === 'regression');
-    for (const c of failChecks) {
-      if (CI) ndjson({ validator: 'validate-ttfr', status: c.status, metric: c.name, value: c.value, limit: c.limit, url: URL_ARG });
-    }
-    if (!CI) {
-      process.stderr.write(`\n[FAIL] ${failChecks.length} threshold violation(s). See thresholds above.\n`);
-      if (hasRegression) {
-        process.stderr.write('[warn] Regression detected: metric worsened >5% vs prior passing run.\n');
-      }
-    }
-    process.exit(1);
-  }
-
-  if (!CI) process.stderr.write(`\n[pass] All TTFR thresholds met at ${BP_ARG}px.\n`);
-  process.exit(0);
+  out(`CLS ${metrics.cls ?? 'n/a'} · ${status} · saved ${path}`);
+  if (status !== 'pass') process.exitCode = 1;
 }
 
-main().catch(e => {
-  process.stderr.write(`[error] ${e.stack ?? e.message}\n`);
-  process.exit(2);
+main().catch(error => {
+  emit({ validator, status: 'error', message: error.message, ts: new Date().toISOString() });
+  process.stderr.write('[error] ' + error.message + '\n');
+  process.exitCode = 2;
 });

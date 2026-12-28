@@ -5,6 +5,7 @@
   "ignore": [
     "**/node_modules/**",
     "**/dist/**",
+    "**/.lint-stack-backup-*/**",
     "**/build/**",
     "**/.next/**",
     "**/.nuxt/**",

@@ -1,38 +1,19 @@
 #!/usr/bin/env node
 /**
- * check-manifest-recovery.mjs — guarantee the website-build manifest can RECOVER
- * every website-essential rule that the router drops for budget.
- *
- * The router budget (~48K) is maxed on a site prompt: ~33 rules load, ~61 DROP. The
- * design tolerates this ONLY because `website-build-manifest` survives truncation
- * (strongest triggers → top-of-pack) and its recovery index cross-links every rule a
- * complete build needs — so the main thread pulls each dropped detail on demand.
- *
- * That design has ONE failure mode: a website-essential rule that is (a) dropped for
- * budget AND (b) NOT referenced in the manifest → silently unrecoverable. This bug
- * recurred three fires running (Jun-2026): analytics (`production-observability-default-on`),
- * then the CF infra LAW (`projectsites-cloudflare-first`), then `ai-agent-security` —
- * each pack:core (loads broadly, outranked + dropped on site routes) and each missing
- * from the index. This gate blocks the recurrence: every must-recover rule below MUST
- * be `[[referenced]]` in the manifest, and every website-build pack member too.
- *
- * Static (reads files only, no live skills.db) → CI-safe.
- *
- * @example
- * node bin/check-manifest-recovery.mjs        // report
- * node bin/check-manifest-recovery.mjs --ci   // exit 1 if any must-recover rule is unreferenced
+ * Validate website recovery links and documents offline with Python 3 and PyYAML.
+ * Run without arguments for advisory findings, or with --ci to exit 1 on gaps.
+ * Invalid inputs exit 2. The router budget and live index are outside this check.
  */
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { lstatSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { catalog, linksInText } from './lib/crosslinks.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CI = process.argv.includes('--ci');
-const MANIFEST = 'rules/website-build-manifest.md';
+const root = join(import.meta.dirname, '..');
+const manifest = 'rules/website-build-manifest.md';
+const modules = new Set(['contact-forms-and-endpoints', 'custom-error-pages', 'pwa-kit']);
 
-// Cross-pack rules a complete site needs but that are pack:core (NOT website-build),
-// so they drop for budget on site routes. Each MUST be recoverable from the manifest.
-// Add a row when a new pack:core rule becomes website-essential.
 const MUST_RECOVER = [
   'projectsites-cloudflare-first', // CF infra LAW (allowed infra, hot path, Hyperdrive, capability manifest)
   'production-observability-default-on', // analytics instrumentation (skill 16 §6)
@@ -42,9 +23,7 @@ const MUST_RECOVER = [
   // Universal 06-build-and-slice-loop submodules — every site needs these, and the
   // whole skill drops for budget, so each MUST stay in the manifest catalog or it's
   // silently unreachable on a one-line prompt (the catalog-removal regression).
-  'contact-forms-and-endpoints', // every site gets a working contact form
-  'custom-error-pages', // branded error page for every HTTP status
-  'pwa-kit', // full PWA on every site
+  ...modules,
   '07-quality-and-verification', // detailed a11y/WCAG/skip-link/completeness gate specs + validators
   '08-deploy-and-runtime-verification', // deploy + CDN-purge + prod-E2E + rollback runtime checks
   'website-page-and-site-gates', // per-page/site/entity gates extracted from always.md (loads only on site prompts)
@@ -52,25 +31,69 @@ const MUST_RECOVER = [
 ];
 
 function packMembers() {
-  const yml = readFileSync(join(ROOT, '_packs/website-build.yml'), 'utf8');
-  return yml
-    .split('\n')
-    .filter((l) => /^\s+-\s/.test(l))
-    .map((l) => l.replace(/^\s+-\s*/, '').trim().replace(/^rules\//, ''))
-    .filter((m) => m !== 'website-build-manifest'); // self-reference not required
+  const script = `
+import json
+from pathlib import Path
+from pack_contract import named_pack
+members = named_pack(Path("../../_packs"), "website-build")
+if "rules/website-build-manifest" not in members:
+    raise ValueError("Missing website-build pack or manifest membership")
+print(json.dumps(members))
+`;
+  const data = execFileSync('python3', ['-B', '-c', script], {
+    cwd: join(import.meta.dirname, 'lib'), encoding: 'utf8', timeout: 15000, stdio: 'pipe',
+  });
+  return JSON.parse(data).filter(member => member !== 'rules/website-build-manifest');
 }
 
-const manifest = readFileSync(join(ROOT, MANIFEST), 'utf8');
-const referenced = (name) => manifest.includes(`[[${name}]]`);
+function recoveryLinks() {
+  if (!lstatSync(join(root, 'rules')).isDirectory() || !lstatSync(join(root, manifest)).isFile()) {
+    throw new Error('Expected a local manifest');
+  }
+  const lines = readFileSync(join(root, manifest), 'utf8').split(/\r\n?|\n/);
+  if (lines[0]?.trimEnd() === '---') {
+    const close = lines.findIndex((line, i) => i > 0 && line.trimEnd() === '---');
+    if (close < 0) throw new Error('Unterminated manifest frontmatter');
+    lines.splice(0, close + 1);
+  }
+  // The manifest formats individual wiki references as inline code.
+  const body = lines.join('\n').replace(/(?<!`)`(\[\[[\w/-]+\]\])`(?!`)/g, '$1');
+  return new Set(Array.from(linksInText(body), link => link.slug));
+}
 
-const missingEssential = MUST_RECOVER.filter((r) => !referenced(r));
-const missingMembers = packMembers().filter((m) => !referenced(m));
+function check(ci) {
+  const members = packMembers();
+  const links = recoveryLinks();
+  const { resolve } = catalog();
+  const bad = [];
+  function verify(kind, name, path) {
+    const expected = path.endsWith('/SKILL.md') ? path.slice(0, -9) : path;
+    if (!links.has(name)) bad.push([kind, name, 'not referenced in ' + manifest]);
+    else if (resolve(name) !== expected || !lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile()) {
+      bad.push([kind, name, 'missing or ambiguous target ' + path]);
+    }
+  }
+  for (const name of MUST_RECOVER) {
+    const path = modules.has(name) ? '06-build-and-slice-loop/' + name + '.md'
+      : /^\d\d-/.test(name) ? name + '/SKILL.md' : 'rules/' + name + '.md';
+    verify('must-recover', name, path);
+  }
+  for (const member of members) {
+    if (member.startsWith('bin/')) throw new Error('Expected a website document, got ' + member);
+    const path = member.startsWith('rules/') ? member + '.md' : member + '/SKILL.md';
+    verify('pack-member', member.replace(/^rules\//, ''), path);
+  }
+  console.log('=== manifest-recovery (every dropped website-essential rule must be recoverable) ===');
+  const result = bad.length ? '✗ ' + bad.length + ' unrecoverable' : '✓ all referenced';
+  console.log(`  ${MUST_RECOVER.length} must-recover + ${members.length} pack members · ${result}`);
+  for (const [kind, name, reason] of bad) console.error(`  ✗ [${kind}] [[${name}]] ${reason}`);
+  if (ci && bad.length) process.exitCode = 1;
+}
 
-const bad = [...missingEssential.map((r) => ['must-recover', r]), ...missingMembers.map((m) => ['pack-member', m])];
-
-console.log('=== manifest-recovery (every dropped website-essential rule must be recoverable) ===');
-console.log(`  ${MUST_RECOVER.length} must-recover + ${packMembers().length} pack members · ${bad.length === 0 ? '✓ all referenced' : `✗ ${bad.length} unrecoverable`}`);
-for (const [kind, name] of bad) console.error(`  ✗ [${kind}] [[${name}]] not referenced in ${MANIFEST} — dropped for budget AND unrecoverable`);
-if (bad.length) console.error('\n  Add a `[[name]]` cross-link to the manifest recovery index (## Full rule set / ## Architecture).');
-
-if (CI && bad.length) process.exit(1);
+try {
+  const { values } = parseArgs({ options: { ci: { type: 'boolean' } } });
+  check(values.ci);
+} catch (error) {
+  console.error('Manifest recovery failed:', error.stderr?.trim().split('\n').at(-1) || error.message);
+  process.exitCode = 2;
+}

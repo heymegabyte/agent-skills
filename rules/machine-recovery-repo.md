@@ -1,4 +1,6 @@
 ---
+priority: 3
+pack: "infra"
 name: machine-recovery-repo
 description: A repo named for a HOST/MACHINE (a hostname or FQDN that is also a server, e.g. ubuntu.megabyte.space) must be able to FULLY resurrect that machine from bare metal — all non-secret config committed (generators or captured records), secrets excluded-but-documented via get-secret/Infisical, a single authoritative RECOVERY.md runbook, and a snapshot timer that keeps it current. Use when auditing/building a host or machine-config repo, when asked "can this repo rebuild the machine", for disaster-recovery / resurrection work, or when adding a service/system-config to a host repo.
 triggers: ["resurrect the machine", "rebuild the host", "disaster recovery", "DR", "recover the machine", "machine recovery", "can this repo rebuild", "bare metal restore", "host repo", "infrastructure as code for a host", "snapshot the machine config", "recovery runbook"]

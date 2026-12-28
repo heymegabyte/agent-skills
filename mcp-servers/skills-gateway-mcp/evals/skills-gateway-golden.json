@@ -1,0 +1,84 @@
+{
+  "server": "skills-gateway-mcp",
+  "tests": [
+    {
+      "id": "load-packaged-skill-by-path",
+      "tool": "load_skill",
+      "input": { "name": "skills/stripe/SKILL.md" },
+      "expected_contains": ["path: skills/stripe/SKILL.md\n\n"],
+      "scoring": "exact-match-keys"
+    },
+    {
+      "id": "list-tools-presence",
+      "tool": "__meta_list_tools",
+      "expected_tool_count_min": 3,
+      "expected_tool_count_max": 3,
+      "expected_tool_names_include": ["search_skills", "load_skill", "find_rule"],
+      "scoring": "__meta_list_tools"
+    },
+    {
+      "id": "search-skills-happy-path",
+      "tool": "search_skills",
+      "input": { "query": "deploy to cloudflare workers", "max_results": 5 },
+      "expected_contains": ["deploy-and-runtime-verification", "path:", "load_skill"],
+      "expected_path": "08-deploy-and-runtime-verification/SKILL.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "search-skills-skill-name-resolves",
+      "tool": "search_skills",
+      "input": { "query": "05-architecture-and-stack", "max_results": 3 },
+      "expected_contains": ["architecture-and-stack", "05-architecture-and-stack/SKILL.md"],
+      "expected_path": "05-architecture-and-stack/SKILL.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "search-skills-empty-is-not-an-error",
+      "tool": "search_skills",
+      "input": { "query": "zzzznothingzzzz" },
+      "expected_is_error": false,
+      "expected_contains": ["No matches"],
+      "scoring": "error-shape"
+    },
+    {
+      "id": "load-skill-section-slice",
+      "tool": "load_skill",
+      "input": { "name": "architecture-and-stack", "sections": ["Default config (`wrangler.jsonc`)"] },
+      "expected_contains": ["Default config"],
+      "expected_not_contains": ["Cloudflare-first decision tree"],
+      "scoring": "exact-match-keys"
+    },
+    {
+      "id": "load-skill-unknown-name-is-an-error",
+      "tool": "load_skill",
+      "input": { "name": "does-not-exist-anywhere" },
+      "expected_is_error": true,
+      "expected_contains": ["No entry named"],
+      "scoring": "error-shape"
+    },
+    {
+      "id": "find-rule-happy-path",
+      "tool": "find_rule",
+      "input": { "topic": "feature flags", "max_results": 2 },
+      "expected_contains": ["rules/feature-flags.md", "Feature Flags"],
+      "expected_path": "rules/feature-flags.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "find-rule-only-returns-rules",
+      "tool": "find_rule",
+      "input": { "topic": "accessibility", "max_results": 3 },
+      "expected_contains": ["rule(s) for"],
+      "expected_not_contains": ["(skill)", "(agent)"],
+      "scoring": "exact-match-keys"
+    },
+    {
+      "id": "argument-validation-rejects-unknown-keys",
+      "tool": "search_skills",
+      "input": { "query": "deploy", "bogus_option": true },
+      "expected_is_error": true,
+      "expected_contains": ["Invalid arguments for search_skills"],
+      "scoring": "error-shape"
+    }
+  ]
+}

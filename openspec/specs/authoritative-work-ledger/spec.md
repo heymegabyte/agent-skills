@@ -1,34 +1,34 @@
 # authoritative-work-ledger Specification
 
 ## Purpose
-Defines Paperclip as the durable authority for autonomous work while preserving traceable synchronization with planning, source-control, and runtime systems.
+
+Defines durable ownership, checkpoint, and integration evidence for resumable agent work.
 
 ## Requirements
 
-### Requirement: Paperclip owns work lifecycle state
-The system SHALL treat Paperclip identifiers and lifecycle state as authoritative for projects, issues, assignments, approvals, and execution outcomes.
+### Requirement: Repository integration has one leased writer
 
-#### Scenario: Conflicting downstream state
-- **WHEN** GitHub, OpenSpec, or a runtime reports lifecycle state that conflicts with Paperclip
-- **THEN** the system preserves Paperclip state, records the conflict, and reconciles the downstream projection without duplicating work
+The ledger SHALL grant at most one renewable integration-writer lease per repository and SHALL preserve waiting work without conflicting mutation.
 
-### Requirement: Synchronization is idempotent and attributable
-Every synchronized object SHALL carry stable origin, correlation, and idempotency identifiers plus a durable reconciliation receipt.
+#### Scenario: Lease holder disappears
 
-#### Scenario: Delivery is retried
-- **WHEN** the same source event is delivered more than once
-- **THEN** exactly one logical mutation is visible and every attempt is attributable to the same correlation identity
+- **WHEN** the writer misses its bounded heartbeat and recovery conditions pass
+- **THEN** the lease becomes recoverable with an attributable transition and preserved partial work
 
-### Requirement: Executions reach explicit terminal states
-Every accepted execution SHALL end as succeeded, failed, cancelled, dead-lettered, or blocked, with evidence and accounting closure.
+### Requirement: Run checkpoints identify exact resumption
 
-#### Scenario: Worker disappears mid-execution
-- **WHEN** an execution exceeds its lease and recovery policy
-- **THEN** the ledger records a terminal or recoverable state rather than leaving the work silently pending
+The ledger SHALL persist the frozen contract, task and dispatch identities, ownership, completed evidence, blockers, and next ready action at every durable transition.
 
-### Requirement: Paperclip upgrades are rehearsed and reversible
-An upgrade SHALL require a pinned target, fresh backup, successful restore rehearsal, migration smoke checks, and a recorded rollback point before promotion.
+#### Scenario: Fresh coordinator resumes an interrupted run
 
-#### Scenario: Migration verification fails
-- **WHEN** the upgraded instance fails schema, API, or synchronization smoke checks
-- **THEN** promotion stops and the prior version and data state remain recoverable
+- **WHEN** it loads a valid checkpoint
+- **THEN** it reuses completed receipts, restores safe leases, and dispatches only unfinished ready tasks
+
+### Requirement: Integrated commits close traced work
+
+The ledger SHALL associate each completed requirement and task with the exact tested integrated commit and remote reconciliation result.
+
+#### Scenario: Local commit is absent from remote main
+
+- **WHEN** remote verification cannot find the recorded commit
+- **THEN** delivery remains incomplete even when local tests passed

@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "sync-ui-async-backing"
 priority: 2
@@ -19,48 +19,29 @@ paths:
   - "worker/**"
 ---
 
-# Sync UI, Async Backing (Optimistic UI + Queue Truth)
+# Sync UI, Async Backing
 
-The UI always responds immediately. The backing store catches up asynchronously.
+The backing store catches up asynchronously after durable acceptance. Acknowledge the click locally. Show “Saving” while work is in flight and “Saved” only after confirmation. See `reference/sync-ui-async-backing.md` for an executable create-note example.
 
-When a user clicks "Save", the UI optimistically updates and the handler returns 200. The actual D1 write, queue publish, or Inngest event fires in `ctx.waitUntil()`. If the background work fails it retries — the user is never blocked waiting for it.
+## Accept and confirm
 
-This pattern eliminates D1 write latency (20–80ms) and queue publish latency (10–30ms) from the critical user path. Every mutating action gets an idempotency key (UUID from the client) so retries are safe.
+1. Authenticate, authorize and validate the request. Require a stable operation key before the first attempt.
+2. Await the required write. For asynchronous processing, commit recoverable work before returning [202 Accepted](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202). Provide a scoped status lookup or replay contract.
+3. Return a completion response only after the intended effect commits. If storage times out, surface uncertainty and reconcile the same operation. See [[fail-fast-build-fail-soft-prod]].
 
-## The pattern
+## Idempotency and retries
 
-Every mutating Worker handler has three phases:
+- Scope keys by tenant, actor and operation. Bind each key to the normalized request. Reject a conflicting payload with 409 and retain deduplication state through the retry window.
+- Prefer one atomic local transaction for the effect and its result. Across systems use durable dispatch, provider idempotency where supported and reconciliation after ambiguous failures.
+- [Cloudflare Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) can deliver more than once. Acknowledge completed work individually. Bound retries and monitor dead letters and unresolved operations.
 
-1. **Accept** — validate input with Zod, generate idempotency key if client omitted one, return `200` with an optimistic response body.
-2. **Background** — fan the actual write into `ctx.waitUntil()` or a Queues publish.
-3. **Retry** — the queue consumer or Inngest step handles failure with exponential backoff; the UI never sees a transient error.
+## Deferred work
 
-See `reference/sync-ui-async-backing.md` for the full implementation.
+- Use [waitUntil](https://developers.cloudflare.com/workers/runtime-apis/context/) for best-effort work such as cache refresh. Its execution window is bounded and it provides no durable retries.
+- Await required queue sends or persist an outbox with a recovery dispatcher. Review [runtime limits](https://developers.cloudflare.com/workers/platform/limits/) for the actual plan and invocation type.
 
-## Idempotency key convention
+## UI reconciliation
 
-- Client sends `Idempotency-Key: <uuid>` request header per `fetch-defaults`.
-- Worker reads with `c.req.header('idempotency-key')` and mints a `crypto.randomUUID()` fallback.
-- Key stored alongside the record; duplicate publish is a no-op (`INSERT OR IGNORE` in D1).
-- Expose key in response body so client can poll or reconcile.
-
-## `ctx.waitUntil()` rules
-
-- Use for writes that are **safe to delay 0–5s** (non-financial, non-auth, non-security).
-- Do NOT use for: payment captures, auth token revocation, GDPR deletions (those are synchronous per `autonomous-engineering` approval tier).
-- Budget: `waitUntil()` work counts against the Worker's CPU time limit (30s on free, 15min on paid); keep background tasks fast or push to Queues.
-
-## When NOT to optimistic-update
-
-- Financial transactions — show pending state, poll until confirmed.
-- Auth mutations (password reset, session revoke) — confirm server-side before updating UI.
-- Destructive deletes on paid content — require confirmation + undo window per `error-recovery`.
-
-## Cross-links
-
-- **[[hono-api]]** — `ctx.waitUntil()` usage in Hono handlers
-- **[[fetch-defaults]]** — idempotency key header convention
-- **[[event-sourced-build-progress]]** — event sourcing as the authoritative truth layer
-- **[[background-jobs-and-workflows]]** — Inngest retry patterns; Queues consumer shape
-- **[[zod-everywhere]]** — validate before accepting, never after
-- **[[error-recovery]]** — undo windows, rollback patterns
+- Keep each optimistic edit distinct. Reconcile only its own entry. A whole-list rollback can erase newer successful changes.
+- Inspect HTTP status and response shape. Preserve drafts through outages, expose retry and stop polling after a bounded interval with a visible unresolved state.
+- Payments, access changes and destructive actions require explicit authority and verified results. Keep the existing state or show pending until the server confirms the outcome.

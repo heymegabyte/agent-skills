@@ -1,140 +1,108 @@
-# Angular + Nx Monorepo — implementation reference
+# Maintaining an existing Angular and Nx workspace
 
-Sourced on demand by rules/angular.md.
+Use this guide only for explicitly authorized Angular maintenance. New Emdash surfaces use React 19, Vite and `@theme.tools/ui`. Keep one framework per surface. The examples below assume an existing Angular CLI and Nx installation.
 
----
+## Identify the workspace
 
-## Workspace creation commands
-
-Fresh workspace (new repo):
-
-```bash
-npx create-nx-workspace@latest <repo-name> \
-  --preset=angular-monorepo --appName=<first-app> \
-  --style=css --bundler=esbuild --ssr=false \
-  --routing=true --standalone=true \
-  --e2eTestRunner=playwright --unitTestRunner=vitest \
-  --packageManager=bun --nxCloud=skip
-```
-
-Existing repo — adding Angular alongside another framework (e.g. React stays for marketing):
+- Read the package manager declaration, lockfile, Node pin and workspace configuration. Check [Angular compatibility](https://angular.dev/reference/versions) and the [Nx matrix](https://nx.dev/docs/technologies/angular/guides/angular-nx-version-matrix) for the exact installed releases.
+- From the workspace root, use the local binaries. These Bash examples assume a conventional dependency directory. For Plug'n'Play use the repository's script runner.
 
 ```bash
-npx nx@latest init                  # convert to Nx workspace
-npx nx add @nx/angular@latest       # add Angular plugin
-npx nx g @nx/angular:application dashboard \
-  --standalone --routing --style=css \
-  --bundler=esbuild --e2eTestRunner=playwright
+NX=./node_modules/.bin/nx
+"$NX" report
+"$NX" show projects
+"$NX" show project "${APP:?Set APP to the existing project name}" --json
 ```
 
-Apps go under `apps/<name>/`. Shared libs under `libs/<scope>/<name>/`
-(scopes: `feature`, `ui`, `data-access`, `util`).
+## CLI tools and generation
 
----
+- Check `./node_modules/.bin/ng mcp --help` before enabling the [Angular CLI MCP server](https://angular.dev/ai/mcp). Prefer `--read-only` for inspection when supported. Discover tools through the connected client.
+- For an authorized change, inspect `"$NX" generate @nx/angular:component --help`. Preview the chosen generator with `--dry-run` and review all proposed changes before writing.
 
-## Angular CLI MCP setup
+## Application layout
 
-```bash
-claude mcp add --scope user --transport stdio angular-cli -- npx -y @angular/cli@latest mcp
-```
+Locate the existing project root and source root in the resolved Nx configuration. This is an illustrative standalone layout. Preserve the workspace's existing paths and public library boundaries.
 
-Tools exposed: `mcp__angular-cli__generate`, `mcp__angular-cli__update`,
-`mcp__angular-cli__list_workspaces`. Prefer these over bare `ng g`.
-
-Nx-specific generators (run via Bash when CLI MCP has no equivalent):
-
-```bash
-npx nx g @nx/angular:component <name> --project=<app> --standalone
-npx nx g @nx/angular:library <name> --directory=libs/ui --standalone
-```
-
----
-
-## Standard app skeleton
-
-```
-apps/<app>/
-├── src/app/
-│   ├── core/                      # singletons: auth, tenant, role, http, telemetry
-│   ├── shared/                    # design system primitives + layout shells
-│   ├── features/<feature>/        # one dir per feature, lazy-loaded
-│   │   ├── <feature>.routes.ts
-│   │   ├── <feature>.component.ts
-│   │   └── <feature>.spec.ts
-│   ├── app.config.ts              # provideRouter, provideHttpClient, etc.
-│   ├── app.routes.ts              # top-level lazy routes
-│   └── app.component.ts           # root standalone
-├── project.json                   # Nx target config
-└── tsconfig.app.json
+```text
+apps/portal/src/app/
+  app.config.ts
+  app.routes.ts
+  features/bookings/
+    bookings.component.ts
+    bookings.component.spec.ts
 libs/
-├── ui/                            # design-system primitives shared across apps
-├── data-access/                   # HTTP services + typed clients
-├── feature/<feature>/             # feature-shell libs
-├── util/                          # pure helpers
+  data-access/
+  feature/
+  ui/
+  util/
 ```
 
----
+## Lazy routing
 
-## Routing (typed, lazy)
+Keep the application shell mounted around its router outlet. Use the existing component export in place of the example's standalone `BookingsComponent`. Test direct navigation, refresh and back navigation.
 
 ```ts
-export const appRoutes: Route[] = [
-  { path: '', loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
-  { path: 'bookings', loadChildren: () => import('./features/bookings/bookings.routes').then(m => m.BOOKINGS_ROUTES) },
-];
+import type { Routes } from '@angular/router';
+
+export const routes: Routes = [{
+  path: 'bookings',
+  loadComponent: () => import('./features/bookings/bookings.component')
+    .then(module => module.BookingsComponent),
+}];
 ```
 
----
+## Service state
 
-## Service (signals-first)
+Use a read-only signal for display preferences. In this example the service instance belongs to a component's providers. Let the server authorize every operation independently of the chosen view and route guards.
 
 ```ts
-@Injectable({ providedIn: 'root' })
-export class RoleService {
-  private http = inject(HttpClient);
-  readonly viewAs = signal<'customer' | 'crew' | 'super_admin'>('customer');
-  readonly actualRole = signal<'customer' | 'crew' | 'super_admin' | null>(null);
-  readonly isSuperAdmin = computed(() => this.actualRole() === 'super_admin');
+import { Injectable, signal } from '@angular/core';
+
+@Injectable()
+export class ViewPreference {
+  private readonly selected = signal<'list' | 'grid'>('list');
+  readonly view = this.selected.asReadonly();
+
+  select(view: 'list' | 'grid'): void {
+    this.selected.set(view);
+  }
 }
 ```
 
----
+## Functional HTTP interceptors
 
-## HTTP interceptor wiring (typed, functional)
+Merge providers into the existing application configuration. Keep the established authentication and tenant checks. This example adds a client marker only to relative API paths. Scope any credentials to approved origins.
 
 ```ts
-export const appConfig = {
-  providers: [
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, tenantInterceptor, roleInterceptor])),
-  ],
+import type { ApplicationConfig } from '@angular/core';
+import { provideHttpClient, withInterceptors, type HttpInterceptorFn } from '@angular/common/http';
+
+const clientMarker: HttpInterceptorFn = (request, next) =>
+  next(request.url.startsWith('/api/')
+    ? request.clone({ setHeaders: { 'X-Client': 'portal' } })
+    : request);
+
+export const config: ApplicationConfig = {
+  providers: [provideHttpClient(withInterceptors([clientMarker]))],
 };
 ```
 
----
+## Build and test
 
-## Build and test commands (Nx canonical)
+Run the configured targets found above. The commands assume a production configuration and a separate E2E project. Check the actual executor and test runner first.
 
 ```bash
-npx nx serve <app>                # dev server
-npx nx build <app>                # production via esbuild
-npx nx test <app>                 # Vitest units
-npx nx e2e <app>-e2e              # Playwright E2E
-npx nx affected --target=test     # only changed (CI speed)
-npx nx affected --target=build
-npx nx graph                      # dependency graph
-npx nx migrate latest             # version bump
+"$NX" run "$APP:test"
+"$NX" run "$APP:build:production"
+"$NX" run "${E2E_PROJECT:?Set the existing E2E project name}:e2e"
+"$NX" affected -t test build --base="${BASE_SHA:?Set a verified baseline}" --head=HEAD
 ```
 
----
+- The affected run compares committed revisions. Run the named targets for local edits. Exercise the affected route, keyboard access, error states and tenant isolation.
 
-## Migration: existing Angular → 21 + Nx
+## Migration sequence
 
-For Angular 17–20 standalone projects:
-
-1. `npx nx@latest init` — convert to Nx workspace
-2. `npx nx migrate @nx/angular@latest` — bump Nx + Angular plugins
-3. `npx nx migrate --run-migrations` — apply auto-migrations
-4. `npx ng update @angular/core@21 @angular/cli@21` — bump to 21
-5. `npx nx affected --target=test --base=HEAD~1` — verify
-
-NgModules projects: defer to a dedicated migration wave; do not attempt inline conversion.
+1. Get a passing baseline and a recoverable snapshot. Check the [Angular update guide](https://angular.dev/update-guide) for each major boundary. Handle module conversion separately.
+2. For Nx-managed updates, select an exact compatible release. Run `"$NX" migrate "nx@${NEXT_VERSION:?Set the approved version}"`. Review dependency changes and any generated migrations.
+3. Install with the workspace package manager. If migrations were generated, run `"$NX" migrate --run-migrations`. Avoid applying the same migrations again through another CLI.
+4. Review the diff, lockfile and [project graph](https://nx.dev/docs/features/explore-graph). Repeat the named checks before crossing the next major boundary. Restore the snapshot if the migration cannot be verified.

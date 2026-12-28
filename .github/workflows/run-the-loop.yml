@@ -14,44 +14,107 @@ on:
         default: '["self-hosted","linux","persistent","proxmox-vm","agent","codex"]'
       runtime:
         type: string
-        default: 'codex'
+        default: "codex"
       objective:
         type: string
-        default: ''
+        default: ""
+      readiness-only:
+        description: Verify RTK and local context tools on the selected runner without an agent turn
+        type: boolean
+        default: false
+      codex-context-canary:
+        description: Verify the combined Codex profile through the disposable host scheduler
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 jobs:
   loop:
-    name: '${{ inputs.project }} · persistent loop'
+    # Reusable workflows inherit the caller's event.
+    if: github.event_name == 'workflow_dispatch'
+    name: "${{ inputs.project }} · persistent loop"
     runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 75
     env:
+      FLEET_READINESS_ONLY: ${{ inputs.readiness-only }}
+      FLEET_CODEX_CONTEXT_CANARY: ${{ inputs.codex-context-canary }}
       FLEET_PROJECT: ${{ inputs.project }}
       FLEET_REVISION: ${{ inputs.shared-revision }}
       FLEET_RUNTIME: ${{ inputs.runtime }}
       FLEET_OBJECTIVE: ${{ inputs.objective }}
-      FLEET_OUTPUT: '${{ github.workspace }}/fleet-report-${{ github.run_id }}-${{ github.run_attempt }}'
+      FLEET_OUTPUT: "${{ github.workspace }}/fleet-report-${{ github.run_id }}-${{ github.run_attempt }}"
     steps:
       - name: Validate repository identity and pinned implementation
         shell: bash
         run: |
           set -euo pipefail
           test "$FLEET_PROJECT" = "$GITHUB_REPOSITORY"
+          if [[ "$FLEET_CODEX_CONTEXT_CANARY" == true ]]; then
+            test "$FLEET_READINESS_ONLY" != true
+            test "$FLEET_RUNTIME" = codex
+          fi
           test "$FLEET_PROJECT" != 'heymegabyte/agent-skills'
           [[ "$FLEET_REVISION" =~ ^[0-9a-f]{40}$ ]]
           mkdir -p "$FLEET_OUTPUT"
           date -u +%FT%TZ > "$FLEET_OUTPUT/started-at"
       - name: Fetch immutable shared implementation
+        id: shared_checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: heymegabyte/agent-skills
           ref: ${{ inputs.shared-revision }}
           path: shared-fleet
           persist-credentials: false
+      - name: Record RTK readiness in the agent job environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
+          readiness="$FLEET_OUTPUT/rtk-readiness.json"
+          status=0
+          python3 shared-fleet/control-plane/rtk-doctor.py --cache > "$readiness" || status=$?
+          if ! python3 -c 'import json, sys; sys.exit(not isinstance(json.load(sys.stdin)["binary"]["state"], str))' < "$readiness"; then
+            printf '{"binary":{"state":"degraded","reason":"doctor produced no valid receipt"},"doctor_exit":%d}\n' "$status" > "$readiness"
+            status=1
+          fi
+          if (( status != 0 )); then
+            printf '%s\n' 'RTK readiness degraded. See the readiness artifact.'
+          fi
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            python3 - "$readiness" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, re, sys
+          with open(sys.argv[1]) as source:
+              binary = json.load(source)["binary"]
+          version = binary.get("version")
+          installed = (binary["state"] == "installed" and binary.get("edition") == "rtk-oss"
+                       and isinstance(version, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version))
+          detail = f"Pinned RTK OSS {version} verified." if installed else "RTK readiness degraded."
+          print(f"### RTK readiness\n\n{detail}\n")
+          PY
+          fi
+          if [[ "$FLEET_READINESS_ONLY" == true ]]; then
+            exit "$status"
+          fi
+      - name: Exercise pinned context tools in a disposable fixture
+        if: ${{ !cancelled() && steps.shared_checkout.outcome == 'success' && inputs.readiness-only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
+          python3 -B shared-fleet/control-plane/context-runner-readiness.py \
+            --rtk-readiness "$FLEET_OUTPUT/rtk-readiness.json" > "$FLEET_OUTPUT/context-readiness.json"
+      - name: Verify provider-backed Codex context and full recall
+        if: ${{ inputs.codex-context-canary && !inputs.readiness-only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
+          python3 -B shared-fleet/control-plane/context-scheduled-codex-canary.py \
+            --repository "$FLEET_PROJECT" > "$FLEET_OUTPUT/codex-context-canary.json"
       - name: Execute repository-owned loop through OpenClaw
+        if: ${{ !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         run: |
           set -euo pipefail
@@ -64,28 +127,40 @@ jobs:
             --output "$FLEET_OUTPUT" \
             --message "$FLEET_OBJECTIVE"
       - name: Ensure every run has a summary and structured record
-        if: always()
+        if: ${{ always() && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         env:
+          SHARED_CHECKOUT: ${{ steps.shared_checkout.outcome }}
           JOB_RESULT: ${{ job.status }}
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
-          if test -f shared-fleet/control-plane/finalize.py; then
+          if [[ "${SHARED_CHECKOUT:-}" == success && -f shared-fleet/control-plane/finalize.py ]]; then
             python3 shared-fleet/control-plane/finalize.py
           else
             mkdir -p "$FLEET_OUTPUT"
             python3 - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, tempfile
           output = pathlib.Path(os.environ['FLEET_OUTPUT'])
-          record = {'schema': 1, 'project': os.environ['FLEET_PROJECT'], 'status': os.environ['JOB_RESULT'], 'runId': os.environ['GITHUB_RUN_ID'], 'failures': ['Shared implementation checkout or preflight failed; no agent execution verified.']}
-          (output / 'run.json').write_text(json.dumps(record, indent=2))
+          if output.is_symlink():
+              raise ValueError("Expected a local report directory")
+          project = os.environ.get('GITHUB_REPOSITORY') or os.environ['FLEET_PROJECT']
+          record = {
+              'schema': 1, 'project': project, 'status': 'failure',
+              'runId': f"{project.replace('/', '--')}-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
+              'failures': ['Shared implementation checkout or preflight failed. No agent execution verified.'],
+          }
           summary = '# 🔴 Fleet preflight failed\n\nNo agent execution was verified. Inspect the job logs and structured artifact.\n'
-          (output / 'summary.md').write_text(summary)
+          with tempfile.TemporaryDirectory(dir=output) as work:
+              for name, text in [('run.json', json.dumps(record, indent=2)), ('summary.md', summary)]:
+                  staged = pathlib.Path(work) / name
+                  staged.write_text(text, encoding='utf-8')
+                  staged.replace(output / name)
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as file: file.write(summary)
+          raise SystemExit(1)
           PY
           fi
       - name: Append per-project cost rollup to the run summary
-        if: always()
+        if: ${{ always() && steps.shared_checkout.outcome == 'success' && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
@@ -97,12 +172,15 @@ jobs:
           # cost.py prints the markdown rollup to STDERR + JSON to stdout — capture the markdown.
           python3 shared-fleet/control-plane/cost.py --logs "$RUNNER_TEMP/cost-logs" 2>>"$GITHUB_STEP_SUMMARY" 1>/dev/null || true
       - name: Upload canonical GitHub run record
-        if: always()
+        if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: 'fleet-run-${{ github.run_id }}-${{ github.run_attempt }}'
+          name: "fleet-run-${{ github.run_id }}-${{ github.run_attempt }}"
           path: |
             ${{ env.FLEET_OUTPUT }}/run.json
             ${{ env.FLEET_OUTPUT }}/summary.md
+            ${{ env.FLEET_OUTPUT }}/rtk-readiness.json
+            ${{ env.FLEET_OUTPUT }}/context-readiness.json
+            ${{ env.FLEET_OUTPUT }}/codex-context-canary.json
           retention-days: 90
           if-no-files-found: error

@@ -1,22 +1,26 @@
 # lefthook.yml for the agentskills repo itself.
 # Dogfoods rules/code-style.md § Lint mandate (lefthook over husky).
-# Lighter than templates/lint-stack/lefthook.yml since this repo has no JS deps.
+# Run formatters before checks that read the same files.
 
 pre-commit:
-  parallel: true
+  parallel: false
   commands:
     markdownlint:
+      priority: 1
       glob: "*.md"
-      run: npx --yes markdownlint-cli2 --fix {staged_files}
+      run: npx --yes markdownlint-cli2@0.18.1 --fix {staged_files}
       stage_fixed: true
-    shellcheck:
-      glob: "*.sh"
-      run: shellcheck -x -S warning {staged_files}
     shfmt:
+      priority: 2
       glob: "*.sh"
       run: shfmt -i 2 -ci -bn -w {staged_files}
       stage_fixed: true
+    shellcheck:
+      priority: 3
+      glob: "*.sh"
+      run: shellcheck -x -S warning {staged_files}
     ruff:
+      priority: 4
       glob: "*.py"
       run: |
         if command -v ruff >/dev/null 2>&1; then
@@ -26,11 +30,14 @@ pre-commit:
         fi
       stage_fixed: true
     actionlint:
+      priority: 5
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}
     sha-pin-check:
+      priority: 6
       glob: ".github/workflows/*.{yml,yaml}"
       run: node scripts/sha-pin-actions.mjs --check {staged_files}
     validate-packs:
+      priority: 7
       glob: "{_packs/*.yml,rules/*.md,[0-9][0-9]-*/SKILL.md}"
       run: node scripts/validate-packs.mjs

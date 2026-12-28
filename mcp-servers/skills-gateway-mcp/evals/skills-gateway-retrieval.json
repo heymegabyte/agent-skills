@@ -1,0 +1,62 @@
+{
+  "server": "skills-gateway-mcp",
+  "tests": [
+    {
+      "id": "intent-payments",
+      "tool": "search_skills",
+      "input": { "query": "take payments with stripe", "max_results": 3 },
+      "expected_path": "13-observability-and-growth/stripe-billing.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "intent-accessibility",
+      "tool": "search_skills",
+      "input": { "query": "a11y audit", "max_results": 3 },
+      "expected_path": "agents/accessibility-auditor.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "intent-i18n",
+      "tool": "search_skills",
+      "input": { "query": "i18n", "max_results": 3 },
+      "expected_path": "06-build-and-slice-loop/internationalization.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "intent-design-system",
+      "tool": "search_skills",
+      "input": { "query": "visual design system tokens", "max_results": 5 },
+      "expected_path": "10-experience-and-design-system/design-tokens.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "intent-deploy",
+      "tool": "search_skills",
+      "input": { "query": "ship to production", "max_results": 5 },
+      "expected_path": "rules/production-delivery-closure.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "agent-kind-filter",
+      "tool": "search_skills",
+      "input": { "query": "security review", "kind": "agent", "max_results": 5 },
+      "expected_path": "agents/security-reviewer.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "rule-security-topic",
+      "tool": "find_rule",
+      "input": { "topic": "secrets never in git", "max_results": 3 },
+      "expected_path": "rules/fleet-secret-handling.md",
+      "scoring": "ranked-path"
+    },
+    {
+      "id": "rule-unknown-topic-suggests",
+      "tool": "find_rule",
+      "input": { "topic": "zebra striping across yachts" },
+      "expected_is_error": false,
+      "expected_contains": ["search_skills"],
+      "scoring": "error-shape"
+    }
+  ]
+}

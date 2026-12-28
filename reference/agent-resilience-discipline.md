@@ -1,28 +1,25 @@
-# Agent Resilience — brief templates
+# Agent resilience brief templates
 
-Sourced on demand by `rules/agent-resilience-discipline.md`. Copy-paste templates for a resilient multi-file brief (Pattern A) and a single-file skeleton brief (Pattern B).
+Use these templates with `rules/agent-resilience-discipline.md`. Fill in the scope and evidence before handing work to another owner. Exclude credentials and private response bodies.
 
-## Pattern A — file write order (paste into every multi-file brief)
+## Assign a change
 
-```
-## File write order (resilience mandate)
-Write files in this exact sequence — one Write call per file, in priority order:
-1. [File 1 path] — write this FIRST, before any optional reads or analysis
-2. [File 2 path] — write after File 1 is confirmed written
-3. [File 3 path] — write after File 2 is confirmed written
-
-Each Write is atomic. If the connection drops, files already written survive.
-Retry agents inherit partial state and write only the remaining files.
-Do NOT batch writes at the end of the response.
+```text
+Owner and authorized outcome: [owner, acceptance criteria, boundaries]
+Repository and starting revision: [path, commit, existing local changes]
+Read the affected source and reproduce the failure before editing.
+First coherent change: [files, dependencies, expected result]
+Verify with [command and expected observation]. Save the result and next step.
+Record external operation identifiers. Treat missing acknowledgements as unknown.
 ```
 
-## Pattern B — pre-written skeleton (single file, <300 lines)
+## Resume interrupted work
 
-```
-## Your task
-Call Write with the following path and content. That is the only tool call needed.
-
-Path: /path/to/rules/my-new-rule.md
-Content:
-[... full file content here ...]
+```text
+Last verified revision and worktree: [commit, path, checkpoint]
+Inspect staged, unstaged and untracked changes. Preserve edits by others.
+Verify current files against [expected result and checks].
+External effects: [confirmed, absent or unknown, receipt reference]
+Reconcile unknown outcomes before retrying. Confirm authority and retry safety.
+Remaining work: [missing changes, integrated checks, evidence destination]
 ```

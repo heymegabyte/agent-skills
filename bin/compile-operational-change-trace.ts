@@ -1,39 +1,61 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 import { compileHydratedDeliveryScope, type HydratedDeliveryScope, type ScopeRequirement, type TaskDeliveryEvidence } from './openspec-delivery-compiler.ts';
 import { validateDeliveryTraceInstance } from './validate-delivery-trace.ts';
 
 const changeId = 'operational-prompt-hydration-workflow';
 const changeRelative = `openspec/changes/${changeId}`;
+
+export function operationalChangeDirectory(root: string): string {
+  const active = join(root, changeRelative);
+  if (existsSync(active)) return active;
+  const archive = join(root, 'openspec/changes/archive');
+  const matches = readdirSync(archive, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}-operational-prompt-hydration-workflow$/.test(entry.name));
+  if (matches.length !== 1) throw new Error('Expected one archived operational prompt hydration workflow change');
+  return join(archive, matches[0].name);
+}
+
+// Later evidence and archive formatting postdate the integration being replayed.
+const archiveRevision = 'd999861800c6cf5efb71314b460c9655b30a93ea';
+const archivedChange = `openspec/changes/archive/2026-11-29-${changeId}`;
+
+function recordedInput(root: string, file: string): string {
+  const recorded = execFileSync('git', [
+    '--no-replace-objects', 'cat-file', 'blob', `${archiveRevision}:${archivedChange}/${file}`,
+  ], { cwd: root });
+  const current = readFileSync(join(operationalChangeDirectory(root), file));
+  if (!current.equals(recorded)) throw new Error(`Historical input differs from ${archiveRevision}: ${file}`);
+  return current.toString('utf8');
+}
+
 const integratedAgentSkillsRevision = 'b57f593caa92835d166aa7024944582887bc4ed2';
-const integratedThemeToolsRevision = '5d716b6ccd8064abbafa3822e1210d0bfd50d0e4';
+const integratedThemeToolsRevision = '43e1cd10c3cc5bf0b76f06ddcdcd179e511a3295';
+const postReviewValidationRevision = '04490ce5d118939a051b0c6fb51c786bec96c2f9';
+const remoteIntegrationRevision = '6169d32967677d876488a2268004f8374c5d7f0a';
 const agentSkillsRemote = 'https://github.com/heymegabyte/agent-skills.git';
 const themeToolsRemote = 'https://github.com/heymegabyte/theme.tools.git';
 const evidenceByTask: Record<string, string> = {
   '1.1': 'baseline-inventory.json', '1.2': 'task-1.2-red.json', '1.3': 'task-1.3-red.json',
   '1.4': 'task-1.4-red.json', '1.5': 'task-1.5-red.json', '2.1': 'task-2.1-review.json',
-  '8.3': 'task-8.3-blocked-release.json', '9.2': 'task-9.2-installation.json',
+  '8.3': 'task-8.3-current-release-blocker.json', '9.2': 'task-9.2-installation.json',
   '9.3': 'task-9.3-runtime-loading.json', '9.4': 'task-9.4-capability-matrix.json',
   '10.1': 'task-10.1-evaluation.json', '10.2': 'task-10.2-evaluation.json',
-  '10.3': 'task-10.3-evaluation.json'
+  '10.3': 'task-10.3-evaluation.json', '10.5': 'task-10.5-validation.json',
+  '10.6': 'task-10.6-remote-integration.json'
 };
 const blocked: Record<string, { edge: 'verification' | 'release' | 'consumer' | 'integration'; reason: string; next: string }> = {
-  '8.3': { edge: 'release', reason: 'GitHub Actions billing prevents qualification; changeset is unapplied and @theme.tools/sdk@1.0.1 is absent.', next: 'Restore Actions billing, apply approved versioning, pass qualification, publish through OIDC workflow, and observe immutable 1.0.1.' },
-  '8.4': { edge: 'consumer', reason: 'The required @theme.tools/sdk@1.0.1 package is unpublished.', next: 'Resume only after task 8.3 observes the approved published artifact.' },
   '8.5': { edge: 'consumer', reason: 'Consumer integration cannot close before publication and adoption.', next: 'Verify consumer resolution, lockfile, behavior, commit, remote main, and CI after 8.4.' },
-  '10.4': { edge: 'verification', reason: 'Independent review verdict is FAIL with unresolved findings.', next: 'Resolve findings and issue a new independent digest-bound review.' },
-  '10.5': { edge: 'verification', reason: 'Independent review has not passed.', next: 'Run required validation on the exact integration tree after 10.4 passes.' },
-  '10.6': { edge: 'integration', reason: 'Exact validated integration tree is not yet available.', next: 'Push normally and observe exact remote SHAs and applicable CI.' },
-  '10.7': { edge: 'integration', reason: 'Remote integration and final evidence reconciliation remain incomplete.', next: 'Reconcile traces, sync specs, and validate archive readiness after 10.6.' }
 };
 
 const sha = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 const cleanPath = (value: string) => value.replaceAll('`', '').replace(/^\.?\//, '').replace(/[;,]+$/, '').trim();
-function taskLines(root: string) { return readFileSync(join(root, changeRelative, 'tasks.md'), 'utf8').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
+function taskLines(root: string) { return recordedInput(root, 'tasks.md').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
 function taskId(line: string) { return line.match(/^- \[[ x]\] (\d+\.\d+)/)![1]; }
 function parsePaths(line: string, id: string): string[] {
   const text = line.match(/affected paths:\s*(.*?);\s*acceptance:/i)?.[1] ?? '';
@@ -81,7 +103,10 @@ const taskPathManifest: Record<string, string[]> = {
   '7.3': ['bin/scoped-learning-router.ts', '04-preference-and-memory/SKILL.md', 'tests/scoped-learning-router.test.ts'],
   '7.4': ['bin/documentation-learning-responsibilities.ts', 'control-plane/DOCUMENTATION-LEARNING.md', 'tests/documentation-learning-responsibilities.test.ts'],
   '8.1': ['config/theme-tools-skill-map.json', 'bin/theme-tools-control-plane-adapter.ts', 'tests/theme-tools-hydration-routing.test.ts'],
-  '8.2': ['packages/sdk/src/index.ts', 'packages/sdk/package.json', '.changeset/quiet-bridges-report.md'],
+  '8.3': ['scripts/release-publish-44-packages.mjs'],
+  '8.4': ['fixtures/theme-tools-release/nexus-consumer/package.json', 'fixtures/theme-tools-release/nexus-consumer/package-lock.json', 'fixtures/theme-tools-release/nexus-consumer/verify.mjs'],
+  '8.5': ['fixtures/theme-tools-release/nexus-consumer/package-lock.json', 'fixtures/theme-tools-release/nexus-consumer/verify.mjs'],
+  '8.2': ['packages/sdk/src/shared-capability-release-chain.ts', 'packages/sdk/src/release-lineage-registry.ts', 'packages/sdk/test/shared-capability-release-chain.test.ts', 'packages/sdk/README.md', 'packages/sdk/package.json', '.changeset/quiet-bridges-report.md'],
   '8.6': ['bin/theme-tools-release-chain.ts', 'fixtures/theme-tools-release/controlled-registry', 'tests/theme-tools-release-chain.red.test.ts'],
   '9.1': ['bin/git-reconciliation.ts', 'tests/git-reconciliation.test.ts', 'openspec/changes/operational-prompt-hydration-workflow/delivery-trace.json'],
   '9.2': ['bin/manage-policy-blocks.ts', 'bin/sync-fleet-harnesses.ts', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.2-installation.json'],
@@ -90,7 +115,11 @@ const taskPathManifest: Record<string, string[]> = {
   '9.5': ['bin/bounded-drift-detector.ts', 'config/bounded-drift-targets.json', 'tests/bounded-drift-detector.test.ts'],
   '10.1': ['bin/evaluate-operational-scenarios.ts', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.1-evaluation.json', 'tests/operational-scenarios-evaluation.test.ts'],
   '10.2': ['bin/durability-evaluation.ts', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.2-evaluation.json', 'tests/durability-evaluation.test.ts'],
-  '10.3': ['openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.3-evaluation.json', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.3-review.json', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.3-runtime-loading.json']
+  '10.3': ['openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.3-evaluation.json', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.3-review.json', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.3-runtime-loading.json'],
+  '10.4': ['openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.4-product-completeness-review.json', 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.4-final-architecture-review.json', 'tests/product-completeness-review.test.ts'],
+  '10.5': ['openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.5-validation.json', 'bin/run-perfect-loop.mjs', 'tests/operational-change-delivery-trace.test.ts'],
+  '10.7': ['bin/compile-operational-change-trace.ts', 'tests/operational-change-delivery-trace.test.ts'],
+  '10.6': ['openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.6-remote-integration.json', '.github/workflows/publish.yml', 'tests/operational-change-delivery-trace.test.ts']
 };
 
 const verificationTests: Record<string, string> = {
@@ -113,25 +142,38 @@ function pathsForTask(id: string, checked: boolean): string[] {
   return paths;
 }
 
-function verificationForTask(root: string, id: string, evidenceFile?: string) {
-  const tests = verificationTests[id.split('.')[0]];
+// These two suites were added or revised in later evidence commits.
+const verificationSourceByPhase: Record<string, string> = {
+  '4': '7884d642b036435635dafee22c9d5689b423bd29',
+  '10': '79ec6f2287a7423bae48754378cf2f21ff7e9c7e',
+};
+
+function verificationForTask(root: string, id: string, phaseDigests: Map<string, string>, evidenceFile?: string) {
+  const phase = id.split('.')[0];
+  const tests = verificationTests[phase];
   if (!tests) throw new Error(`Missing verification manifest for task ${id}`);
-  const testPaths = tests.split(' ');
-  const digestInput = testPaths.map((path) => readFileSync(join(root, path), 'utf8')).join('\n');
+  let evidenceDigest = phaseDigests.get(phase);
+  if (!evidenceDigest) {
+    const revision = verificationSourceByPhase[phase] ?? integratedAgentSkillsRevision;
+    const digestInput = tests.split(' ').map((path) => execFileSync('git', [
+      '--no-replace-objects', 'show', `${revision}:${path}`,
+    ], { cwd: root, encoding: 'utf8' })).join('\n');
+    evidenceDigest = sha(digestInput);
+    phaseDigests.set(phase, evidenceDigest);
+  }
   const receipts: Record<string, unknown>[] = [{
     id: `VERIFY:TASK-${id}:FOCUSED`,
     command: `node --experimental-strip-types --test ${tests}`,
     status: 'pass',
-    evidenceDigest: sha(digestInput),
+    evidenceDigest,
     observedAt: '2026-11-25T07:34:56.000Z'
   }];
   if (evidenceFile && id !== '1.1') {
-    const path = join(root, changeRelative, 'evidence', evidenceFile);
     receipts.push({
       id: `VERIFY:TASK-${id}:ARTIFACT`,
       command: `inspect ${changeRelative}/evidence/${evidenceFile}`,
       status: 'pass',
-      evidenceDigest: sha(readFileSync(path, 'utf8')),
+      evidenceDigest: sha(recordedInput(root, `evidence/${evidenceFile}`)),
       observedAt: '2026-11-25T07:34:56.000Z'
     });
   }
@@ -140,7 +182,8 @@ function verificationForTask(root: string, id: string, evidenceFile?: string) {
 
 function integratedEvidence(id: string) {
   const themeTools = id === '8.2';
-  const commit = themeTools ? integratedThemeToolsRevision : integratedAgentSkillsRevision;
+  const postReview = id === '10.4' || id === '10.5';
+  const commit = themeTools ? integratedThemeToolsRevision : id === '10.6' ? remoteIntegrationRevision : postReview ? postReviewValidationRevision : integratedAgentSkillsRevision;
   return {
     status: 'integrated',
     integratedCommit: commit,
@@ -156,10 +199,11 @@ function integratedEvidence(id: string) {
   };
 }
 function requirements(root: string): Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> {
-  const specs = readdirSync(join(root, changeRelative, 'specs'), { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => join(root, changeRelative, 'specs', item.name, 'spec.md')).sort();
+  const specsRoot = join(operationalChangeDirectory(root), 'specs');
+  const specs = readdirSync(specsRoot, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => `specs/${item.name}/spec.md`).sort();
   const found: Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> = [];
   for (const path of specs) {
-    const text = readFileSync(path, 'utf8'); const chunks = text.split(/^### Requirement: /m).slice(1);
+    const text = recordedInput(root, path); const chunks = text.split(/^### Requirement: /m).slice(1);
     for (const chunk of chunks) {
       const lines = chunk.split('\n'); const title = lines.shift()!.trim(); const scenarioChunks = lines.join('\n').split(/^#### Scenario: /m);
       const behavior = scenarioChunks.shift()!.trim().replace(/\s+/g, ' ');
@@ -196,6 +240,17 @@ function requirementForTask(id: string, titles: string[]): number {
 }
 
 export function compileOperationalChangeTrace(root: string, sourceRevision: string, schema: Record<string, unknown>) {
+  const releaseEvidenceFile = evidenceByTask['8.3'];
+  const releaseEvidence = JSON.parse(recordedInput(root, `evidence/${releaseEvidenceFile}`));
+  const releaseEvidenceId = `EVIDENCE:${releaseEvidenceFile}`;
+  const published = releaseEvidence.publicationStatus === 'published';
+  const adopted = published && releaseEvidence.consumer?.status === 'adopted';
+  const currentBlockers: typeof blocked = {
+    ...blocked,
+    ...(!published && { '8.3': { edge: 'release' as const, reason: releaseEvidence.reason, next: releaseEvidence.nextAction } }),
+    ...(!adopted && { '8.4': { edge: 'consumer' as const, reason: published ? releaseEvidence.reason : 'Authenticated publication of the current SDK is unverified.', next: published ? releaseEvidence.nextAction : 'Resume only after task 8.3 observes the approved published artifact.' } }),
+  };
+  if (adopted) delete currentBlockers['8.5'];
   if (sourceRevision !== integratedAgentSkillsRevision) throw new Error(`Operational trace source revision must be integrated main ${integratedAgentSkillsRevision}`);
   const reqs = requirements(root); const lines = taskLines(root); const titles = reqs.map((item) => item.title);
   const grouped = new Map<number, string[]>(); for (const line of lines) { const index = requirementForTask(taskId(line), titles); grouped.set(index, [...(grouped.get(index) ?? []), line]); }
@@ -203,22 +258,52 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
     const requirementId = `REQ-OPH-${String(index + 1).padStart(2, '0')}`;
     const scenarios = requirement.scenarios.map((scenario, scenarioIndex) => ({ id: `SCN-OPH-${String(index + 1).padStart(2, '0')}-${scenarioIndex + 1}`, title: scenario.title, when: scenario.when, then: scenario.then }));
     return { id: requirementId, title: requirement.title, observableBehavior: requirement.behavior, decisions: [`Preserve the OpenSpec behavior for ${requirement.title}.`], scenarios, tasks: (grouped.get(index) ?? []).map((line) => {
-      const id = taskId(line); const checked = line.startsWith('- [x]'); const blocker = blocked[id]; const evidence = evidenceByTask[id];
+      const id = taskId(line); const checked = line.startsWith('- [x]'); const blocker = currentBlockers[id]; const evidence = evidenceByTask[id];
       return { id: `TASK-${id}`, title: line.match(/^.*?\d+\.\d+\s+(.*?);\s*affected paths:/)?.[1] ?? `Deliver task ${id}`, owner: line.match(/Owner:\s*([^;]+)/)?.[1] ?? 'assigned owner', dependencies: [], affectedPaths: checked ? pathsForTask(id, true) : parsePaths(line, id), packages: [id === '8.2' ? '@theme.tools/sdk' : 'repository-local'], acceptanceCriteria: [line.match(/acceptance:\s*(.*?);\s*verify/i)?.[1] ?? 'Satisfy the tracked OpenSpec acceptance contract'], expectedEvidence: [{ kind: blocker ? 'blocker' as const : 'verification' as const, strength: evidence ? 'controlled' as const : 'local' as const, description: evidence ? `Evidence artifact ${evidence}` : 'Focused verification receipt bound to exact source' }], scenarioIds: scenarios.map((scenario) => scenario.id), releaseRequired: id === '8.3', productionRequired: false, behavioralChange: checked };
     }) };
   });
   if (scopeRequirements.some((requirement) => !requirement.tasks.length)) throw new Error('Every requirement must map to at least one task');
   const scope: HydratedDeliveryScope = { changeId, title: 'Operational Prompt Hydration Workflow', summary: 'Trace the implemented workflow without treating checkboxes or indirect evidence as delivery closure.', sourceRevision, architectIdentity: 'assigned Codex architect', evidenceIds: ['EVIDENCE:CHANGE-REVIEW'], requirements: scopeRequirements };
   const compiled = compileHydratedDeliveryScope(scope, schema); const lineById = new Map(lines.map((line) => [taskId(line), line]));
+  const phaseDigests = new Map<string, string>();
   const evidence: TaskDeliveryEvidence[] = lines.map((line) => {
-    const id = taskId(line); const task = `TASK-${id}`; const isChecked = line.startsWith('- [x]'); const blocker = blocked[id]; const evidenceFile = evidenceByTask[id]; const item: TaskDeliveryEvidence = { taskId: task, checkboxComplete: isChecked };
-    if (isChecked) {
+    const id = taskId(line); const task = `TASK-${id}`; const isChecked = line.startsWith('- [x]'); const blocker = currentBlockers[id]; const evidenceFile = evidenceByTask[id]; const item: TaskDeliveryEvidence = { taskId: task, checkboxComplete: isChecked };
+    const liveReleaseTask = ['8.3', '8.4', '8.5'].includes(id) && adopted;
+    if (isChecked && liveReleaseTask) {
       item.codePaths = pathsForTask(id, true);
-      item.verification = verificationForTask(root, id, evidenceFile);
+      const isRelease = id === '8.3';
+      const commit = isRelease ? releaseEvidence.sourceRevision : releaseEvidence.consumer.integratedCommit;
+      const observedAt = releaseEvidence.observedAt;
+      item.verification = { status: 'pass', receipts: [{
+        id: isRelease ? 'VERIFY:NEXUS-SDK-RELEASE:1.0.4' : 'VERIFY:NEXUS-SDK-CONSUMER:1.0.4',
+        command: isRelease ? 'inspect Nexus archive bytes' : 'npm --prefix fixtures/theme-tools-release/nexus-consumer run verify',
+        status: 'pass', evidenceDigest: isRelease ? `sha256:${releaseEvidence.hostedReadBack.receiptSha256}` : `sha256:${releaseEvidence.consumerLockSha256}`,
+        observedAt,
+      }] };
+      item.integration = {
+        status: 'integrated', integratedCommit: commit, testedTree: commit,
+        remote: { status: 'observed-main', repository: isRelease ? themeToolsRemote : agentSkillsRemote,
+          branch: 'main', observedSha: commit, observedAt, ciStatus: 'unverified' },
+      };
+    } else if (isChecked && id === '10.7') {
+      const commit = '743e4185cdf8300c02d29bd5dea6a26a40fb0d1e';
+      const observedAt = '2026-11-29T01:00:01-05:00';
+      item.codePaths = pathsForTask(id, true);
+      item.verification = { status: 'pass', receipts: [{
+        id: 'VERIFY:OPERATIONAL-WORKFLOW:ARCHIVE-READINESS',
+        command: 'Validate eight canonical OpenSpec capabilities and run the evidence suites in both change layouts',
+        status: 'pass', evidenceDigest: sha(recordedInput(root, 'evidence/task-10.7-current-reconciliation.md')), observedAt,
+      }] };
+      item.integration = { status: 'integrated', integratedCommit: commit, testedTree: commit,
+        remote: { status: 'observed-main', repository: agentSkillsRemote, branch: 'main',
+          observedSha: commit, observedAt, ciStatus: 'unverified' } };
+    } else if (isChecked) {
+      item.codePaths = pathsForTask(id, true);
+      item.verification = verificationForTask(root, id, phaseDigests, evidenceFile);
       item.integration = integratedEvidence(id);
     }
     if (blocker) item.blockers = [{ id: `BLOCKER:${task}`, edge: blocker.edge, reason: blocker.reason, owner: line.match(/Owner:\s*([^;]+)/)?.[1] ?? 'assigned owner', nextAction: blocker.next, status: 'active', evidenceIds: [evidenceFile ? `EVIDENCE:${evidenceFile.replace(/[^A-Za-z0-9._:-]/g, '-')}` : `EVIDENCE:${task}:BLOCKER`] }];
-    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: 'blocked', package: '@theme.tools/sdk', version: '1.0.1', artifactDigest: 'pending', evidenceIds: ['EVIDENCE:task-8.3-blocked-release.json'] }, consumers: [{ id: `CONSUMER:${task}`, status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: ['EVIDENCE:task-8.3-blocked-release.json'] } };
+    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: published ? 'published' : 'blocked', package: releaseEvidence.package, version: releaseEvidence.sourceVersion, artifactDigest: published ? releaseEvidence.archiveDigest : 'pending', evidenceIds: [releaseEvidenceId] }, consumers: [{ id: `CONSUMER:${task}`, ...(adopted ? releaseEvidence.consumer : { status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }) }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: [releaseEvidenceId] } };
     return item;
   });
   const reconciled = (awaitReconcile(compiled.ledger, evidence, schema));
@@ -232,4 +317,4 @@ function awaitReconcile(ledger: Record<string, any>, evidence: TaskDeliveryEvide
   for (const record of next.records) { const item = byTask.get(record.task.id); if (item?.codePaths) record.implementation = { state: item.blockers?.length ? 'blocked' : 'implemented', codePaths: item.codePaths }; if (item?.verification) record.verification = item.verification; if (item?.integration) record.integration = item.integration; if (item?.delivery) record.delivery = item.delivery; if (item?.blockers) record.blockers = item.blockers; }
   return next;
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { const root = resolve(process.argv[2] ?? '.'); const revision = process.argv[3]; if (!revision) throw new Error('usage: compile-operational-change-trace.ts ROOT SOURCE_REVISION'); const schema = JSON.parse(readFileSync(join(root, 'schemas/delivery-trace.schema.json'), 'utf8')); process.stdout.write(`${JSON.stringify(compileOperationalChangeTrace(root, revision, schema), null, 2)}\n`); }
+if (isCliEntrypoint(import.meta)) { const root = resolve(process.argv[2] ?? '.'); const revision = process.argv[3]; if (!revision) throw new Error('usage: compile-operational-change-trace.ts ROOT SOURCE_REVISION'); const schema = JSON.parse(readFileSync(join(root, 'schemas/delivery-trace.schema.json'), 'utf8')); process.stdout.write(`${JSON.stringify(compileOperationalChangeTrace(root, revision, schema), null, 2)}\n`); }

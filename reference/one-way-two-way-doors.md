@@ -1,26 +1,17 @@
-# One-Way vs Two-Way Doors — self-argument template
+# One-way and two-way decisions
 
-Sourced on demand by `rules/one-way-two-way-doors.md`. Fill this before proceeding through a one-way (irreversible) door. Fields: Decision · Type · For · Against · Counterargument-defeated? · Confidence (≥0.7 to proceed) · Proceed. Write it in the commit message, or `docs/decisions/NNN-title.md` for anything larger than a 2-file change.
+Use [the decision rule](../rules/one-way-two-way-doors.md) before irreversible work. Classify the most consequential effect. An unknown recovery path counts as one-way. Preserve the decision in an [architecture decision record](documentation-as-code.md#adr-format).
+
+Record the decision, type, owner, affected parties, alternatives, strongest objection, supporting evidence, confidence, stop conditions, approval and whether to proceed. Confidence alone cannot authorize an irreversible action.
 
 ## Worked example
 
-```
-Decision: Switch from local KV rate limiting to Durable Objects for rate limiting.
-Type: ONE-WAY (requires Worker + wrangler.toml change; existing KV rate limit data lost)
-
-For:
-- DOs give per-user global rate limit (KV is per-isolate, broken under concurrency)
-- Eliminates the bug class described in [[state-is-the-enemy]]
-- DO storage is transactional; KV writes are eventually consistent
-
-Against:
-- DO activation cost (~1ms) added to every rate-limited request
-- Requires new DO class + bindings + wrangler.toml update
-- Cannot be rolled back without redeploying
-
-Counterargument defeated? YES — the per-isolate bug is a correctness issue, not a perf
-question. The 1ms DO activation is negligible vs the correctness gain.
-
-Confidence: 0.9 (above 0.7 threshold per [[autonomous-engineering]])
-Proceed: Y
-```
+- **Decision** — Evaluate moving a tenant rate limiter from Workers KV to a Durable Object.
+- **Type** — A shadow comparison with isolated data and verified cleanup can be reversible. Cutting over live counters is one-way until continuity and recovery are demonstrated.
+- **For** — KV is eventually consistent. Concurrent read-modify-write requests can admit excess traffic. One object per authorized scope can coordinate updates.
+- **Against** — A hot tenant can saturate the object. Incorrect keying can mix tenants. Resetting live counters can temporarily relax enforcement.
+- **Alternative** — Compare the platform rate limiter against the required consistency and scope before adopting a custom counter.
+- **Evidence** — Replay concurrent requests across locations in an isolated fixture. Measure allowed totals, tail latency, error handling and cost. Test recovery during a partially consumed window.
+- **Counterargument** — Still open until both counter continuity and operational limits have evidence.
+- **Confidence and approval** — Below the project decision threshold pending those checks. Record the responsible owner and specific authorization before cutover.
+- **Proceed** — Only with authorized reversible evaluation. Stop on cross-tenant attribution, excess admissions, missing recovery evidence or budget breach.

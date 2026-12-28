@@ -5,6 +5,8 @@
 <!-- Fill the Assignment Table BEFORE spawning. Fill one Structured Agent Report per spawned agent. -->
 <!-- The reviewer fills the Reviewer-only addendum + Agent Diversity Review table at fold-back. -->
 
+Record the source revision, owner per change and approved scope before assigning work. Separate independent review from implementation.
+
 ## 1. Agent Assignment Table (***fill BEFORE spawning***)
 
 | Agent | Purpose | Scope | Non-goals | Deliverable | Verification |
@@ -27,31 +29,32 @@
 ## Agent Report: `<agent-name>`
 
 - **Mission** — <the 100-300 word brief, distilled to one or two sentences>
-- **Files inspected** — <absolute paths read / grepped but not changed>
-- **Files changed** — <absolute paths written / edited, one per line>
+- **Files inspected** — <repository-relative paths read / grepped but not changed>
+- **Files changed** — <repository-relative paths written / edited, one per line>
 - **Decisions** — <key choices made + the rationale behind each>
-- **Verification performed** — <exact commands run + pass/fail; build, unit, E2E, a11y, screenshots>
+- **Verification performed** — <exact commands run + pass, fail or skipped with redacted evidence for build, unit, E2E, a11y, screenshots>
 - **Risks** — <what could break, what was left fragile, what assumptions were made>
-- **Recommended follow-up** — <next-prompt language for anything not shipped this turn>
+- **Recommended follow-up** — <owner, dependency and acceptance check for remaining work>
 - **Should this become a reusable global improvement?** — Yes / No + <reason; if Yes, name the rule/skill/template/command it should land in>
 
 ## 3. Reviewer-only addendum
 
 <!-- Filled by the agent-diversity-reviewer / completeness reviewer at fold-back, never by the worker agent. -->
 
-- **Pass/fail** — PASS | FAIL | PASS WITH WARNINGS
+- **Pass/fail** — PASS | FAIL | PASS WITH WARNINGS | MISSING EVIDENCE
 - **Blocking issues** — <merge-blockers that must be fixed this turn; "none" if clean>
 - **Non-blocking improvements** — <nice-to-haves shipped inline or surfaced in Recs>
 - **Global config improvements recommended** — <rule / skill / template / command edits worth landing in `~/.claude/` or the plugin; "none" if nothing>
 
 ## 4. Agent Diversity Review table
 
-<!-- The 5 standard rows. Run every multi-agent turn per [[agent-selection]]. -->
+Use the six questions in the diversity command. Report unavailable evidence explicitly.
 
 | Review Question | Result | Action Taken |
 |-----------------|--------|--------------|
-| Were named specialists used instead of generic do-everything agents? | Yes / No | <action> |
+| Was a specialist used for each distinct role? | Yes / No | <action> |
 | Was any specialist that should have run missing from this turn? | Yes / No | <action> |
 | Did any two agents have overlapping scope? | Yes / No | <action> |
-| Did this run reveal a new reusable agent worth defining? | Yes / No | <action> |
-| Does a global skill / rule / command need updating from this run? | Yes / No | <action> |
+| Did each assignment have a concrete output contract? | Yes / No | <action> |
+| Was independent work parallelized? | Yes / No | <action> |
+| Did review or approval get its own agent? | Yes / No | <action> |

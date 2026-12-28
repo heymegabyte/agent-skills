@@ -1,4 +1,5 @@
 {
+  // Validate table structure and image alternatives independently of this relaxed profile.
   "default": true,
   "MD001": false,
   "MD013": false,

@@ -12,6 +12,14 @@ This document owns the operator-facing semantics for the Codex-led architecture 
 
 The responsibilities always exist. Provider count does not manufacture independence. OpenCode/DeepSeek may support bounded implementation or research, but it does not become the assigned OpenSpec architect through fallback.
 
+## Conference capacity
+
+- A host slot limit is a ceiling for default rosters, observed capabilities and explicit allocations. Zero excludes a family.
+- When a snapshot is supplied, only families with positive availability evidence can participate. An explicit allocation cannot override an unavailable observation.
+- Same-run supplemental work inherits the host ceilings. Its own limits can reduce capacity further.
+- Use unique specialist IDs. Count reviewers and eligible architects from assigned participants. A repeated role adds no new identity.
+- A missing Codex lead or a high-risk conference without a second assigned architect stops before research. Independent risk review and explicit authority still apply.
+
 ## Execution and evidence labels
 
 | Label | Meaning | Claim allowed |

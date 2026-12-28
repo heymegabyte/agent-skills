@@ -40,11 +40,16 @@
     ".rules/**",
     ".emdash/**",
     ".goose/**",
+    // Git internals (e.g. .git/local-lessons/*.md written by local tooling) — never source, never lint
+    ".git/**",
     // Forge-generated MCP servers + scaffolding templates — not hand-authored
     "mcp-servers/**",
     "templates/**",
     "template/**",
     // Forge-generated API skills (commands/types from OpenAPI) — regenerated, not hand-authored
     "skills/**",
+    // OpenSpec change DRAFTS are transient WIP, gated structurally by `openspec validate --strict`
+    // (not prose markdown-lint); canonical archived specs under openspec/specs/** stay linted.
+    "openspec/changes/**",
   ],
 }

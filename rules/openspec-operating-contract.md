@@ -1,8 +1,8 @@
 ---
 name: openspec-operating-contract
-description: Universal OpenSpec governance for every task and every durable repository mutation across Claude, Codex, Gemini, OpenCode, and agentskills-compatible harnesses.
+description: "Use when classifying any task as read-only, a durable change or emergency restoration. Follow OpenSpec through verified delivery."
 priority: 3
-pack: "misc"
+pack: "core"
 triggers: []
 paths:
   - "*"
@@ -25,11 +25,7 @@ Before proposing, reconcile the request with existing `openspec/specs/` and `ope
 
 ## Autonomous lifecycle
 
-Same-turn phase continuity is mandatory when possible. Never make the user repeat “apply the change” after they already authorized the completed outcome; proceed through apply and verification unless a real boundary requires their decision.
-
-OpenSpec phases are evidence and quality controls, not mandatory conversational checkpoints. When the user's original request authorizes a completed outcome, continue autonomously through:
-
-`explore → propose → review → apply → verify → sync → archive`
+When the user authorizes a completed outcome, continue through `explore → propose → review → apply → verify → sync → archive` in the same turn where possible. Use each phase to check evidence. Do not ask for routine confirmation between phases.
 
 Do not stop merely because proposal artifacts are ready, and never ask routine “should I continue?” questions. Make and record reasonable assumptions from repository evidence, product goals, and durable preferences when choices are reversible. Incorporate adjacent high-value work that safely and verifiably serves the business, product, website, or application, updating the active change or creating a linked change as needed.
 
@@ -37,15 +33,29 @@ Pause only for an approval-required action, new external authority or spend, an 
 
 For UI changes, OpenSpec records the theme.tools component/template/library selections, typed fixture contract, responsive and interaction states, browser-visible acceptance evidence, and the failing tests that drive feature implementation. Verification compares the rendered application with those acceptance criteria and does not invent an external design-approval dependency.
 
-Initialize or refresh from the repository root with the currently installed harnesses:
+Initialize from the repository root. Check `openspec init --help` first and include only installed, approved integrations. For a new project with all four clients and shared skills approved, use this default:
 
 ```bash
 openspec init --tools claude,codex,gemini,opencode,agents
 ```
 
+For the spec-driven schema, merge these entries into `openspec/config.yaml` once. Preserve existing rules, context and settings. Use the corresponding artifact IDs for a custom schema. Never append a second `rules` key.
+
+```yaml
+rules:
+  proposal: ["Name one owner for the entire change and define its scope."]
+  specs: ["Give the owner observable scenarios for each requirement."]
+  design: ["Keep one owner through delivery. Identify independent reviewers separately."]
+  tasks: ["The same owner implements, tests, documents and verifies every task."]
+```
+
+Inspect `openspec update --dry-run --json` before updating existing projects. Check for failures and unexpected targets. OpenSpec 1.15 can print diagnostics before the JSON when a path such as `.clinerules` is a file. Treat mixed output as unverified and inspect it before acting. Preserve legacy files unless cleanup is authorized.
+
+After setup, inspect `openspec instructions ARTIFACT --change CHANGE_ID --json` for each artifact above with a real change. Confirm the project rules appear once and strict validation includes the intended change. Empty validation proves nothing about ownership.
+
 Use the native generated commands/skills; do not duplicate or hand-edit them. A generated skill's phase boundary does not override explicit full-outcome authorization or this canonical autonomous-lifecycle contract; orchestrators may invoke the next native phase without returning control to the user.
 
-Enable the expanded profile for complex work (`openspec config profile`, then `openspec update`). Treat `openspec/specs/` as durable truth and `openspec/changes/` as in-flight deltas. Every design must cover observable acceptance, security/permissions, telemetry, rollout, rollback and operational ownership when applicable. Run strict validation and verification before archive. After upgrading OpenSpec, run `openspec update` and review its diff.
+For complex work, select the required workflows in `openspec config profile`, then refresh with `openspec update`. Treat `openspec/specs/` as durable truth and `openspec/changes/` as in-flight deltas. Every design must cover observable acceptance, security/permissions, telemetry, rollout, rollback and operational ownership when applicable. Run `openspec validate CHANGE_ID --strict` with the actual change ID and verify behavior before archive. After upgrading OpenSpec, run `openspec update` and review its diff.
 
 ## Frontier Architect Mandate (`claude` / `codex` / `gemini` / approved `antigravity` — NEVER `opencode`)
 
@@ -56,9 +66,9 @@ Enable the expanded profile for complex work (`openspec config profile`, then `o
 
 ## Parallel Triad OpenSpec & Paperclip Registration Mandate
 
-1. **Parallel End-of-Turn Triad (`agent-skills` + `install.doctor` + `theme.tools` + Touched Projects)**:
-   - At the end of every prompt pass, infer reusable updates across `heymegabyte/agent-skills`, `heymegabyte/install.doctor`, and `heymegabyte/theme.tools` (`ui.theme.tools`) in parallel, plus any other touched project.
-   - Save in-flight or follow-up work via OpenSpec (`openspec/changes/<change-id>/{proposal.md,design.md,tasks.md,specs/}`) in each respective repository.
+1. **Concurrent reuse review**:
+   - Start during material implementation using [the parallel delivery workflow](parallel-multi-swarm-orchestration.md).
+   - Record a concrete proposal in the owning repository as discoveries surface. Dispatch admitted work under [change ownership](openspec-change-ownership.md).
 2. **Mandatory Paperclip Issue Linkage**:
    - Every repository where an OpenSpec definition is added or updated MUST have a corresponding task/issue created or updated in its **Paperclip** project (`agent-skills`, `install.doctor`, `theme.tools`, `legion.megabyte.space`, etc.) containing a **direct deep link to the OpenSpec files** (via `~/.agentskills/bin/openspec-paperclip-sync.ts`, Paperclip MCP, or `paperclipai issue create`).
 3. **Huge-Prompt Triage, Unfinished Sub-Features ("Give-Up" Boundary) & Recommendations**:

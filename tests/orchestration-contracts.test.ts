@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -20,7 +20,7 @@ test('orchestration schema accepts a positive run and rejects hostile fixtures',
   const schema = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'schemas', 'orchestration-run.schema.json'), 'utf8'));
   const positive = createRunState('run-schema', 'change-schema');
   assert.deepEqual(validateSchemaInstance(schema, positive), []);
-  const missingIdentity = structuredClone(positive) as Record<string, unknown>; delete missingIdentity.runId;
+  const { runId: _runId, ...missingIdentity } = positive;
   assert.ok(validateSchemaInstance(schema, missingIdentity).some((error) => error.includes('runId: required')));
   assert.ok(validateSchemaInstance(schema, { ...positive, unexpectedAuthority: true }).some((error) => error.includes('additional property')));
   const hostileAssignment = { ...positive, architectAssignments: [{ assignmentId: 'fake', changeId: 'change-schema', architectId: 'worker', modelFamily: 'opencode-deepseek', assignedBy: 'self', authorityEvidence: 'label only', assignedAt: 'not-a-date', status: 'active', digest: 'fabricated' }] };
@@ -30,12 +30,14 @@ test('orchestration schema accepts a positive run and rejects hostile fixtures',
   assert.ok(hostileErrors.some((error) => error.includes('digest: pattern')));
 });
 
-test('persisted transitions are monotonic, digest-bound, and reload safely', () => {
+test('persisted transitions are monotonic, digest-bound, and reload safely', (t) => {
   const initial = createRunState('run-1', 'change-1');
   const inventory = transitionRun(initial, 'estate-inventory', { inventory: { entries: ['repo'] } }, '2026-11-22T00:00:00.000Z');
   const research = transitionRun(inventory, 'research', { research: ['primary-source'] }, '2026-11-22T00:01:00.000Z');
   verifyRunState(research);
-  const path = join(mkdtempSync(join(tmpdir(), 'orchestration-state-')), 'run.json');
+  const directory = mkdtempSync(join(tmpdir(), 'orchestration-state-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'run.json');
   saveRunState(path, research);
   assert.deepEqual(loadRunState(path), research);
   assert.throws(() => transitionRun(initial, 'research', {}), /expected transition/);
@@ -80,4 +82,50 @@ test('empty or externally blocked phase evidence cannot reach completion', () =>
   const inventory = transitionRun(initial, 'estate-inventory', { inventory: { entries: ['repo'] } });
   const research = transitionRun(inventory, 'research', { research: ['receipt'] });
   assert.throws(() => transitionRun(research, 'saturation-gate', { saturation: { ready: true, dispositions: [{ status: 'externally-blocked' }] } }), /blocked saturation/);
+});
+
+const assignment = {
+  assignmentId: 'assign-2', changeId: 'change-4', architectId: 'codex-architect', modelFamily: 'codex',
+  assignedBy: 'repository-owner', authorityEvidence: 'Owner assigned the architect in record 43.',
+  assignedAt: '2028-02-29T09:00:00+01:00',
+};
+const authority = {
+  source: 'repository-owner-record' as const, changeId: assignment.changeId, assignedBy: assignment.assignedBy,
+  evidenceDigest: digest(assignment.authorityEvidence),
+};
+
+test('architect evidence requires an explicit supported source at runtime', () => {
+  const valid = createArchitectAssignment(assignment, authority);
+  const inherited = Object.assign(Object.create(authority), { source: authority.source });
+  assert.throws(() => validateArchitectAssignment(valid, assignment.changeId, inherited), /trusted authority/);
+  for (const source of [undefined, 'worker-claim']) {
+    const evidence = { ...authority, source } as unknown as typeof authority;
+    assert.throws(() => validateArchitectAssignment(valid, assignment.changeId, evidence), /trusted authority/);
+  }
+});
+
+test('architect receipts require an actual recorded instant', () => {
+  for (const assignedAt of ['2026-02-29T00:00:00Z', '2026-11-22', '2026-11-22T00:00:00']) {
+    assert.throws(() => createArchitectAssignment({ ...assignment, assignedAt }, authority), /active and dated/);
+  }
+});
+
+test('architect receipts reject matching blank change identities', () => {
+  assert.throws(() => createArchitectAssignment({ ...assignment, changeId: ' ' }, { ...authority, changeId: ' ' }), /not bound/);
+});
+
+test('architect receipt fields are closed and required as own properties', () => {
+  const extended = { ...assignment, unexpectedAuthority: true };
+  assert.throws(() => createArchitectAssignment(extended, authority), /receipt fields/);
+  const valid = createArchitectAssignment(assignment, authority);
+  assert.throws(() => validateArchitectAssignment(Object.create(valid), assignment.changeId, authority), /receipt fields/);
+});
+
+test('supported authority sources create schema-compatible architect receipts', () => {
+  const schema = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'schemas', 'orchestration-run.schema.json'), 'utf8'));
+  const state = createRunState('run-4', assignment.changeId);
+  for (const source of ['host-user-message', 'repository-owner-record', 'approved-governance-record'] as const) {
+    const receipt = createArchitectAssignment(assignment, { ...authority, source });
+    assert.deepEqual(validateSchemaInstance(schema, { ...state, architectAssignments: [receipt] }), []);
+  }
 });

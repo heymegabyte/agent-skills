@@ -21,243 +21,97 @@ paths:
   - "**/pdf/**"
 ---
 
-# CF Browser Rendering
+# Cloudflare Browser Run
 
-Cloudflare-native headless Chromium. Two integration modes: **REST API** (stateless, zero Worker code) and **Workers Binding** (full Puppeteer API inside a Worker). Both run on CF's edge — no Playwright Cloud, no self-hosted browser farm.
+Use Quick Actions to capture one public page or a fixed HTML card. Use a browser session for interactions, selector checks or several outputs from the same page.
 
-Source: `developers.cloudflare.com/browser-rendering`. See `[[cloudflare-lock-in-is-leverage]]`.
+## Choose the budget first
 
-## Pricing
+- [Pricing](https://developers.cloudflare.com/browser-run/pricing/) distinguishes browser time from browser concurrency. Sessions can incur both charges. Quick Actions use browser time.
+- Check the account’s [limits](https://developers.cloudflare.com/browser-run/limits/) before scheduling parallel work. Budget idle time until a session closes.
+- Keep the last verified output on failure. Queue a bounded retry for throttling using the provider delay when available. Never publish the error body.
 
-- Free tier: generous included minutes per month
-- Paid: **$0.09/hr of browser time** — cheaper than Playwright Cloud ($0.40+/hr) and BrowserBase ($0.10+/hr with seat fees)
-- Pay only for active browser time; idle/hibernated sessions cost nothing
-- Available on Free and Paid plans — no Workers Paid plan required for REST API
+## Quick Actions from a build job
 
-## Mode 1 — REST API (no Worker code, stateless)
+Save as `render.mjs`. Pass the account and authorized service configuration from the build environment. The three named outputs use fixed inputs.
 
-Best for: OG card generation, one-off screenshots, PDF from URL, CI visual snapshots.
+- `snapshot` captures a 1200 × 630 viewport. Set the page readiness condition for your actual fixture before comparing visual baselines.
+- `card` generates a public OG image from self-contained HTML. Use a text node for variable titles and test font loading and long lines.
+- `document` prints the public fixture. For private reports, use a separate authorized workflow and private storage.
 
-### Screenshot endpoint
-
-```bash
-curl -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/browser-rendering/screenshot" \
-  -H "Authorization: Bearer $CF_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://megabyte.space/blog/my-post",
-    "viewport": { "width": 1200, "height": 630 },
-    "screenshotOptions": { "fullPage": false, "type": "png" },
-    "gotoOptions": { "waitUntil": "networkidle0", "timeout": 30000 }
-  }' \
-  --output og-card.png
-```
-
-### PDF generation endpoint
-
-```bash
-curl -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/browser-rendering/pdf" \
-  -H "Authorization: Bearer $CF_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://megabyte.space/invoice/123",
-    "pdfOptions": {
-      "format": "A4",
-      "printBackground": true,
-      "margin": { "top": "1cm", "bottom": "1cm", "left": "1cm", "right": "1cm" }
-    }
-  }' \
-  --output invoice.pdf
-```
-
-### Render HTML → screenshot (OG cards from template)
-
-```bash
-curl -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/browser-rendering/screenshot" \
-  -H "Authorization: Bearer $CF_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "html": "<html><body style=\"margin:0;background:#060610;color:#00E5FF;font-family:Sora,sans-serif;display:flex;align-items:center;justify-content:center;width:1200px;height:630px\"><h1>My Post Title</h1></body></html>",
-    "viewport": { "width": 1200, "height": 630 },
-    "screenshotOptions": { "type": "png" }
-  }' \
-  --output og.png
-```
-
-### REST API from a Worker (OG card on-demand)
-
-```ts
-// src/worker/routes/og.ts
-import { Hono } from 'hono';
-
-const app = new Hono<{ Bindings: Env }>();
-
-app.get('/og', async (c) => {
-  const title = c.req.query('title') ?? 'Megabyte';
-  const html = `<html><body style="margin:0;width:1200px;height:630px;
-    background:#060610;color:#00E5FF;font-family:Sora,sans-serif;
-    display:flex;align-items:center;padding:80px">
-    <h1 style="font-size:72px;line-height:1.1">${title}</h1>
-  </body></html>`;
-
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${c.env.CF_ACCOUNT_ID}/browser-rendering/screenshot`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${c.env.CF_API_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        html,
-        viewport: { width: 1200, height: 630 },
-        screenshotOptions: { type: 'png' },
-      }),
-    }
-  );
-
-  return new Response(res.body, {
-    headers: {
-      'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=86400, s-maxage=604800',
-    },
+```js
+export async function render(mode, account, token, send = fetch) {
+  if (!['snapshot', 'card', 'document'].includes(mode)) throw Error('Unknown output');
+  const pdf = mode === 'document';
+  const action = pdf ? 'pdf' : 'screenshot';
+  const body = mode === 'card'
+    ? { html: '<!doctype html><body style="margin:0;background:#060610;color:#00e5ff"><h1>Launch notes</h1></body>' }
+    : { url: 'https://example.com/' };
+  if (!pdf) {
+    body.viewport = { width: 1200, height: 630 };
+    body.screenshotOptions = { type: 'png', fullPage: false };
+  }
+  const url = 'https://api.cloudflare.com/client/v4/accounts/' +
+    encodeURIComponent(account) + '/browser-run/' + action;
+  const res = await send(url, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(45000),
   });
-});
-
-export default app;
+  const mime = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (res.status !== 200 || mime !== (pdf ? 'application/pdf' : 'image/png')) {
+    await res.body?.cancel();
+    throw Error('Render failed with HTTP ' + res.status);
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const prefix = pdf ? [37, 80, 68, 70, 45] : [137, 80, 78, 71, 13, 10, 26, 10];
+  if (bytes.length <= prefix.length || !prefix.every((byte, i) => bytes[i] === byte)) {
+    throw Error('Render format mismatch');
+  }
+  return bytes;
+}
 ```
 
-## Mode 2 — Workers Binding (Puppeteer API)
+The prefix catches common response mixups. Decode the PNG and check dimensions or open the PDF and verify expected text before promotion. Limit buffered inputs to small, controlled fixtures.
 
-Best for: scraping authenticated pages, multi-step flows, full-page interactions, session reuse.
+## Browser binding for multi-step captures
 
-### wrangler.toml
+Install `@cloudflare/puppeteer` in the consuming Worker. Add this binding to its existing Wrangler configuration and regenerate types. Check [compatibility settings](https://developers.cloudflare.com/browser-run/reference/configuration/) for the project date.
 
 ```toml
 [browser]
 binding = "MYBROWSER"
 ```
 
-No other config needed — CF provisions the headless Chromium instance automatically.
+Save as `capture.mjs`. In a trusted job handler, import `puppeteer` from `@cloudflare/puppeteer` and call `await capture(binding => puppeteer.launch(binding), env.MYBROWSER)`.
 
-### Basic Worker (screenshot + close)
-
-```ts
-import puppeteer from '@cloudflare/puppeteer';
-
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const browser = await puppeteer.launch(env.MYBROWSER);
+```js
+export async function capture(launch, binding) {
+  const browser = await launch(binding);
+  try {
     const page = await browser.newPage();
     await page.setViewport({ width: 1200, height: 630 });
-    await page.goto('https://example.com', { waitUntil: 'networkidle0' });
-
-    const screenshot = await page.screenshot({ type: 'png', fullPage: false });
-    await browser.close();
-
-    return new Response(screenshot, { headers: { 'Content-Type': 'image/png' } });
-  },
-};
-```
-
-### Session reuse pattern (critical for performance)
-
-Omit `browser.close()` to keep the session warm. CF closes it after 1 minute of inactivity by default. Use `keep_alive` to extend to 10 minutes.
-
-```ts
-import puppeteer, { Browser } from '@cloudflare/puppeteer';
-
-// DO-backed session reuse (one browser per DO instance)
-export class BrowserSession {
-  private browser: Browser | null = null;
-  state: DurableObjectState;
-  env: Env;
-
-  constructor(state: DurableObjectState, env: Env) {
-    this.state = state;
-    this.env = env;
-  }
-
-  async getBrowser(): Promise<Browser> {
-    if (this.browser) {
-      try {
-        // Check if still alive
-        await this.browser.version();
-        return this.browser;
-      } catch {
-        this.browser = null;
-      }
-    }
-    this.browser = await puppeteer.launch(this.env.MYBROWSER, {
-      keep_alive: 600_000, // 10 minutes in ms
+    const response = await page.goto('https://example.com/', {
+      waitUntil: 'domcontentloaded', timeout: 20000,
     });
-    return this.browser;
-  }
-
-  async fetch(request: Request): Promise<Response> {
-    const browser = await this.getBrowser();
-    const page = await browser.newPage();
-    await page.goto(new URL(request.url).searchParams.get('url') ?? 'about:blank');
-    const html = await page.content();
-    await page.close(); // close page, NOT browser — keeps session alive
-    return new Response(html);
+    if (!response?.ok()) throw Error('Unexpected http response');
+    await page.waitForSelector('h1', { visible: true, timeout: 5000 });
+    const heading = await page.evaluate(() => document.querySelector('h1')?.textContent?.trim());
+    if (!heading) throw Error('Missing heading');
+    const image = await page.screenshot({ type: 'png', fullPage: false });
+    const report = await page.pdf({ format: 'A4', printBackground: true });
+    return { heading, image, document: report };
+  } finally {
+    await browser.close();
   }
 }
 ```
 
-### PDF generation via binding
+## Session lifetime and delivery
 
-```ts
-const page = await browser.newPage();
-await page.goto('https://megabyte.space/invoice/123', { waitUntil: 'networkidle0' });
-const pdf = await page.pdf({
-  format: 'A4',
-  printBackground: true,
-  margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' },
-});
-await browser.close();
-return new Response(pdf, { headers: { 'Content-Type': 'application/pdf' } });
-```
-
-### Scraping with selector targeting
-
-```ts
-await page.goto('https://example.com/data');
-await page.waitForSelector('.price-table');
-const data = await page.evaluate(() => {
-  // Note: can only return primitives (string, number, boolean) or JSON-serializable objects
-  return Array.from(document.querySelectorAll('.price-row')).map((row) => ({
-    name: row.querySelector('.name')?.textContent?.trim(),
-    price: row.querySelector('.price')?.textContent?.trim(),
-  }));
-});
-```
-
-## Use cases
-
-| Use case | Mode | Notes |
-|---|---|---|
-| OG card generation | REST API | Render HTML template, return PNG, cache at CDN |
-| Invoice PDF | REST API | Pass URL + cookies for auth |
-| Visual QA snapshots | REST API | CI: capture + diff against baseline |
-| Authenticated scraping | Workers Binding | Inject cookies, navigate multi-step |
-| Web crawling | Workers Binding | Session reuse across pages — open page, close page, keep browser |
-| Stagehand AI scraping | Workers Binding | AI-driven element selection by intent |
-
-## Gotchas
-
-- **XPath not supported** — use CSS selectors only; XPath raises a security error at runtime
-- **`userAgent` does not bypass bot protection** — sites with Cloudflare Bot Management will still block headless
-- **`page.evaluate()` primitives only** — return strings/numbers/booleans or JSON-serializable objects; DOM nodes, functions, and class instances cannot cross the boundary
-- **One browser per Worker invocation** — each `puppeteer.launch()` consumes a concurrent browser slot; use DO session reuse for high-throughput workloads
-- **Session limit** — default 2 concurrent browser sessions per account on free tier; contact CF for higher limits on paid plans
-- **`browser.close()` vs `page.close()`** — close pages between requests, keep browser open for session reuse; browser closes itself after `keep_alive` ms of inactivity
-
-## Cross-links
-
-- `[[cf-do-rate-limiter]]` — wrap the OG endpoint with DO rate limiter to prevent abuse
-- `[[cloudflare-lock-in-is-leverage]]` — CF Browser Rendering vs self-hosted Playwright
-- `[[ai-agent-supervisor]]` — agents can trigger screenshot tasks as tool calls
+- A visible heading is a fixture-specific readiness check. For dynamic content wait for the application’s completed state. Return plain data from page evaluation.
+- Close a dedicated browser on every exit. For [intentional reuse](https://developers.cloudflare.com/browser-run/features/reuse-sessions/), close the job’s pages and disconnect Puppeteer. Give one owner responsibility for final closure.
+- Keep reuse within one trust boundary. Expect idle expiry and Worker eviction. A cached JavaScript handle alone cannot guarantee a live session.
+- For a public OG route, serve a verified, versioned image from storage. On failure without a prior image, send an error with `Cache-Control: no-store`.
+- Compare the screenshot and print output separately. Record the viewport, build revision, font set and readiness signal with each baseline.

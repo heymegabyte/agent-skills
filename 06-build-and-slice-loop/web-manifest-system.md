@@ -1,288 +1,115 @@
 ---
 name: "Web Manifest System"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "MANDATORY: Every site gets full PWA manifest with screenshots, shortcuts (96px icons), display_override, edge_side_panel. Plus sitemap.xml, robots.txt, humans.txt, security.txt, opensearch.xml, browserconfig.xml. Comprehensive meta tags (copyright, HandheldFriendly, format-detection, color-scheme). Cross-site linking via rel=alternate. Per-page OG images. JSON-LD rich snippets. All files regenerated on every deploy."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Publish one stable application identity, validate actual icons and screenshot dimensions, and compare the served manifest with the approved build."
 ---
 
-# Web Manifest System
+# Web manifest system
 
-## Required Files (EVERY site, NO EXCEPTIONS)
+## Own one application identity
 
-| File | Purpose | Template Below |
-|------|---------|---------------|
-| `site.webmanifest` | PWA manifest with icons, screenshots, shortcuts | Yes |
-| `sitemap.xml` | All public pages with lastmod + priority | Yes |
-| `robots.txt` | Crawl directives + sitemap reference | Yes |
-| `humans.txt` | Team, technology, tools | Yes |
-| `.well-known/security.txt` | Security contact, expires, canonical | Yes |
-| `browserconfig.xml` | MS tile configuration | Yes |
-| `opensearch.xml` | Browser search bar integration | Yes |
-| `icon-96x96.png` | Shortcut icon (required for PWA shortcuts) | Generate |
-| `screenshots/desktop-*.png` | PWA install UI (wide, form_factor: wide) | Screenshot |
-| `screenshots/mobile-*.png` | PWA install UI (narrow, form_factor: narrow) | Screenshot |
+For a root application, emit `/site.webmanifest` once from the production build. Link it from the shared head of every public route. Keep the self-contained `/offline.html` fallback independent of linked assets. Use the same public paths in Vite, the Worker and the static checks.
 
-## site.webmanifest (COMPREHENSIVE — match install.doctor)
+Choose a stable `id` before first install. For an existing app, preserve its resolved identity, including any historical query. Check installed clients before changing the manifest URL. Keep campaign parameters out of a new identity.
+
+## Root manifest
+
+This fixture assumes a library with working catalog and hours routes. Replace the names, language, theme and resources with approved values. Check the launch URL and each shortcut on the published origin.
 
 ```json
 {
-  "name": "Full Product Name — Tagline",
-  "short_name": "Short Name",
-  "description": "150-char description with keywords",
-  "lang": "en-US",
+  "name": "Willow Library",
+  "short_name": "Willow",
+  "description": "Browse the collection and find branch opening hours.",
+  "lang": "en",
   "dir": "ltr",
-  "id": "/?pwa=1",
-  "start_url": "/?source=pwa",
+  "id": "/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "browser"],
-  "orientation": "any",
-  "background_color": "#060610",
   "theme_color": "#060610",
+  "background_color": "#060610",
+  "categories": ["books", "education"],
   "prefer_related_applications": false,
-  "categories": ["nonprofit", "education", "social"],
   "icons": [
     { "src": "/favicon-16x16.png", "sizes": "16x16", "type": "image/png" },
     { "src": "/favicon-32x32.png", "sizes": "32x32", "type": "image/png" },
-    { "src": "/icon-96x96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
     { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/android-chrome-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    {
-      "src": "/screenshots/desktop-1920x1080.png",
-      "sizes": "1920x1080",
-      "form_factor": "wide",
-      "type": "image/png",
-      "label": "Desktop view of the homepage"
-    },
-    {
-      "src": "/screenshots/mobile-1080x1920.png",
-      "sizes": "1080x1920",
-      "form_factor": "narrow",
-      "type": "image/png",
-      "label": "Mobile view of the homepage"
-    }
+    { "src": "/screenshots/catalog-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Catalog on desktop" },
+    { "src": "/screenshots/catalog.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Catalog on mobile" },
+    { "src": "/screenshots/hours.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Branch hours on mobile" }
   ],
   "shortcuts": [
-    {
-      "name": "Shortcut Name",
-      "short_name": "Short",
-      "url": "/path-within-scope",
-      "description": "What this shortcut does",
-      "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
-    }
-  ],
-  "edge_side_panel": { "preferred_width": 480 },
-  "related_applications": [
-    { "platform": "webapp", "url": "https://related-site.example/site.webmanifest" }
+    { "name": "Catalog", "url": "/catalog", "icons": [{ "src": "/icons/catalog.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Hours", "url": "/hours", "icons": [{ "src": "/icons/hours.png", "sizes": "96x96", "type": "image/png" }] }
   ]
 }
 ```
 
-### CRITICAL: Shortcut Rules (fixes Chrome DevTools errors)
+- The local profile requires general 192px and 512px PNGs plus a maskable PNG. Give maskable artwork an opaque background. Keep the mark within the centered safe circle whose diameter is 80% of the shorter side.
+- Use shortcuts for real in-scope destinations. The 96px shortcut icons are a design choice. Add share targets only when the app can handle the declared input, cancellation and unsupported data.
+- Add a display override or platform extension only after testing the corresponding layout and fallback. Test window controls for overlap. Keep related application entries limited to genuine counterparts.
 
-- **url MUST be within scope** — no `tel:` links, no external URLs
-- **Every shortcut MUST have a 96x96 icon** — generate `icon-96x96.png` from the 512px icon
-- **url must start with `/`** — relative to the manifest scope
-- Use `/#section` for same-page anchors
+## Capture real views
 
-### CRITICAL: Screenshots (fixes "Richer PWA Install UI" warnings)
+Capture the rendered candidate with Playwright after the expected content and fonts are ready. Use synthetic public data, device scale factor one and viewport screenshots. Match the three PNG paths above. Verify the decoded dimensions before publishing.
 
-- **At least 1 screenshot with `form_factor: "wide"`** (desktop)
-- **At least 1 screenshot with `form_factor: "narrow"`** or without `form_factor` (mobile)
-- Take screenshots with Playwright — `npx playwright screenshot --viewport-size "1920,1080" URL output.png`
-- Recommended sizes — 1920x1080 (wide), 1080x1920 (narrow)
+The local gate requires at least three distinct paths covering both explicit form factors. For Chrome’s richer install presentation, keep each side between 320 and 3840 pixels, the longest side at most 2.3 times the shortest and the aspect ratio consistent within each form factor. Recapture at the intended size instead of stretching the image.
 
-## HTML `<head>` Meta Tags (COMPREHENSIVE — match install.doctor)
+## Shared head fragment
+
+Render these elements once with the application’s route metadata. Localize the app name and keep the document language and direction accurate.
 
 ```html
-<!-- Core -->
 <meta charset="utf-8">
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<meta http-equiv="X-UA-Compatible" content="chrome=1">
-<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-<meta name="viewport" content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes">
-<title>Page Title — Brand</title>
-<meta name="description" content="120-156 char with CTA and keywords">
-<meta name="keywords" content="comma, separated, keywords">
-<meta name="author" content="Name">
-<meta name="copyright" content="Company">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-<meta name="generator" content="Product Name v1.0">
-<meta name="format-detection" content="telephone=yes">
-<meta name="HandheldFriendly" content="True">
-<meta name="MobileOptimized" content="400">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060610">
 <meta name="color-scheme" content="dark">
-
-<!-- Geo -->
-<meta name="geo.region" content="US-NJ">
-<meta name="geo.placename" content="Newark">
-<meta name="geography" content="USA">
-
-<!-- Open Graph -->
-<meta property="og:site_name" content="Brand">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Page Title">
-<meta property="og:description" content="Description">
-<meta property="og:image" content="https://domain.com/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:alt" content="Alt text for OG image">
-<meta property="og:url" content="https://domain.com/">
-<meta property="og:locale" content="en_US">
-
-<!-- Twitter -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@handle">
-<meta name="twitter:creator" content="@handle">
-<meta name="twitter:title" content="Page Title">
-<meta name="twitter:description" content="Description">
-<meta name="twitter:image" content="https://domain.com/og-image.png">
-<meta name="twitter:image:alt" content="Alt text">
-
-<!-- Canonical & Cross-Site Links -->
-<link rel="canonical" href="https://domain.com/">
-<link type="text/plain" rel="author" href="/humans.txt">
-<link rel="alternate" href="https://related-site.com" title="Related Site Title">
-
-<!-- Theme & PWA -->
-<meta name="theme-color" content="#060610" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#50AAE3" media="(prefers-color-scheme: light)">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Willow Library">
+<meta name="apple-mobile-web-app-title" content="Willow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Short Name">
-<meta name="application-name" content="Full Name">
-<meta name="msapplication-TileColor" content="#060610">
-<meta name="msapplication-config" content="/browserconfig.xml">
-
-<!-- Icons -->
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="shortcut icon" href="/favicon.ico">
-
-<!-- Preconnect (fonts, analytics, CDN) -->
-<link rel="dns-prefetch" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 ```
 
-## Cross-Site Linking (MANDATORY for multi-site projects)
+## Route and discovery files
 
-Every Megabyte Labs site must link to its siblings:
+- Add the actual title, description, robots policy, canonical URL and matching social previews per route. Supply an accessible 1200 × 630 preview with a public absolute URL. Keep the profile’s `/og-image.png` and `/og.png` paths aligned.
+- Reserve alternate links for equivalent representations. Link sibling products through navigation. Use `sameAs` only for the same entity. Include structured data supported by visible content and validate each chosen type.
+- Publish `/robots.txt` with an absolute sitemap reference. Include canonical public URLs in `/sitemap.xml` with accurate significant modification dates. Keep `/.well-known/security.txt` current with a monitored contact and expiration.
+- Ship the local asset checklist, including the favicon set, pinned tab, `/humans.txt` and `/browserconfig.xml`. Add OpenSearch only for a working search service. Test gallery controls separately from installation.
+- Use measured font preloads and connection hints for needed origins. Keep policy headers in the serving layer. Avoid duplicate head entries from competing generators.
 
-```html
-<link rel="alternate" href="https://mission.megabyte.space" title="Megabyte Labs Mission">
-<link rel="alternate" href="https://donate.megabyte.space" title="Donate">
-<link rel="alternate" href="https://call.megabyte.space" title="St. John's Hotline / (262) 6UNIQUE">
-```
+## Verify each release
 
-Also add in JSON-LD `sameAs` array:
-
-```json
-"sameAs": [
-  "https://mission.megabyte.space",
-  "https://donate.megabyte.space",
-  "https://call.megabyte.space",
-  "https://megabyte.space",
-  "https://github.com/HeyMegabyte"
-]
-```
-
-## JSON-LD Structured Data (Rich Snippets)
-
-- Every page needs at minimum — Organization + WebSite + WebPage
-
-Additional types by page purpose:
-
-- **Donation page** — `DonateAction`
-- **FAQ** — `FAQPage` with `Question` + `Answer`
-- **Contact** — `ContactPoint`
-- **Events** — `Event`
-- **Blog** — `BlogPosting`
-- **Products** — `Product` with `Offer`
-- **Breadcrumbs** — `BreadcrumbList` on all subpages
-
-## Screenshot Generation Workflow
-
-Use Playwright to capture real screenshots (not mockups):
-
-```bash
-# Desktop (wide) screenshot
-npx playwright screenshot --browser chromium --viewport-size "1920,1080" "https://domain.com" screenshots/desktop.png
-
-# Mobile (narrow) screenshot
-npx playwright screenshot --browser chromium --viewport-size "390,844" "https://domain.com" screenshots/mobile.png
-
-# Resize for manifest
-python3 -c "
-from PIL import Image
-# Wide
-img = Image.open('screenshots/desktop.png').crop((0,0,1920,1080))
-img.save('screenshots/desktop-1920x1080.png')
-# Narrow
-img = Image.open('screenshots/mobile.png').resize((1080,1920), Image.LANCZOS)
-img.save('screenshots/mobile-1080x1920.png')
-"
-```
-
-## Service Worker — kill-switch (DEFAULT for SPA sites)
-
-A previously-deployed caching SW serves STALE assets after a redeploy → white screen / old version stuck. Default to a kill-switch SW that neutralizes any prior SW + flushes caches, UNLESS the build deliberately wants offline caching (then use Workbox).
-
-`public/sw.js` — self-unregistering kill-switch:
+Run `node 15-site-generation/validate-pwa-kit.mjs dist` from the installed catalog with the real build path in place of `dist`. Run the asset and route metadata validators as well. Use this Node 24 check with the canonical origin and the parsed manifest from the approved build.
 
 ```js
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.map((k) => caches.delete(k)));   // flush all caches
-    await self.registration.unregister();                    // remove this SW
-    const clients = await self.clients.matchAll({ type: 'window' });
-    clients.forEach((c) => c.navigate(c.url));               // hard-reload to drop SW
-  })());
-});
-```
+import { deepStrictEqual } from 'node:assert';
 
-Registration guard (app entry):
-
-```js
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+export async function verifyManifest(origin, expected, send = fetch) {
+  const url = new URL('/site.webmanifest', origin);
+  const response = await send(url, {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+  });
+  const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (response.status !== 200 || mime !== 'application/manifest+json') {
+    throw Error('Unexpected manifest response');
+  }
+  deepStrictEqual(await response.json(), expected);
 }
 ```
 
-- Serve `/sw.js` with `Cache-Control: no-cache` (Worker route or `_headers`) so the kill-switch itself never caches.
-- **NEVER delete `sw.js` outright** — a 404 leaves the OLD SW active. Always ship at least the kill-switch.
-- **Build-gate**: a site that ever shipped a SW MUST ship the kill-switch (or a versioned Workbox SW) on the next deploy.
-- TRUE offline PWA (doc sites, catalogs): Workbox `generateSW` with `skipWaiting:true` + `clientsClaim:true` + versioned precache + navigation fallback to `offline.html`.
+Verify every linked resource on the serving release. Check actual icon masks and screenshots in browser developer tools. Exercise installation, launch, shortcuts and upgrades on supported devices. An exact response match cannot establish installation or cache behavior.
 
-## Verification Checklist (EVERY deploy)
-
-- [ ] `sw.js` is the kill-switch (or a versioned Workbox SW) — served `no-cache`, never 404
-- [ ] `site.webmanifest` has screenshots (wide + narrow)
-- [ ] All shortcut URLs are within scope (no `tel:`, no external)
-- [ ] All shortcuts have 96x96 icons
-- [ ] `display_override` includes `window-controls-overlay`
-- [ ] Icons include both `"any"` and `"maskable"` purpose
-- [ ] Cross-site alternate links present
-- [ ] `humans.txt` accessible
-- [ ] `security.txt` accessible at `/.well-known/security.txt`
-- [ ] `robots.txt` references sitemap
-- [ ] No Chrome DevTools manifest warnings
-- [ ] OG image exists at 1200x630 (≤100KB, branded)
-- [ ] `apple-touch-icon.png` at root (180x180, generated from logo)
-- [ ] `color-scheme` meta present (dark | light | dark light)
-- [ ] DNS-prefetch + preconnect for fonts/analytics
-- [ ] Font woff2 preload for primary display + body fonts
-- [ ] All JSON-LD validates at schema.org validator
-- [ ] 4+ JSON-LD blocks per page (WebSite + Org/LocalBusiness + WebPage + BreadcrumbList minimum)
-- [ ] `sitemap.xml` every `<url>` has `<lastmod>`
-- [ ] Lightbox component (`src/components/lightbox.tsx`) mounted in Layout
-- [ ] Major image groups wrapped in `[data-gallery="<id>"]`
+Use the [service worker guide](../08-deploy-and-runtime-verification/service-worker.md) for the single root `/sw.js`, offline navigation, update handling and emergency rollback. Preserve unrelated caches and unsaved work. Test both fresh and previously controlled clients.

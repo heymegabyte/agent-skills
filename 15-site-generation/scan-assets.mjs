@@ -1,109 +1,81 @@
 #!/usr/bin/env node
-/**
- * Headless asset + console scan across the live site. Runs N pages in
- * parallel, captures every console error/warning and every failed network
- * request, prints a per-route report, ends with a summary.
- *
- * Usage: node scripts/scan-assets.mjs [base-url]
- */
-import { chromium } from 'playwright';
-import { readFileSync } from 'node:fs';
+// Run from the consuming project with its own Playwright and Chromium installed.
+// Usage: node scan-assets.mjs <origin> <planned-pages.json> [ready-selector]
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { readPlan, runChecks } from './_public-pages.mjs';
 
-const BASE = process.argv[2] || 'https://njsk-org.manhattan.workers.dev';
-const CONCURRENCY = 6;
+function resource(value) {
+  const url = new URL(value);
+  return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin + url.pathname : url.protocol;
+}
 
-const data = readFileSync('src/data/blog-posts.ts', 'utf8');
-const blogSlugs = [...data.matchAll(/slug: "([^"]+)"/g)].map((m) => m[1]);
-
-const routes = [
-  '/',
-  '/about',
-  '/team',
-  '/services',
-  '/services/mens-dining-hall',
-  '/services/womens-center',
-  '/services/health-clinic',
-  '/donate',
-  '/volunteer',
-  '/we-need',
-  '/contact',
-  '/mass-schedule',
-  '/blog',
-  '/faq',
-  ...blogSlugs.slice(0, 8).map((s) => `/blog/${s}`),
-];
-
-async function check(browser, route) {
-  const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
-  const page = await ctx.newPage();
-  const errors = [];
-  const warnings = [];
-  const failed = [];
-
-  page.on('console', (msg) => {
-    const t = msg.type();
-    const text = msg.text();
-    if (t === 'error') errors.push(text);
-    else if (t === 'warning') warnings.push(text);
-  });
-  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-  page.on('requestfailed', (req) => {
-    failed.push(`${req.failure()?.errorText || 'failed'} ${req.url()}`);
-  });
-  page.on('response', (res) => {
-    if (res.status() >= 400) failed.push(`${res.status()} ${res.url()}`);
-  });
-
-  const url = BASE + route;
+export async function inspectPage(browser, url, ready) {
+  const context = await browser.newContext();
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-  } catch (e) {
-    errors.push(`navigation: ${e.message}`);
+    const page = await context.newPage();
+    const errors = [], warnings = [], failed = [];
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(message.text());
+      if (message.type() === 'warning') warnings.push(message.text());
+    });
+    page.on('pageerror', error => errors.push('pageerror: ' + error.message));
+    page.on('requestfailed', request => {
+      failed.push((request.failure()?.errorText || 'failed') + ' ' + resource(request.url()));
+    });
+    page.on('response', response => {
+      if (response.status() >= 400) failed.push(response.status() + ' ' + resource(response.url()));
+    });
+    try {
+      const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+      if (!response || response.status() !== 200) errors.push('document: ' + (response?.status() ?? 'no response'));
+      if (response?.request().redirectedFrom()) errors.push('unexpected redirect');
+      if (ready) await page.locator(ready).waitFor({ state: 'visible', timeout: 15000 });
+      if (page.url() !== url) errors.push('unexpected destination: ' + resource(page.url()));
+    } catch (error) {
+      errors.push('navigation: ' + error.message);
+    }
+    return { errors, warnings, failed };
+  } finally {
+    await context.close();
   }
-
-  await ctx.close();
-  return { route, errors, warnings, failed };
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const ready = args.length === 3 ? args.pop() : undefined;
+  if (ready !== undefined && !ready.trim()) throw Error('Expected a nonempty readiness selector');
+  const plan = readPlan(args);
+  const fromProject = createRequire(resolve('package.json'));
+  let chromium;
+  try {
+    ({ chromium } = fromProject('playwright'));
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    ({ chromium } = fromProject('@playwright/test'));
+  }
   const browser = await chromium.launch();
-  const results = [];
-  let i = 0;
-
-  async function worker() {
-    while (i < routes.length) {
-      const route = routes[i++];
-      const r = await check(browser, route);
-      results.push(r);
-    }
+  let results;
+  try {
+    results = await runChecks(plan, url => inspectPage(browser, url, ready));
+  } finally {
+    await browser.close();
   }
-
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  await browser.close();
-
-  results.sort((a, b) => a.route.localeCompare(b.route));
-
-  let totalErr = 0;
-  let totalWarn = 0;
-  let totalFail = 0;
-  for (const r of results) {
-    if (!r.errors.length && !r.warnings.length && !r.failed.length) continue;
-    console.log(`\n${r.route}`);
-    for (const e of r.errors) console.log(`  ERROR ${e}`);
-    for (const w of r.warnings) console.log(`  WARN  ${w}`);
-    for (const f of r.failed) console.log(`  FAIL  ${f}`);
-    totalErr += r.errors.length;
-    totalWarn += r.warnings.length;
-    totalFail += r.failed.length;
+  let errors = 0, warnings = 0, failed = 0;
+  for (const result of results) {
+    const messages = result.error ? [result.error] : result.errors;
+    for (const message of messages) console.error(result.path, 'ERROR', message);
+    for (const message of result.warnings ?? []) console.warn(result.path, 'WARN', message);
+    for (const message of result.failed ?? []) console.error(result.path, 'FAIL', message);
+    errors += messages.length;
+    warnings += result.warnings?.length ?? 0;
+    failed += result.failed?.length ?? 0;
   }
-
-  console.log(
-    `\nScanned ${results.length} routes. Errors: ${totalErr}. Warnings: ${totalWarn}. Failed requests: ${totalFail}.`,
-  );
-  process.exit(totalErr || totalFail ? 1 : 0);
+  console.log('Scanned ' + results.length + ' routes. Errors: ' + errors + '. Warnings: ' + warnings + '. Failed requests: ' + failed + '.');
+  process.exitCode = errors || failed ? 1 : 0;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(2);
+if (import.meta.main) main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 2;
 });

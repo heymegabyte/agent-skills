@@ -1,156 +1,144 @@
 ---
 name: "Keyboard Shortcuts and Command Palette"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Full command palette (Cmd+K) like Linear/Notion for SaaS products. Keyboard shortcut overlay (press ? for help). Keyboard-first navigation for power users. Includes search integration, quick actions, and theme toggle. Accessible, with ARIA roles and screen reader support."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Open and focus a modal command search, navigate filtered results, run registered actions and return focus safely."
 ---
 
-# Keyboard Shortcuts and Command Palette
+# Keyboard shortcuts and command palette
 
-## When to Include
+## Choose one owner
 
-- SaaS products with 3+ pages
-- Developer tools
-- Products targeting power users
-- Any product with search (pairs with `06/site-search`)
+Give the command palette or chat one shortcut registration. Keep a visible Commands button for touch, browser conflicts and users who avoid shortcuts. List only active commands in help. Leave printable characters such as `?` and `/` alone unless the user can disable or remap them or the command is scoped to a focused control.
 
-## Command Palette (Cmd+K)
+Build the dialog, input, list, status and buttons from `@theme.tools/ui`. Supply the mounted DOM refs below to one effect. The shared component must reserve the list’s children for this adapter. If it already manages selection and focus, use its controlled API instead of adding another keyboard handler.
 
-### Focus contract (***NON-NEGOTIABLE***)
+## Markup contract
 
-- Opening the palette or AI chat via `Meta+K`/`Ctrl+K` MUST focus the text input on the same frame — caret blinking, zero extra clicks
-- Use `autofocus` on the input AND a programmatic `requestAnimationFrame(()=>input.focus({preventScroll:true}))` after the `hidden=false`/open-state flip (covers React re-render, View Transitions, and `@starting-style` enter)
-- If the modal is already open, re-pressing Cmd+K re-focuses and `input.select()`s existing text
-- Esc returns focus to the triggering element (a11y)
-- Playwright test — `await page.keyboard.press('Meta+K'); await expect(page.locator('#cmdInput')).toBeFocused();` — failure = build fail
+- Give the modal dialog an accessible name and an explicit Close button. Use a labelled text input with autofocus and a uniquely identified, labelled listbox.
+- Keep the status region mounted outside the listbox. Give options stable IDs during navigation. Keep DOM focus in the input while moving the active descendant.
+- Supply a registry of unique string IDs, localized labels and callable actions for the current user. Rebuild it when permissions change. Validate permissions again when the action runs.
 
-### HTML
+## Bind the controls
 
-```html
-<div id="cmdPalette" class="cmd-palette" hidden role="dialog" aria-label="Command palette">
-  <div class="cmd-backdrop" onclick="closePalette()"></div>
-  <div class="cmd-container">
-    <input type="text" id="cmdInput" placeholder="Type a command or search..."
-           role="combobox" aria-autocomplete="list" aria-expanded="true"
-           aria-controls="cmdResults" autofocus>
-    <ul id="cmdResults" class="cmd-results" role="listbox">
-      <!-- Results populated dynamically -->
-    </ul>
-    <div class="cmd-footer">
-      <span><kbd>↑↓</kbd> Navigate</span>
-      <span><kbd>↵</kbd> Select</span>
-      <span><kbd>Esc</kbd> Close</span>
-    </div>
-  </div>
-</div>
-```
+```js
+export function matches(commands, query) {
+  const ids = new Set();
+  const needle = query.trim().toLowerCase();
+  return commands.filter(({ id, label, run }) => {
+    if (![id, label].every(x => typeof x === 'string' && x.trim()) ||
+        ids.has(id) || typeof run !== 'function') throw Error('Invalid command');
+    ids.add(id);
+    return [label, id].some(text => text.toLowerCase().includes(needle));
+  });
+}
 
-### JavaScript
+export function chord(e) {
+  return !e.defaultPrevented && !e.isComposing && !e.repeat && !e.shiftKey && !e.altKey &&
+    Boolean(e.ctrlKey) !== Boolean(e.metaKey) && e.key.toLowerCase() === 'k';
+}
 
-```javascript
-// Command registry
-const commands = [
-  // Navigation
-  { id: 'home', label: 'Go to Home', shortcut: 'g h', action: () => location.href = '/' },
-  { id: 'about', label: 'Go to About', action: () => location.href = '/about' },
-  { id: 'pricing', label: 'Go to Pricing', action: () => location.href = '/pricing' },
-  { id: 'blog', label: 'Go to Blog', action: () => location.href = '/blog' },
-  { id: 'contact', label: 'Go to Contact', action: () => location.href = '/contact' },
-  // Actions
-  { id: 'search', label: 'Search...', shortcut: '/', action: openSearch },
-  { id: 'theme', label: 'Toggle Dark/Light Mode', shortcut: 't', action: toggleTheme },
-  { id: 'shortcuts', label: 'Show Keyboard Shortcuts', shortcut: '?', action: showShortcuts },
-  // Admin (if authenticated)
-  { id: 'admin', label: 'Open Admin Dashboard', action: () => location.href = '/admin' },
-];
+export function bind({ trigger, dialog, input, list, status, close }, commands) {
+  if (!list.id) throw Error('Missing list ID');
+  matches(commands, '');
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let previous;
+  let items = [];
+  let active = -1;
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-keyshortcuts', 'Control+k Meta+k');
 
-// Open palette
-document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-    e.preventDefault();
-    openPalette();
+  function select(index) {
+    active = Math.max(-1, Math.min(index, items.length - 1));
+    for (const [i, node] of Array.from(list.children).entries()) {
+      node.setAttribute('aria-selected', String(i === active));
+    }
+    const node = list.children[active];
+    if (!node) return input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-activedescendant', node.id);
+    node.scrollIntoView({ block: 'nearest' });
   }
-  if (e.key === 'Escape') closePalette();
-  if (e.key === '?' && !isInputFocused()) showShortcuts();
-});
 
-function openPalette() {
-  const palette = document.getElementById('cmdPalette');
-  palette.hidden = false;
-  document.getElementById('cmdInput').focus();
-  renderResults(commands);
-}
+  function render() {
+    items = matches(commands, input.value);
+    list.replaceChildren(...items.map((command, i) => {
+      const node = document.createElement('li');
+      node.id = list.id + '-option-' + i;
+      node.setAttribute('role', 'option');
+      node.textContent = command.label;
+      return node;
+    }));
+    select(items.length ? 0 : -1);
+    list.hidden = !items.length;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+    status.textContent = items.length ? '' : 'No matching commands';
+  }
 
-function closePalette() {
-  document.getElementById('cmdPalette').hidden = true;
-}
+  function open() {
+    if (dialog.open) {
+      input.focus({ preventScroll: true });
+      input.select();
+      return;
+    }
+    previous = document.activeElement;
+    input.value = '';
+    dialog.showModal();
+    input.focus({ preventScroll: true });
+    render();
+  }
 
-// Fuzzy filter
-document.getElementById('cmdInput')?.addEventListener('input', (e) => {
-  const query = e.target.value.toLowerCase();
-  const filtered = commands.filter(c =>
-    c.label.toLowerCase().includes(query) || c.id.includes(query)
-  );
-  renderResults(filtered);
-});
+  function dismiss() {
+    if (!dialog.open) return;
+    dialog.close();
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    (previous?.isConnected && previous !== document.body ? previous : trigger).focus();
+  }
 
-// Arrow key navigation
-let selectedIndex = 0;
-document.getElementById('cmdInput')?.addEventListener('keydown', (e) => {
-  const results = document.querySelectorAll('.cmd-result');
-  if (e.key === 'ArrowDown') { selectedIndex = Math.min(selectedIndex + 1, results.length - 1); e.preventDefault(); }
-  if (e.key === 'ArrowUp') { selectedIndex = Math.max(selectedIndex - 1, 0); e.preventDefault(); }
-  if (e.key === 'Enter') { results[selectedIndex]?.click(); e.preventDefault(); }
-  results.forEach((r, i) => r.classList.toggle('selected', i === selectedIndex));
-});
+  function choose(index) {
+    const command = items[index];
+    if (!command || !dialog.open) return;
+    dismiss();
+    command.run();
+  }
 
-function renderResults(items) {
-  selectedIndex = 0;
-  const list = document.getElementById('cmdResults');
-  list.innerHTML = items.map((cmd, i) => `
-    <li class="cmd-result ${i === 0 ? 'selected' : ''}" role="option" onclick="${cmd.id}Action()">
-      <span>${cmd.label}</span>
-      ${cmd.shortcut ? `<kbd>${cmd.shortcut}</kbd>` : ''}
-    </li>
-  `).join('');
+  trigger.addEventListener('click', open, options);
+  close.addEventListener('click', dismiss, options);
+  dialog.addEventListener('cancel', e => { e.preventDefault(); dismiss(); }, options);
+  document.addEventListener('keydown', e => {
+    if (!chord(e) || (!dialog.open && document.querySelector('dialog[open]'))) return;
+    if (!dialog.open && e.composedPath().some(n =>
+      n.isContentEditable || n.matches?.('input,textarea,select,[role="textbox"]'))) return;
+    e.preventDefault();
+    open();
+  }, options);
+  input.addEventListener('input', render, options);
+  input.addEventListener('keydown', e => {
+    if (e.isComposing || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'Enter') {
+      if (!e.repeat) choose(active);
+    } else if (items.length) {
+      select(Math.max(0, active + (e.key === 'ArrowDown' ? 1 : -1)));
+    }
+  }, options);
+  list.addEventListener('click', e => {
+    choose(Array.from(list.children).indexOf(e.target));
+  }, options);
+  return () => { controller.abort(); dismiss(); };
 }
 ```
 
-### Styling
+## Integrate and verify
 
-```css
-.cmd-palette { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-start; justify-content: center; padding-top: 20vh; }
-.cmd-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
-.cmd-container { position: relative; width: 560px; background: #0f0f1f; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-.cmd-container input { width: 100%; padding: 1rem 1.25rem; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.06); color: #f0f0f5; font-size: 1rem; outline: none; }
-.cmd-results { list-style: none; padding: 0.5rem 0; margin: 0; max-height: 300px; overflow-y: auto; }
-.cmd-result { padding: 0.75rem 1.25rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #a0a0b5; }
-.cmd-result.selected, .cmd-result:hover { background: rgba(0, 229, 255, 0.08); color: #f0f0f5; }
-.cmd-result kbd { font-size: 0.75rem; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; }
-.cmd-footer { padding: 0.5rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.75rem; color: #606080; display: flex; gap: 1rem; }
-.cmd-footer kbd { font-size: 0.7rem; background: rgba(255,255,255,0.06); padding: 1px 4px; border-radius: 3px; }
-```
+Return the disposer from the React effect. Keep the dialog mounted so opening focuses immediately. For conditional rendering focus after mount, cancel any pending animation frame on cleanup and never delay focus for an entrance effect.
 
-## Shortcut Overlay (Press ?)
-
-```html
-<div id="shortcutOverlay" class="shortcut-overlay" hidden>
-  <h3>Keyboard Shortcuts</h3>
-  <table>
-    <tr><td><kbd>Cmd+K</kbd></td><td>Open command palette</td></tr>
-    <tr><td><kbd>/</kbd></td><td>Focus search</td></tr>
-    <tr><td><kbd>?</kbd></td><td>Show this help</td></tr>
-    <tr><td><kbd>g h</kbd></td><td>Go to Home</td></tr>
-    <tr><td><kbd>t</kbd></td><td>Toggle theme</td></tr>
-    <tr><td><kbd>Esc</kbd></td><td>Close overlay</td></tr>
-  </table>
-</div>
-```
-
-## Accessibility
-
-- `role="dialog"` on palette, `role="combobox"` on input, `role="listbox"` on results
-- Arrow keys navigate, Enter selects, Escape closes
-- All shortcuts skip when user is typing in an input/textarea
-- Screen reader announces selected item
-- Reduced motion — no transition animations on palette open/close
+- Use a responsive dialog width, a scrollable list, a visible focus ring and a non-color cue for the selected option. Respect reduced motion.
+- Test both opening chords and the button. Check focus, text selection on reopen, Tab containment, arrows, no matches, Enter, click, Escape and the focus destination after navigation.
+- Check typing and composition in the palette and other editors. Test help and remapping with a screen reader. Verify no duplicate callbacks after unmount and remount.
+- For remote [site search](site-search.md), discard stale results and keep loading, empty and error messages distinct. Handle asynchronous command failures in the owning action.

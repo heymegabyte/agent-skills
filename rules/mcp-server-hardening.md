@@ -24,82 +24,54 @@ superseded_by: null
 
 # MCP Server Hardening
 
-Every forge-generated MCP server is production-hostile by default — it trusts callers, logs nothing, and exposes every tool equally. This rule closes that gap before the server is registered in `~/.claude.json` or deployed to CF Workers. Apply ALL sections below to every server before `/deploy-forged-mcp` runs.
+Check the deployed transport and actual dispatch path before registering a server. A generated helper alone proves no runtime protection.
 
 ## When this fires
 
-- Any `/forge-from-openapi --target=mcp-server` run
-- Any `mcp-servers/**` file is created or modified
-- Any new MCP server is being registered in `~/.claude.json` or `settings.json`
-- Pre-flight checklist before `/audit-mcp-fleet`
+Review new or changed servers, tool registrations and releases. Inspect the [integration reference](../reference/mcp-server-hardening.md).
 
----
+## 1. Per-tool rate limiting
 
-## 1. Per-tool rate limiting (DO-based sliding window)
-
-Every MCP server MUST attach a Durable Object rate limiter at the tool-dispatch layer.
-
-- Use `McpRateLimiter` DO with an in-memory sliding-window keyed `userId:toolName`.
-- Call `checkRateLimit(env, toolName, userId)` before the tool handler runs; throws `McpError` on 429.
-- Add `MCP_RATE_LIMITER` DO binding to `wrangler.toml`.
-
-**Default limits per tool class** (override in `TOOL_RATE_LIMITS` map):
-
-| Class | window | limit |
-|---|---|---|
-| read (`list_*`, `get_*`, `search_*`) | 60s | 120 |
-| write (`create_*`, `update_*`) | 60s | 30 |
-| destructive (`delete_*`, `cancel_*`, `void_*`, `refund_*`) | 300s | 5 |
-| default (unclassified) | 60s | 60 |
-
-See `reference/mcp-server-hardening.md` for the `McpRateLimiter` DO class and `checkRateLimit` helper.
-
----
+- Apply trusted actor, tenant and registered tool budgets before invoking a handler. Add separate pre-authentication traffic controls.
+- On Workers, use a serialized durable counter or window for strict limits. A memory-only counter resets on eviction.
+- For local transports, enforce equivalent limits in the trusted host. Fail closed for costly mutations when admission state is unavailable.
+- Starting local budgets are 120 reads or 30 writes per minute and five destructive calls per five minutes. Deny unclassified tools pending review.
+- Verify concurrent calls, isolation, expiry and restart behavior. Avoid treating an HTTP transport status as an MCP tool result.
 
 ## 2. Audit logging — `mcp_tool_calls` D1 table
 
-Every tool invocation — success or failure — MUST be logged before the response is returned. No exceptions.
+- Require an audit path for every dispatch outcome. Generating helpers alone provides no evidence of active logging.
+- Bind `AUDIT_DB`, apply the migration and wrap the validated handler once. Explicitly account for denied and rate-limited calls that never enter the handler.
+- Use a registered tool name, server name and opaque actor ID. Restrict access to these identifiers and argument digests. Set a documented retention schedule per deployment.
+- The generated helper attempts a best-effort write. For mandatory evidence, require durable admission before dispatch and reconcile outcomes independently. Never repeat a side effect because logging failed.
+- Follow the [integration reference](../reference/mcp-server-hardening.md) and verify stored rows with synthetic calls.
 
-- Log columns: `tool_name`, `args_sha256` (SHA-256 of scrubbed args JSON), `response_status` (`success|error|rate_limited|auth_denied`), `latency_ms`, `user_id` (CF Access JWT sub or `stdio:parent`), `server_name`, `error_code`.
-- Always pass `scrubbedArgs` (post-`redactPii()`) to `logToolCall` — never raw args.
-- **Retention**: nightly cron deletes rows older than **90 days** (`DELETE FROM mcp_tool_calls WHERE timestamp < datetime('now', '-90 days')`).
+## 3. Secret handling
 
-See `reference/mcp-server-hardening.md` for the full D1 DDL and `logToolCall` TypeScript helper.
-
----
-
-## 3. Secret-scrubbing on tool inputs/outputs
-
-Apply `redactPii()` from `template/utils/scrub-pii.ts` to BOTH the request args AND the response body before any logging or error serialization. Raw values never enter the audit trail.
-
-Fields automatically redacted: credit card patterns, SSN, API keys, bearer tokens, password-like fields, email addresses, phone numbers, and any key matching `/^(token|secret|key|password|auth|bearer|ssn|cc_number|card)/i`.
-
-```ts
-import { redactPii } from '../utils/scrub-pii.js';
-
-const scrubbedArgs = redactPii(toolArgs);          // before logging + rate-limit key
-const scrubbedResult = redactPii(toolResult);      // before logging response preview
-```
+- The MCP scaffold uses the structured scrubber in its own `src/scrub-pii.ts`. The separate application template has a string-only redactor.
+- Validate and minimize input before dispatch. Record only a digest of screened arguments. Exclude raw inputs, results, headers and provider errors from diagnostics.
+- Pattern matching cannot identify every secret. Use an explicit field allowlist and exclude free text and credentials from any separate telemetry.
 
 ---
 
 ## 4. Per-tool permission scoping — destructive allowlist
 
-Destructive tools (`delete_*`, `cancel_*`, `void_*`, `refund_*`) MUST be gated at the server level. The gate fires before rate limiting and before the handler.
+Classify every DELETE and recognize destructive actions across mixed case and punctuation. Review custom operation names for hidden side effects.
 
-- Default: ALL destructive tools are blocked unless `ALLOW_DESTRUCTIVE=true` or the tool name is in `DESTRUCTIVE_ALLOWLIST` (comma-separated env var).
-- Provision via `wrangler secret put ALLOW_DESTRUCTIVE` (full unlock) or `wrangler secret put DESTRUCTIVE_ALLOWLIST` (per-tool).
-- For stdio servers: parent process sets `process.env.ALLOW_DESTRUCTIVE` or `__MCP_ALLOW_DESTRUCTIVE` on the child.
+- Hardened forge output blocks classified operations before validation. Only the exact string `true` in `ALLOW_DESTRUCTIVE` enables all of them.
+- Prefer `DESTRUCTIVE_ALLOWLIST` with exact, comma-separated tool names. A wildcard grants no access to other tools.
+- Use request bindings on Workers and child environment variables for stdio. Never copy Worker credentials into process state.
+- Verify older deployments separately. Regenerating a scaffold does not change existing installations.
 
-See `reference/mcp-server-hardening.md` for `src/config.ts` and the `assertDestructiveAllowed` gate function.
+See `reference/mcp-server-hardening.md` for per-tool permission checks and actor authorization.
 
 ---
 
 ## 5. Server-side validation — strict Zod, no passthrough
 
-Every tool's input schema MUST use `.strict()` — unknown fields cause an immediate parse error. No `passthrough()`, no `catchall()`, no bare `z.object({})` without `.strict()`.
+Use `z.strictObject` or an equivalent strict schema at every object boundary — unknown fields cause an immediate parse error. No `passthrough()`, no `catchall()`, no bare `z.object({})` without `.strict()`.
 
-- All validation errors MUST be logged (with scrubbed args) before the error is thrown.
+- Record validation failures with a fixed code and empty arguments. Keep schema details and submitted values private.
 
 See `reference/mcp-server-hardening.md` for the dispatch enforcement pattern.
 
@@ -107,49 +79,38 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement pattern.
 
 ## 6. Tool documentation requirements
 
-Every generated tool MUST have:
-
-- **1-line description** — present in `server.tool('name', 'description here', schema, handler)`.
-- **`@dangerous` JSDoc tag** — required on every destructive tool's handler function.
-
-CI gate — run post-forge, fails build if counts don't match:
-
-```bash
-DESTRUCTIVE=$(grep -cE "server\.tool\s*\(\s*'(delete|cancel|void|refund|remove|purge|wipe|drop)_" src/index.ts)
-TAGGED=$(grep -c '@dangerous' src/index.ts)
-[ "$DESTRUCTIVE" -le "$TAGGED" ] || { echo "Missing @dangerous tags"; exit 1; }
-```
-
----
+- Register a concise description, input schema, result contract and side effects for every tool.
+- Document destructive handlers with `@dangerous` where supported. Compare registered names against an independent action inventory.
+- Test classification through dispatch. Counts of tags, annotations and name prefixes cannot establish enforcement.
 
 ## 7. Auth — transport-aware enforcement
 
 ### stdio transport
 
-- Trusts the parent process. No bearer token check.
-- `userId` for audit logs = `stdio:parent` (no real identity).
+- Verify the launcher, executable, working directory and child environment. Keep stdout reserved for protocol messages.
+- An audit label such as `stdio:parent` identifies a transport. Require separate identity evidence wherever grants depend on the actor.
 - If the stdio server will be exposed via a proxy or relay (e.g., MCP Bridge), treat it as HTTP and apply JWT verification.
 
 ### HTTP transport (Cloudflare Workers)
 
-Every request MUST verify a CF Access JWT or static bearer token before reaching the MCP transport layer. No anonymous tool calls.
+Authenticate every protected HTTP request before MCP dispatch. Enforce tool permissions separately.
 
-- **Spec 2026-07-28 — stateless core**: the initialize handshake + protocol-level sessions are gone, so per-request auth is mandatory — never trust state from a prior request.
-- CF Access JWT is preferred (zero-trust, no secret in client); static bearer token is the internal-service fallback.
-- Apply CF Access policy to the Worker route — the Worker is the last line of auth defense, not the first, per `[[cf-zero-trust-access]]`.
+- Validate the current resource, actor and scopes on every request. Session identifiers cannot prove identity.
+- For Access applications validate the signed assertion at the Worker. Reject missing identity and never fall back to a shared secret on that endpoint.
+- Separate service and user audiences. Apply the edge policy to all relevant routes and check alternate entry points per `[[cf-zero-trust-access]]`.
 
-See `reference/mcp-server-hardening.md` for the `verifyRequest` implementation.
+See `reference/mcp-server-hardening.md` for the human Access guard and `[[mcp-auth-options]]` for resource OAuth.
 
 ---
 
 ## 8. Resource limits
 
-Hard limits applied in the tool dispatch wrapper. Fail fast — never let an oversized payload reach the handler.
+Enforce these local ceilings in the transport and dispatch wrapper. Verify that each deployment implements the configured values. Fail fast — never let an oversized payload reach the handler.
 
 | Limit | Default | Override env var |
 |---|---|---|
-| Max args size (JSON bytes) | 64 KB | `MCP_MAX_ARGS_BYTES` |
-| Max response size (JSON bytes) | 1 MB | `MCP_MAX_RESPONSE_BYTES` |
+| Max args size (JSON bytes) | 64 KiB | `MCP_MAX_ARGS_BYTES` |
+| Max response size (JSON bytes) | 1 MiB | `MCP_MAX_RESPONSE_BYTES` |
 | Default tool timeout | 30s | `MCP_TOOL_TIMEOUT_MS` |
 | Max concurrent tool calls per user | 4 | `MCP_MAX_CONCURRENT` |
 
@@ -159,18 +120,10 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement code.
 
 ## Hardening checklist (run before `/deploy-forged-mcp`)
 
-- [ ] DO rate limiter wired + `wrangler.toml` binding added
-- [ ] `mcp_tool_calls` D1 table migration created + applied
-- [ ] `redactPii()` applied to all args + responses before logging
-- [ ] Destructive allowlist gate in tool dispatch
-- [ ] All tool schemas use `.strict()`
-- [ ] All tools have 1-line description
-- [ ] All destructive tools have `@dangerous` JSDoc tag + bash gate in CI
-- [ ] HTTP servers: CF Access JWT + bearer fallback wired
-- [ ] stdio servers: `userId = 'stdio:parent'` in log entries
-- [ ] Resource limits (args, response, timeout) set in dispatch
-
----
+- Verify real bindings, migrations and admission state after eviction.
+- Exercise successful, malformed, denied, timed-out and rate-limited requests with isolated fixtures.
+- Verify HTTP origin, identity, audience and resource authorization. Verify stdio launcher isolation separately.
+- Check destructive permissions, output validation, cancellation, state reconciliation and audit sink failures.
 
 ## See
 

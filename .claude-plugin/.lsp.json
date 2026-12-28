@@ -1,7 +1,10 @@
 {
   "typescript": {
-    "command": "npx",
-    "args": ["vtsls", "--stdio"],
-    "filePatterns": ["*.ts", "*.tsx"]
+    "command": "vtsls",
+    "args": ["--stdio"],
+    "extensionToLanguage": {
+      ".ts": "typescript",
+      ".tsx": "typescriptreact"
+    }
   }
 }

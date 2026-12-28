@@ -1,0 +1,25 @@
+{
+  "_comment": "Historical gateway snapshot for the offline scenario, in USD per million tokens. The recorded Pro and Flash routes mapped to deepseek-reasoner and deepseek-chat respectively. Refresh metering and route details before making budget decisions.",
+  "_source": {
+    "endpoint": "https://llm.megabyte.space/v1/model/info",
+    "fetched": "2026-11-18",
+    "raw_per_token": {
+      "input_cache_miss": 2.8e-7,
+      "output": 4.2e-7,
+      "cache_read": 2.8e-8
+    }
+  },
+  "_warning": "The snapshot used equal per-token rates. Switching tiers alone yields no rate savings under these assumptions.",
+  "_measurement": {
+    "pro_output_multiplier": "2026-11-18 review task, max_tokens=600, temperature=0. Flash completion counts were 85, 52 and 52. All three Pro responses reached 600 tokens including 588 to 600 reasoning tokens, with empty visible content. The 7.1 multiplier rounds 600/85 for sensitivity analysis. Completed-task costs remain unknown.",
+    "cache_hit": "2026-11-18 repeated 10,511-character prompt. Recorded hit tokens were 2432/2629 for Flash and chat and 2432/2654 for Pro. These observations do not predict the hit share for other prompts."
+  },
+  "chat_in": 0.28,
+  "chat_out": 0.42,
+  "pro_in": 0.28,
+  "pro_out": 0.42,
+  "flash_in": 0.28,
+  "flash_out": 0.42,
+  "cache_hit_discount": 0.9,
+  "pro_output_multiplier": 7.1
+}

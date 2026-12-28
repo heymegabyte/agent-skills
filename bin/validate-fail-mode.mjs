@@ -1,304 +1,199 @@
 #!/usr/bin/env node
 /**
- * validate-fail-mode.mjs — enforces fail-fast-build-fail-soft-prod rule.
+ * validate-fail-mode.mjs — checks the project's fail-fast-build-fail-soft-prod rule.
+ * Review auth/payment handlers for explicit rejection. This syntax check cannot
+ * establish runtime HTTP behavior or resolve schema types.
  *
- * Rule: auth + payment paths MUST throw 401/403, never safeParse. Per
- *       rules/fail-fast-build-fail-soft-prod.md §"The one exception".
- *
- * Usage:
- *   node validate-fail-mode.mjs [--fix] [--dry-run] [--ci] [--root=<dir>]
- *
- * Flags:
- *   --fix       Auto-rewrite safeParse → parse in auth/payment files (with prompt)
- *   --dry-run   Print what would change; never write files
- *   --ci        Machine-readable NDJSON to stdout; human summary to stderr
- *   --root=DIR  Project root (default: cwd)
- *
- * Exit codes:
- *   0  No violations (or all fixed)
- *   1  Violations found
- *   2  Internal error
+ * Usage: node validate-fail-mode.mjs [--fix] [--dry-run] [--ci] [--root=DIR]
+ * --fix      Change standalone schema.safeParse calls to throwing parse calls
+ *            after confirmation (automatic in CI). Review exception handling.
+ * --dry-run  Preview eligible edits without writing, even with --fix
+ * --ci       Emit NDJSON on stdout instead of interactive diagnostics
+ * --root     Project directory (default cwd)
+ * Exit 0 for clean, fixed or skipped, 1 for remaining findings, 2 for errors.
  */
 
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, relative, extname } from 'node:path';
+import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { createInterface } from 'node:readline';
+import { parseArgs } from 'node:util';
+import { parse } from '@babel/parser';
 
-// ─── CLI args ─────────────────────────────────────────────────────────────────
+const CI = process.argv.slice(2).includes('--ci');
+const validator = 'validate-fail-mode';
 
-const args = process.argv.slice(2);
-const FIX     = args.includes('--fix');
-const DRY_RUN = args.includes('--dry-run');
-const CI      = args.includes('--ci');
-const rootArg = args.find(a => a.startsWith('--root='));
-const ROOT    = rootArg ? rootArg.slice(7) : process.cwd();
-
-// ─── Output helpers ───────────────────────────────────────────────────────────
-
-function ndjson(obj) {
-  process.stdout.write(JSON.stringify({ ...obj, ts: new Date().toISOString() }) + '\n');
+function report(fields, message) {
+  if (CI) console.log(JSON.stringify({ validator, ...fields, ts: new Date().toISOString() }));
+  else console.error(message);
 }
 
-function err(msg) {
-  process.stderr.write(`${msg}\n`);
-}
-
-function pass(msg) {
-  if (!CI) err(`  ✓ ${msg}`);
-}
-
-function fail(msg) {
-  if (!CI) err(`  ✗ ${msg}`);
-}
-
-function banner(msg) {
-  if (!CI) err(`\n${msg}\n${'─'.repeat(62)}`);
-}
-
-// ─── Filesystem helpers ───────────────────────────────────────────────────────
-
-const TS_EXTS = new Set(['.ts', '.tsx']);
-
-/** Recursively collect TypeScript files under a directory. */
-function walkTs(dir) {
-  const out = [];
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...walkTs(full));
-    } else if (TS_EXTS.has(extname(entry.name))) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-// ─── File collection ──────────────────────────────────────────────────────────
-
-/**
- * Returns true for worker files whose name signals auth or payment concern.
- * Matches: src/worker\/**\/auth*.ts, src/worker\/**\/payment*.ts,
- *          workers\/**\/auth*.ts, workers\/**\/payment*.ts,
- *          apps\/*\/src\/**\/auth*.ts, apps\/*\/src\/**\/payment*.ts
- */
-function isAuthPaymentWorker(filepath) {
-  const rel = relative(ROOT, filepath).replace(/\\/g, '/');
-  return /(?:src\/worker|workers|apps\/[^/]+\/src)\/.+\/(?:auth|payment)[^/]*\.[jt]sx?$/.test(rel);
-}
-
-function collectTargetFiles() {
-  const seen = new Set();
+function collectTargetFiles(root) {
   const files = [];
-
-  function add(f) {
-    if (!seen.has(f)) { seen.add(f); files.push(f); }
+  function entries(dir) {
+    const info = lstatSync(dir, { throwIfNoEntry: false });
+    if (!info || info.isSymbolicLink()) return [];
+    return readdirSync(dir, { withFileTypes: true });
   }
-
-  // Direct auth/payment directories
-  for (const dir of ['src/auth', 'src/payments']) {
-    walkTs(join(ROOT, dir)).forEach(add);
-  }
-
-  // Worker files whose basename starts with auth/payment
-  for (const workerDir of ['src/worker', 'workers']) {
-    walkTs(join(ROOT, workerDir)).filter(isAuthPaymentWorker).forEach(add);
-  }
-
-  // App source directories matching auth/payment file names
-  const appsDir = join(ROOT, 'apps');
-  if (existsSync(appsDir)) {
-    for (const app of readdirSync(appsDir, { withFileTypes: true })) {
-      if (!app.isDirectory()) continue;
-      walkTs(join(appsDir, app.name, 'src')).filter(isAuthPaymentWorker).forEach(add);
+  function walk(dir, filter) {
+    for (const entry of entries(dir)) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path, filter);
+      else if (entry.isFile() && filter.test(entry.name)) files.push(path);
     }
   }
 
-  return files;
+  // Check each optional ancestor before descending into a source tree.
+  const named = /^(?:auth|payment).*\.tsx?$/;
+  const src = join(root, 'src');
+  if (lstatSync(src, { throwIfNoEntry: false })?.isDirectory()) {
+    for (const dir of ['auth', 'payments']) walk(join(src, dir), /\.tsx?$/);
+    walk(join(src, 'worker'), named);
+  }
+  walk(join(root, 'workers'), named);
+  const apps = join(root, 'apps');
+  for (const app of entries(apps)) {
+    if (app.isDirectory()) walk(join(apps, app.name, 'src'), named);
+  }
+  return files.sort();
 }
 
-// ─── Violation patterns ───────────────────────────────────────────────────────
-
-/**
- * Auth/payment files must THROW (401/403), never safeParse.
- * Per rule: "An auth failure that 'degrades' to letting the user in is a security incident."
- */
-const VIOLATIONS = [
-  {
-    id: 'safeParse-in-security-path',
-    label: 'safeParse() in auth/payment path — use parse() + throw 401/403 instead',
-    // Matches: .safeParse(  ?.safeParse(  zod.safeParse(  schema.safeParse(
-    regex: /(?:\?\.\s*|[\w$]+\s*\.\s*)safeParse\s*\(/g,
-  },
-  {
-    id: 'catch-swallows-auth-with-200',
-    label: 'try/catch returning 200 in auth/payment — security bypass risk',
-    // Single-line approximation: try { ... } catch ... return ... 200
-    // Multiline covered by 's' flag
-    regex: /try\s*\{[^{}]*\}\s*catch[^{}]*\{[^{}]*\breturn\b[^;]*\b200\b[^}]*\}/gs,
-  },
-];
-
-function scanFile(filepath) {
-  let src;
+function scanFile(root, path) {
+  const file = relative(root, path);
+  const source = readFileSync(path, 'utf8');
+  const plugins = ['typescript', 'decorators-legacy'];
+  if (path.endsWith('.tsx')) plugins.push('jsx');
+  let program;
   try {
-    src = readFileSync(filepath, 'utf8');
-  } catch {
-    return { violations: [], src: null };
+    program = parse(source, { sourceType: 'unambiguous', plugins }).program;
+  } catch (error) {
+    throw new Error(file + ': ' + error.message);
+  }
+  const lines = source.split(/\r\n?|\n|\u2028|\u2029/);
+  const findings = [];
+  const edits = [];
+
+  function add(node, id, label) {
+    const line = node.loc.start.line;
+    findings.push({ file, line, id, label, text: lines[line - 1].trim() });
   }
 
-  const lines = src.split('\n');
-  const violations = [];
-
-  for (const { id, label, regex } of VIOLATIONS) {
-    regex.lastIndex = 0;
-    let match;
-    while ((match = regex.exec(src)) !== null) {
-      const lineNo = src.slice(0, match.index).split('\n').length;
-      violations.push({
-        id,
-        label,
-        line: lineNo,
-        text: lines[lineNo - 1]?.trim() ?? '',
-        matchText: match[0],
-      });
+  function visit(node, parent, inCatch = false, returned = null) {
+    if (node.type === 'CallExpression' || node.type === 'OptionalCallExpression') {
+      const member = node.callee;
+      if ((member.type === 'MemberExpression' || member.type === 'OptionalMemberExpression') &&
+          !member.computed && member.property.name === 'safeParse') {
+        add(member.property, 'safeParse-in-security-path', 'Review safeParse() and explicit 401/403 handling');
+        // The result shapes differ. Never rewrite a consumer or change optional chaining.
+        if (parent.type === 'ExpressionStatement' && node.type === 'CallExpression' &&
+            member.type === 'MemberExpression' && member.object.type !== 'OptionalMemberExpression') {
+          edits.push(member.property);
+        }
+      }
+    }
+    // Report once per return expression, ignoring comments, strings and callback bodies.
+    if (node.type === 'ReturnStatement' && inCatch) returned = { node, reported: false };
+    if (node.type === 'NumericLiteral' && node.value === 200 && returned && !returned.reported) {
+      add(returned.node, 'catch-swallows-auth-with-200', 'Review catch returning 200 in auth/payment');
+      returned.reported = true;
+    }
+    if (/Function|Method/.test(node.type)) {
+      inCatch = false;
+      returned = null;
+    }
+    const inside = node.type === 'CatchClause' || inCatch;
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) {
+        for (const child of value) if (child?.type) visit(child, node, inside, returned);
+      } else if (value?.type) visit(value, node, inside, returned);
     }
   }
-
-  return { violations, src };
+  visit(program);
+  return { path, file, source, findings, edits };
 }
 
-// ─── Fix logic ────────────────────────────────────────────────────────────────
-
-function applyFix(src) {
-  return src
-    .replace(/\?\.\s*safeParse\s*\(/g, '.parse(')   // ?.safeParse( → .parse(
-    .replace(/\bsafeParse\s*\(/g, 'parse(');          // .safeParse( → .parse(
+function applyFix({ path, source, edits }) {
+  if (!lstatSync(path).isFile() || readFileSync(path, 'utf8') !== source) {
+    throw new Error('Source changed during review: ' + path);
+  }
+  let cursor = 0;
+  let output = '';
+  for (const { start, end } of edits.sort((a, b) => a.start - b.start)) {
+    output += source.slice(cursor, start) + 'parse';
+    cursor = end;
+  }
+  writeFileSync(path, output + source.slice(cursor), 'utf8');
 }
 
-async function promptConfirm(question) {
+async function confirm(count) {
   const rl = createInterface({ input: process.stdin, output: process.stderr });
   return new Promise(resolve => {
-    rl.question(`${question} [y/N] `, answer => {
-      rl.close();
+    rl.once('close', () => resolve(false));
+    rl.question('Rewrite standalone safeParse calls in ' + count + ' file(s)? [y/N] ', answer => {
       resolve(answer.trim().toLowerCase() === 'y');
+      rl.close();
     });
   });
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
-
-async function main() {
-  banner('validate-fail-mode  ·  fail-fast-build-fail-soft-prod');
-
-  const targetFiles = collectTargetFiles();
-
-  if (targetFiles.length === 0) {
-    const msg = {
-      validator: 'validate-fail-mode',
-      status: 'skipped',
-      message: 'No auth/payment files found',
-      root: ROOT,
-    };
-    if (CI) ndjson(msg);
-    else err('[skip] No auth/payment source files found under ' + ROOT);
-    process.exit(0);
+function summarize(scans) {
+  const findings = scans.flatMap(scan => scan.findings);
+  for (const item of findings) {
+    report({ status: 'violation', ...item }, item.file + ':' + item.line + ' [' + item.id + '] ' + item.label);
   }
-
-  if (!CI) err(`Scanning ${targetFiles.length} auth/payment file(s) under ${ROOT}…\n`);
-
-  const allViolations = []; // { filepath, rel, violation }
-
-  for (const filepath of targetFiles) {
-    const rel = relative(ROOT, filepath);
-    const { violations } = scanFile(filepath);
-
-    if (violations.length === 0) {
-      pass(rel);
-      continue;
-    }
-
-    for (const v of violations) {
-      const record = { file: rel, line: v.line, id: v.id, label: v.label, text: v.text };
-      allViolations.push({ filepath, ...record });
-      if (CI) {
-        ndjson({ validator: 'validate-fail-mode', status: 'violation', ...record });
-      } else {
-        fail(`${rel}:${v.line}  [${v.id}]`);
-        err(`       ${v.label}`);
-        err(`       ${v.text}`);
-        err('');
-      }
-    }
-  }
-
-  if (allViolations.length === 0) {
-    const msg = {
-      validator: 'validate-fail-mode',
-      status: 'pass',
-      files_scanned: targetFiles.length,
-      violations: 0,
-    };
-    if (CI) ndjson(msg);
-    else err(`\n[pass] All ${targetFiles.length} file(s) clean.`);
-    process.exit(0);
-  }
-
-  // Summary
-  const summaryMsg = {
-    validator: 'validate-fail-mode',
-    status: 'fail',
-    files_scanned: targetFiles.length,
-    violations: allViolations.length,
-  };
-  if (CI) ndjson(summaryMsg);
-  else err(`[FAIL] ${allViolations.length} violation(s) in ${new Set(allViolations.map(v => v.file)).size} file(s).`);
-
-  // --dry-run: list what would change, exit 1
-  if (DRY_RUN) {
-    const byFile = Map.groupBy(allViolations, v => v.filepath);
-    for (const [filepath, vs] of byFile) {
-      const rel = relative(ROOT, filepath);
-      const record = { validator: 'validate-fail-mode', action: 'dry-run-would-fix', file: rel, occurrences: vs.length };
-      if (CI) ndjson(record);
-      else err(`  [dry-run] Would rewrite ${vs.length} safeParse → parse in ${rel}`);
-    }
-    process.exit(1);
-  }
-
-  // --fix: rewrite files
-  if (FIX) {
-    const confirmed = CI
-      ? true
-      : await promptConfirm(`\nAuto-rewrite safeParse → parse in ${new Set(allViolations.map(v => v.filepath)).size} file(s)?`);
-
-    if (!confirmed) {
-      err('[aborted] No files modified.');
-      process.exit(1);
-    }
-
-    const uniqueFiles = [...new Set(allViolations.map(v => v.filepath))];
-    for (const filepath of uniqueFiles) {
-      const { src } = scanFile(filepath);
-      if (!src) continue;
-      const fixed = applyFix(src);
-      if (fixed === src) continue;
-      writeFileSync(filepath, fixed, 'utf8');
-      const rel = relative(ROOT, filepath);
-      const record = { validator: 'validate-fail-mode', status: 'fixed', file: rel };
-      if (CI) ndjson(record);
-      else err(`  [fixed] ${rel}`);
-    }
-
-    if (CI) ndjson({ validator: 'validate-fail-mode', status: 'fix-complete' });
-    else err('\n[done] Fix applied. Re-run to verify.');
-    process.exit(0);
-  }
-
-  process.exit(1);
+  const violations = findings.length;
+  const status = violations ? 'fail' : 'pass';
+  report({ status, files_scanned: scans.length, violations },
+    '[' + status + '] ' + violations + ' violation(s) across ' + scans.length + ' file(s).');
+  return violations ? 1 : 0;
 }
 
-main().catch(e => {
-  process.stderr.write(`[error] ${e.stack ?? e.message}\n`);
-  process.exit(2);
-});
+async function main() {
+  const { values } = parseArgs({ options: {
+    fix: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, ci: { type: 'boolean' },
+    root: { type: 'string', default: process.cwd() },
+  } });
+  const { root, fix } = values;
+  if (!root || !statSync(root).isDirectory()) throw new Error('Expected a project directory');
+  const files = collectTargetFiles(root);
+  if (!files.length) {
+    report({ status: 'skipped', message: 'No auth/payment files found', root },
+      '[skip] No auth/payment source files found under ' + root);
+    return 0;
+  }
+
+  const scans = files.map(path => scanFile(root, path));
+  const candidates = scans.filter(scan => scan.edits.length);
+  if (!fix || values['dry-run'] || !candidates.length) {
+    const code = summarize(scans);
+    if (values['dry-run']) {
+      for (const { file, edits } of candidates) {
+        report({ action: 'dry-run-would-fix', file, occurrences: edits.length },
+          '[dry-run] Would rewrite ' + edits.length + ' standalone call(s) in ' + file);
+      }
+    }
+    return code;
+  }
+
+  if (!CI) {
+    summarize(scans);
+    if (!await confirm(candidates.length)) {
+      console.error('[aborted] No files modified.');
+      return 1;
+    }
+  }
+  for (const scan of candidates) {
+    applyFix(scan);
+    report({ status: 'fixed', file: scan.file }, '[fixed] ' + scan.file);
+  }
+  const checked = files.map(path => scanFile(root, path));
+  if (checked.some(scan => scan.findings.length)) return summarize(checked);
+  report({ status: 'fix-complete' }, '[done] Rechecked all scanned files.');
+  return 0;
+}
+
+try {
+  process.exitCode = await main();
+} catch (error) {
+  report({ status: 'error', message: error.message }, '[error] ' + error.message);
+  process.exitCode = 2;
+}

@@ -1,40 +1,151 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { DatabaseSync } from 'node:sqlite';
-import { DurableWorkLedger, admit, score, type AdmissionLimits, type ReliabilityState, type WorkCandidate } from '../bin/autonomous-work-admission.ts';
-const candidate = (id: string, overrides: Partial<WorkCandidate> = {}): WorkCandidate => ({ id, companyId: 'c', projectId: 'p', agentId: 'a', provider: 'codex', repository: 'repo', class: 'optional', priority: .5, expectedValue: .9, urgency: .5, risk: .1, estimatedCost: .1, dependencyReadiness: 1, capacityFit: 1, verification: .9, novelty: .9, reversibility: .9, evidence: .9, createdAt: '2026-11-23T00:00:00Z', ...overrides });
-const limits: AdmissionLimits = { company: 2, project: 2, agent: 2, provider: 2, repository: 2 }; const healthy: ReliabilityState = { incident: false, errorBudgetBurn: .1, burnThreshold: 1 };
-test('committed outcome deterministically outranks optional frontier work', () => assert.ok(score(candidate('committed', { class: 'committed' }), '2026-11-23T12:00:00Z') > score(candidate('optional'), '2026-11-23T12:00:00Z')));
-test('bounded queue age increases priority to prevent starvation', () => assert.ok(score(candidate('old', { createdAt: '2026-10-01T00:00:00Z' }), '2026-11-23T12:00:00Z') > score(candidate('new', { createdAt: '2026-11-23T00:00:00Z' }), '2026-11-23T12:00:00Z')));
-test('all WIP scopes deny before provider work begins', () => {
-  for (const scope of Object.keys(limits) as Array<keyof AdmissionLimits>) { const scoped = { ...limits, [scope]: 0 }; assert.equal(admit(candidate(scope), [], scoped, healthy, '2026-11-23T12:00:00Z').reason, `${scope}-wip-limit`); }
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import test, { type TestContext } from 'node:test';
+import {
+  admit,
+  DurableWorkLedger,
+  expansionAllowed,
+  score,
+  type WorkCandidate,
+} from '../bin/autonomous-work-admission.ts';
+
+const now = '2026-01-01T00:00:00Z';
+const end = '2026-01-01T00:00:01.000Z';
+const early = '2026-01-01T03:00:00.500+03:00';
+const candidate: WorkCandidate = {
+  id: 'work',
+  companyId: 'company',
+  projectId: 'project',
+  agentId: 'worker',
+  provider: 'provider',
+  repository: 'repo',
+  class: 'optional',
+  priority: 1,
+  expectedValue: 1,
+  urgency: 1,
+  risk: 0,
+  estimatedCost: 1,
+  dependencyReadiness: 1,
+  capacityFit: 1,
+  verification: 1,
+  novelty: 1,
+  reversibility: 1,
+  evidence: 1,
+  createdAt: now,
+};
+const limits = { company: 1, project: 1, agent: 1, provider: 1, repository: 1 };
+const stable = { incident: false, errorBudgetBurn: 0, burnThreshold: 1 };
+function decision(item: WorkCandidate) {
+  return admit(item, [], limits, stable, now);
+}
+function ledger(t: TestContext, seed = true) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const queue = new DurableWorkLedger(db);
+  if (seed) assert.equal(queue.enqueue(candidate, decision(candidate)), true);
+  return queue;
+}
+test('protected work requires nonblank authority and actual review references', () => {
+  const item: WorkCandidate = {
+    ...candidate,
+    protectedEffect: 'payments',
+    authorityEvidence: 'grant',
+    riskReviewEvidence: ['review'],
+  };
+  assert.equal(decision(item).admitted, true);
+  for (const riskReviewEvidence of [[' '], ['ok', ''], 'fake', [7], new Array(1)]) {
+    assert.equal(decision({ ...item, riskReviewEvidence } as WorkCandidate).admitted, false);
+  }
+  assert.equal(decision({ ...item, authorityEvidence: ' ' }).admitted, false);
+  assert.equal(
+    decision({ ...item, protectedEffect: '' } as unknown as WorkCandidate).admitted,
+    false,
+  );
 });
-test('incidents and SLO burn suppress expansion and prioritize repair', () => {
-  const burned = { incident: false, errorBudgetBurn: 2, burnThreshold: 1 };
-  assert.equal(admit(candidate('optional'), [], limits, burned, '2026-11-23T12:00:00Z').reason, 'reliability-pressure-pauses-expansion');
-  assert.equal(admit(candidate('repair', { class: 'repair' }), [], limits, burned, '2026-11-23T12:00:00Z').reason, 'repair-prioritized-by-error-budget');
-  assert.equal(admit(candidate('weak', { novelty: .1 }), [], limits, healthy, '2026-11-23T12:00:00Z').admitted, false);
+test('invalid clocks, scopes, evidence and reliability cannot bypass admission', () => {
+  assert.equal(admit(candidate, [], { ...limits, provider: NaN }, stable, now).admitted, false);
+  assert.equal(admit(candidate, [], limits, stable, '2026-02-30T00:00:00Z').admitted, false);
+  assert.equal(decision({ ...candidate, provider: ' ' }).admitted, false);
+  assert.equal(expansionAllowed({ ...candidate, evidence: Infinity }, stable), false);
+  assert.equal(
+    expansionAllowed(candidate, { ...stable, incident: undefined } as unknown as typeof stable),
+    false,
+  );
+  assert.equal(admit(candidate, [candidate], limits, stable, now).reason, 'company-wip-limit');
+  const pressure = { ...stable, errorBudgetBurn: 1 };
+  assert.equal(admit(candidate, [], limits, pressure, now).admitted, false);
+  const repair = { ...candidate, class: 'repair' as const };
+  assert.equal(admit(repair, [], limits, pressure, now).admitted, true);
+  assert.ok(score(repair, now) > score(candidate, now));
 });
-test('protected work is not admitted without authority and risk-review evidence', () => {
-  const blocked = admit(candidate('protected', { class: 'committed', protectedEffect: 'destructive-operation' }), [], limits, healthy, '2026-11-23T12:00:00Z');
-  assert.equal(blocked.admitted, false);
-  assert.match(blocked.reason, /authority-and-risk-review-required/);
-  const admitted = admit(candidate('authorized', { class: 'committed', protectedEffect: 'external-authority', authorityEvidence: 'owner-receipt', riskReviewEvidence: ['review-receipt'] }), [], limits, healthy, '2026-11-23T12:00:00Z');
-  assert.equal(admitted.admitted, true);
+test('enqueue requires the original positive decision for the same candidate', (t) => {
+  const q = ledger(t, false);
+  const denied = admit(candidate, [candidate], limits, stable, now);
+  assert.equal(q.enqueue(candidate, denied), false);
+  assert.equal(q.enqueue(candidate, { ...denied, admitted: true }), false);
+  const approved = decision(candidate);
+  assert.equal(q.enqueue({ ...candidate, id: 'other' }, approved), false);
+  assert.deepEqual(q.inspect(), []);
+  assert.deepEqual(q.leaseOutbox('owner', now, 1000), []);
+  assert.equal(q.enqueue(candidate, approved), true);
+  assert.equal(q.enqueue(candidate, approved), false);
 });
-test('transactional ledger deduplicates, leases, replays, cancels, explains, and acknowledges terminally', () => {
-  const ledger = new DurableWorkLedger(new DatabaseSync(':memory:')); const work = candidate('w1'); const explanation = admit(work, [], limits, healthy, '2026-11-23T12:00:00Z');
-  assert.equal(ledger.enqueue(work, explanation), true); assert.equal(ledger.enqueue(work, explanation), false);
-  const event = ledger.leaseOutbox('dispatcher', '2026-11-23T12:00:00Z', 1000)[0]!; assert.equal(event.workId, 'w1');
-  assert.equal(ledger.leaseOutbox('other', '2026-11-23T12:00:00Z', 1000).length, 0); ledger.replayOutbox(event.eventId);
-  assert.equal(ledger.leaseOutbox('dispatcher', '2026-11-23T12:00:00Z', 1000).length, 1); ledger.acknowledgeOutbox(event.eventId, 'dispatcher'); assert.equal(ledger.leaseOutbox('dispatcher', '2026-11-24T12:00:00Z', 1000).length, 0);
-  assert.equal(ledger.lease('worker', '2026-11-23T12:00:00Z', 1000)?.id, 'w1'); ledger.replay('w1'); assert.equal(ledger.lease('worker', '2026-11-23T12:00:00Z', 1000)?.id, 'w1'); ledger.cancel('w1'); assert.equal(ledger.inspect()[0]!.state, 'cancelled'); assert.equal(ledger.inspect()[0]!.explanation.reason, explanation.reason);
+test('outbox failure rolls back the work insert', (t) => {
+  const q = ledger(t, false);
+  q.db.exec(
+    "CREATE TRIGGER fail BEFORE INSERT ON work_outbox BEGIN SELECT RAISE(ABORT,'blocked'); END",
+  );
+  assert.throws(() => q.enqueue(candidate, decision(candidate)), /blocked/);
+  assert.deepEqual(q.inspect(), []);
 });
-test('mutation/outbox crash rolls back atomically and expired dispatch lease preserves one logical event', () => {
-  const db = new DatabaseSync(':memory:'); const ledger = new DurableWorkLedger(db); const work = candidate('crash'); const explanation = admit(work, [], limits, healthy, '2026-11-23T12:00:00Z');
-  db.exec(`CREATE TRIGGER fail_outbox BEFORE INSERT ON work_outbox BEGIN SELECT RAISE(ABORT, 'simulated crash'); END`);
-  assert.throws(() => ledger.enqueue(work, explanation), /simulated crash/); assert.equal(ledger.inspect().length, 0);
-  db.exec('DROP TRIGGER fail_outbox'); assert.equal(ledger.enqueue(work, explanation), true);
-  const first = ledger.leaseOutbox('d1', '2026-11-23T12:00:00Z', 1000)[0]!;
-  assert.equal(ledger.leaseOutbox('d2', '2026-11-23T12:00:00.500Z', 1000).length, 0);
-  const recovered = ledger.leaseOutbox('d2', '2026-11-23T12:00:02Z', 1000)[0]!;
-  assert.equal(recovered.eventId, first.eventId);
+test('reject invalid leases and unlimited SQLite batch requests', (t) => {
+  const q = ledger(t);
+  assert.throws(() => q.lease(' ', now, 1));
+  assert.throws(() => q.lease('owner', now, 0));
+  assert.throws(() => q.leaseOutbox('owner', now, -1));
+  assert.throws(() => q.leaseOutbox('owner', now, 100, -1));
+  assert.equal(q.inspect()[0].attempts, 0);
+});
+test('offset clocks do not steal active work or outbox leases', (t) => {
+  const q = ledger(t);
+  assert.deepEqual(q.lease('one', now, 1000), candidate);
+  assert.equal(q.leaseOutbox('one', now, 1000).length, 1);
+  q.replay('work', early);
+  q.replayOutbox('queued:work', early);
+  assert.equal(q.lease('two', early, 1000), undefined);
+  assert.deepEqual(q.leaseOutbox('two', early, 1000), []);
+});
+test('exclusive expiry, owner checks and terminal acknowledgements', (t) => {
+  const q = ledger(t);
+  q.lease('one', now, 1000);
+  q.leaseOutbox('one', now, 1000);
+  q.acknowledge('work', 'one', end);
+  q.acknowledgeOutbox('queued:work', 'one', end);
+  assert.equal(q.lease('two', end, 1000)?.id, 'work');
+  assert.equal(q.leaseOutbox('two', end, 1000).length, 1);
+  q.acknowledge('work', 'one', end);
+  q.acknowledgeOutbox('queued:work', 'one', end);
+  assert.equal(q.inspect()[0].state, 'leased');
+  assert.equal(q.db.prepare('SELECT state FROM work_outbox').get()?.state, 'leased');
+  q.acknowledge('work', 'two', end);
+  q.acknowledgeOutbox('queued:work', 'two', end);
+  q.replay('work');
+  q.replayOutbox('queued:work');
+  assert.equal(q.inspect()[0].state, 'acknowledged');
+  assert.deepEqual(q.leaseOutbox('three', end, 1000), []);
+});
+test('cancellation withdraws outstanding notifications', (t) => {
+  const q = ledger(t);
+  q.cancel('work');
+  q.replayOutbox('queued:work');
+  assert.deepEqual(q.leaseOutbox('owner', now, 1000), []);
+  assert.equal(q.lease('owner', now, 1000), undefined);
+});
+test('pre-upgrade denied records cannot become leases', (t) => {
+  const q = ledger(t);
+  q.db
+    .prepare('UPDATE work_items SET explanation=?')
+    .run(JSON.stringify(admit(candidate, [candidate], limits, stable, now)));
+  assert.equal(q.lease('one', now, 1000), undefined);
+  assert.deepEqual(q.leaseOutbox('one', now, 1000), []);
 });

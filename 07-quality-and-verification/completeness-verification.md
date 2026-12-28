@@ -1,55 +1,62 @@
 ---
 name: "Completeness Verification"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "AI-powered visual inspection loop across every page/breakpoint/state until GPT Image 2 vision finds zero issues. Done detector that prevents premature completion. 5-pass protocol."
+version: "3.0.0"
+updated: "2026-12-14"
+description: "AI-powered visual inspection loop across every page/breakpoint/state until all required reviewers have verified the fixes. Done detector that prevents premature completion. 5-pass protocol."
 related: visual-inspection-loop.md (3-round per-page), ui-completeness-sweep.md (pre-done placeholder detection)
 ---
 
 # Completeness Verification Loop
 
-> **Model migration note (pass-77, 2026-06-09)**: `GPT-4o` → **GPT Image 2 vision** (current OpenAI multimodal flagship). Per `platform.openai.com/docs/deprecations`. Loop protocol unchanged.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
-**A project is NOT complete until vision AI examines every page and finds nothing to improve.**
+## Review loop
 
-## The Loop (max 3 iterations, ***$1 HARD CAP***)
+1. Enumerate required routes and states. Exercise user journeys, inspect the accessibility tree and run axe.
+2. Capture all six breakpoints. Follow the [visual inspection loop](visual-inspection-loop.md) for primary and independent reviews.
+3. Resolve findings, then repeat checks on the affected routes. Verify the final build in full.
+4. After three unsuccessful rounds, record unresolved findings and leave the gate incomplete.
 
+## Record the review
+
+Before capture, save an independent `scope.json` from the approved route and state inventory. Include every required reviewer and at least two distinct identities. This abbreviated example covers one state.
+
+```json
+{
+  "url": "https://example.invalid/",
+  "release": "build-42",
+  "started_at": "2026-12-14T09:00:00Z",
+  "pages": [{ "path": "/", "state": "default", "reviewers": ["primary", "independent"] }]
+}
 ```
-REPEAT {
-  1. Enumerate all routes
-  2. For each route:
-     a. Playwright MCP a11y tree snapshot (FREE — preferred for functional/a11y)
-     b. axe-core scan (FREE — catches 57% of WCAG issues)
-     c. Screenshot at 2 key breakpoints (375, 1280) — detail:low (85 tokens)
-     d. GPT Image 2 vision ONLY for aesthetic issues a11y tree can't catch
-     e. Parse recommendations -> actionable items
-  3. Implement ALL recommendations
-  4. Re-check changed pages (a11y tree first, vision only if aesthetic)
-  5. New issues -> CONTINUE. Zero issues -> mark VERIFIED.
-} UNTIL all routes VERIFIED OR 3 iterations complete OR $1 spent
+
+1. Copy `templates/qa-report.json` into a fresh run directory. The v2 draft is intentionally incomplete. Replace the old example and sign-off fields with new observations.
+2. Record the same origin and release, browser version, theme and iteration. Duplicate the page block for each route and state. Give every file a distinct relative path under the report directory.
+3. Capture viewport and full-page PNGs using Playwright `scale: 'css'`. Preserve one CSS pixel per image pixel. Use the dimensions below and keep each capture within 32 MiB and 16,777,216 pixels.
+4. Store an axe-core JSON result per width and a full Lighthouse navigation JSON result per surface. Use the final canonical URL. Report unresolved axe checks and violations to the reviewer.
+5. Record each file’s lowercase SHA-256 digest. Each review names the reviewer, both screenshot digests, a score out of ten and concrete notes. Preserve unresolved defects in `issues`.
+6. Record interaction and manual accessibility results and the UTC completion time. Keep previous iterations separately. See `schemas/qa-report.schema.json` for the submission and scope fields.
+
+From the checkout root, run the following command with Node 24 and locked dependencies installed.
+
+```bash
+node bin/check-qa-report.mjs "$RUN/report.json" "$RUN/scope.json"
 ```
 
-### Cost discipline
-
-- a11y tree is FREE and catches layout/functional/a11y issues
-- GPT Image 2 vision ONLY for color harmony, visual hierarchy, brand consistency, "does it look good?" — things pixels reveal that DOM can't
-- Never send 6 breakpoints to GPT Image 2 vision when 2 (mobile + desktop) suffice for aesthetic checks
+- Exit 0 means the supplied local evidence passed. Exit 1 means findings remain. Exit 2 means evidence is incomplete or inconsistent.
+- Verify release provenance, scope completeness, reviewer independence and the actual rendered experience separately. The checker trusts the declared identities and browser observations.
+- Preserve unchanged evidence from each run. Never edit a failed artifact to produce a pass. Rerun the affected checks on the fixed release.
 
 ## Vision Analysis Prompt
 
 - **Categories:** LAYOUT, TYPOGRAPHY, COLOR, CONTENT, INTERACTION, ACCESSIBILITY, POLISH, COMPLETENESS
 - **Per issue:** Category, Severity (critical / major / minor / cosmetic), Location, Fix (specific CSS/HTML)
 - **Production ready:** `{"status": "verified", "issues": []}`
-- **Needs work:** `{"status": "needs_fixes", "issues": [...]}`
+- **Needs work:** `{"status": "needs_fixes", "issues": ["Describe the defect"]}`
 
-## Provider Priority
+## Provider priority
 
-1. Playwright MCP a11y tree (FREE — functional, a11y, layout structure)
-2. axe-core via Playwright (FREE — WCAG violations)
-3. OpenAI GPT Image 2 vision `detail:low` (aesthetic-only, $0.01/shot — 2 breakpoints max)
-4. Anthropic Claude vision (fallback when GPT Image 2 vision fails / rate-limited)
-
-Vision is the LAST resort, not the first. A11y tree catches 80% of issues at zero cost.
+Use Claude Code for routine review and Codex for independent checks through the subscription wrapper. Preserve missing reviews as pending.
 
 ## Breakpoints
 
@@ -67,7 +74,7 @@ const BREAKPOINTS = [
 ## Convergence Criteria
 
 1. Every route screenshotted at all 6 breakpoints
-2. GPT Image 2 vision returns `"verified"` for EVERY screenshot
+2. All required screenshot reviews meet the 9/10 release floor
 3. All E2E tests pass
 4. No new issues in last complete iteration
 5. Human reviewer hasn't flagged additional issues
@@ -77,11 +84,11 @@ const BREAKPOINTS = [
 
 ### Pass 1: Functional
 
-Every route 200, forms submit correctly, interactive elements respond, API returns valid Zod shape, E2E green.
+Verify each route’s expected status, including redirects and deliberate error states. Submit forms, check outcomes and validate API results. Run the full E2E suite.
 
 ### Pass 2: Visual
 
-AI screenshot critique at 1280 + 375px finds zero layout issues, no overflow/overlap, typography hierarchy clear, brand consistent. Passes "agency test."
+Check each capture at all six sizes for overflow, overlap, typography hierarchy, brand consistency and missing media. Compare the viewport with the full page.
 
 ### Pass 3: Content
 
@@ -89,10 +96,10 @@ Zero placeholder text (Lorem / TBD / TODO / "coming soon" / sample data), copy s
 
 ### Pass 4: Technical
 
-- Lighthouse Perf ≥90
-- LCP <2.5s, INP <200ms, CLS <0.1
+- Lighthouse performance ≥90, accessibility, best practices and SEO each ≥95.
+- Apply the [paint and interaction budgets](../rules/ttfr-north-star.md) separately. Check field results where available.
 - SEO (title + meta + H1 + canonical + JSON-LD + OG)
-- a11y (skip link, ARIA, focus rings, 4.5:1, axe-core clean)
+- Test keyboard navigation, accessible names and focus indicators manually. Require clean axe results and contrast of 4.5:1 for normal text or 3:1 for qualifying large text.
 - Security (CSP, Zod, no `eval` / `innerHTML`)
 
 ### Pass 5: Business & Psychology
@@ -101,13 +108,9 @@ Serves actual user need, clear conversion path (CTA visible, value above fold), 
 
 **Failure protocol:** Fix → re-deploy → re-run failed pass + all subsequent passes. Never skip.
 
-## Cost (***HARD CAP $1***)
+## Review budget
 
-- A11y tree + axe-core: FREE — use for ALL functional / a11y / layout checks
-- GPT Image 2 vision (2bp × `detail:low`): ~$0.02/page
-- **Homepage/ATF priority:** spend vision budget on homepage above-the-fold FIRST. Only vision-check other pages if homepage passes AND budget remains
-- **Budget math:** homepage 2bp × 3 rounds = ~$0.06. Remaining ~$0.94 for other critical pages. Most sites: 4-6 pages × 2bp × 1 round = ~$0.12 total
-- Previous uncapped approach ($24/run) burned $100 in 9 hours — NEVER again
+Check quota before starting. Keep generation costs separate from internal review. Quota exhaustion leaves unfinished checks pending.
 
 ## Trigger Conditions
 
@@ -118,7 +121,7 @@ Serves actual user need, clear conversion path (CTA visible, value above fold), 
 ## Anti-Patterns
 
 - DO NOT skip breakpoints
-- DO NOT mark verified without GPT Image 2 vision analysis
+- DO NOT mark verified without independent visual review
 - DO NOT implement fixes without re-verifying
-- DO NOT use GPT Image 2 vision for code generation (Claude for that)
+- Keep review and implementation independent
 - DO NOT stop because "it's probably fine"
