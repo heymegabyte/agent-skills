@@ -55,8 +55,10 @@ test('lint reads real summary values and discovers both workflow extensions', t 
   assert.deepEqual(report.info.map(x => x.status), ['drift', 'drift', 'clean', 'clean']);
   assert.equal(report.summary.info_drift, 2);
   assert.ok(result.stdout.includes(drift));
-  assert.equal(report.gates.length, 28);
-  assert.equal(report.summary.pass, 28);
+  assert.equal(report.gates.length, 29);
+  assert.equal(report.summary.pass, 29);
+  assert.equal(report.gates.filter(gate => gate.name === 'preserved-workflow').length, 1);
+  assert.ok(result.calls.includes('node|--test tests/preserved-workflow.test.mjs'));
   assert.equal(report.gates.filter(gate => gate.name === 'theme-tools-skill-integration').length, 1);
   for (const tool of ['node|scripts/sha-pin-actions', 'actionlint|', 'yamllint|']) {
     const line = result.calls.find(s => s.startsWith(tool));
