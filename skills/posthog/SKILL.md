@@ -8,6 +8,8 @@ api-title: PostHog API
 api-version: 1.0.0
 ---
 
+<!-- budget: ~1100 -->
+
 # PostHog API
 
 <!-- commands-collapsed -->

@@ -72,7 +72,8 @@ export function checkContract(id, body) {
 }
 
 function main() {
-  const canonical = discoverSkills(root);
+  // Theme integration applies to root category contracts plus the explicit supplemental map.
+  const canonical = discoverSkills(root).filter(({ dir }) => !dir.startsWith("skills/"));
   const failures = validateMap(readFileSync(join(root, mapPath), "utf8"), canonical.map(({ dir }) => dir));
   for (const { dir, body } of canonical) {
     failures.push(...checkContract(dir, body));

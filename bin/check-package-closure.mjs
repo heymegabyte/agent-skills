@@ -80,11 +80,12 @@ const claudeSkillDirectories = new Set(claudeManifest.skills.map((directory) => 
 
 if (claudeSkillDirectories.size !== claudeManifest.skills.length) throw new Error('Duplicate Claude skills');
 const skills = discoverSkills(ROOT);
-for (const {dir, name, path, referencePaths} of skills) {
+for (const {dir, name, flatFile, path, referencePaths, assetPaths} of skills) {
   if (!claudeSkillDirectories.delete(dir)) throw new Error('Missing Claude skill entry for ' + path);
-  required.add(`.agents/skills/${dir}.md`);
+  required.add(`.agents/skills/${flatFile}`);
   required.add(`.agents/skills/${name}/SKILL.md`);
-  for (const reference of [path, ...referencePaths]) {
+  required.add(`.claude/skills/${name}/SKILL.md`);
+  for (const reference of [path, ...referencePaths, ...assetPaths]) {
     required.add(reference);
     if (!codexFiles.has(reference)) throw new Error('Missing Codex asset ' + reference);
   }

@@ -32,7 +32,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 ## Skills
 
-27 plugin skills. Reference counts include declared submodules and Markdown files in each references directory.
+58 plugin skills. Reference counts include declared submodules and Markdown files in each references directory.
 
 | Skill | Directory | References |
 | --- | --- | --- |
@@ -63,6 +63,37 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`openclaw-integration`](../openclaw-integration/SKILL.md) | `openclaw-integration` | 0 |
 | [`paperclip-operations`](../paperclip-operations/SKILL.md) | `paperclip-operations` | 2 |
 | [`paperclip-stage-verdict`](../paperclip-stage-verdict/SKILL.md) | `paperclip-stage-verdict` | 0 |
+| [`autonomous-service-provisioning`](../skills/autonomous-service-provisioning/SKILL.md) | `skills/autonomous-service-provisioning` | 0 |
+| [`bitwarden`](../skills/bitwarden/SKILL.md) | `skills/bitwarden` | 1 |
+| [`blog-publishing`](../skills/blog-publishing/SKILL.md) | `skills/blog-publishing` | 8 |
+| [`claude-portal`](../skills/claude-portal/SKILL.md) | `skills/claude-portal` | 1 |
+| [`cloudflare-edge-hardening`](../skills/cloudflare-edge-hardening/SKILL.md) | `skills/cloudflare-edge-hardening` | 0 |
+| [`cloudflare-portal`](../skills/cloudflare-portal/SKILL.md) | `skills/cloudflare-portal` | 2 |
+| [`codex-portal`](../skills/codex-portal/SKILL.md) | `skills/codex-portal` | 1 |
+| [`composio-mcp`](../skills/composio-mcp/SKILL.md) | `skills/composio-mcp` | 2 |
+| [`emdash-skills`](../skills/emdash-skills/SKILL.md) | `skills/emdash-skills` | 0 |
+| [`github`](../skills/github/SKILL.md) | `skills/github` | 1 |
+| [`google-portal`](../skills/google-portal/SKILL.md) | `skills/google-portal` | 1 |
+| [`hyperframes`](../skills/hyperframes/SKILL.md) | `skills/hyperframes` | 0 |
+| [`hyperframes-cli`](../skills/hyperframes-cli/SKILL.md) | `skills/hyperframes-cli` | 0 |
+| [`hyperframes-registry`](../skills/hyperframes-registry/SKILL.md) | `skills/hyperframes-registry` | 0 |
+| [`litellm-routing`](../skills/litellm-routing/SKILL.md) | `skills/litellm-routing` | 2 |
+| [`media-use`](../skills/media-use/SKILL.md) | `skills/media-use` | 0 |
+| [`openai`](../skills/openai/SKILL.md) | `skills/openai` | 1 |
+| [`orca-coordination`](../skills/orca-coordination/SKILL.md) | `skills/orca-coordination` | 3 |
+| [`paperclip`](../skills/paperclip/SKILL.md) | `skills/paperclip` | 0 |
+| [`paperclip-coordination`](../skills/paperclip-coordination/SKILL.md) | `skills/paperclip-coordination` | 3 |
+| [`posthog`](../skills/posthog/SKILL.md) | `skills/posthog` | 1 |
+| [`remotion-to-hyperframes`](../skills/remotion-to-hyperframes/SKILL.md) | `skills/remotion-to-hyperframes` | 0 |
+| [`resend`](../skills/resend/SKILL.md) | `skills/resend` | 1 |
+| [`square`](../skills/square/SKILL.md) | `skills/square` | 1 |
+| [`stripe`](../skills/stripe/SKILL.md) | `skills/stripe` | 1 |
+| [`swarmlink`](../skills/swarmlink/SKILL.md) | `skills/swarmlink` | 3 |
+| [`tdd-and-verification`](../skills/tdd-and-verification/SKILL.md) | `skills/tdd-and-verification` | 15 |
+| [`theme-tools-streamlined-migration`](../skills/theme-tools-streamlined-migration/SKILL.md) | `skills/theme-tools-streamlined-migration` | 0 |
+| [`tri-harness-deepseek-ollama-routing`](../skills/tri-harness-deepseek-ollama-routing/SKILL.md) | `skills/tri-harness-deepseek-ollama-routing` | 0 |
+| [`twilio`](../skills/twilio/SKILL.md) | `skills/twilio` | 1 |
+| [`voicekit-orchestration`](../skills/voicekit-orchestration/SKILL.md) | `skills/voicekit-orchestration` | 0 |
 
 ## Rules
 
@@ -523,7 +554,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-247 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+248 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -744,6 +775,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`sync-llms.mjs`](../bin/sync-llms.mjs)
 - [`sync-mirrors.mjs`](../bin/sync-mirrors.mjs)
 - [`sync-paperclip-fleet.mjs`](../bin/sync-paperclip-fleet.mjs)
+- [`sync-release-catalog.mjs`](../bin/sync-release-catalog.mjs)
 - [`sync-run-the-loop.mjs`](../bin/sync-run-the-loop.mjs)
 - [`theme-tools-control-plane-adapter.ts`](../bin/theme-tools-control-plane-adapter.ts)
 - [`theme-tools-release-chain.ts`](../bin/theme-tools-release-chain.ts)

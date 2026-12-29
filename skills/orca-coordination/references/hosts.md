@@ -1,0 +1,61 @@
+# Host, skills and connector configuration
+
+Treat each host and account as a separate deployment. These instructions complement [Orca's registry](https://orca.dev/docs/cli/skills), [MCP servers](https://orca.dev/docs/agents/mcp-servers) and the installed CLI. Replace `ORCA` with the trusted executable for this session.
+
+## Prepare one host
+
+- Check `ORCA host list --json`, the current project and the intended worktree. Respect user-selected machines. Use exact IDs if two host kinds have the same label. Verify the branch, base revision, workspace and installed agent on that host. Plain folder workspaces have no automatic Git isolation.
+- On paired servers compare `ORCA project setups --environment local --json` with `ORCA project setups --environment {server-id} --json`. For a new federated worktree require a matching project ID, a ready non-folder setup, a repo ID and a host local to the answering server. Use its `--repo id:{repo-id}` with `--on {server-id}` and a supported new worktree mode. For an existing workspace use its full server-side worktree selector. Later inspections route by Dispatch. An SSH target behind the server cannot be substituted for a local setup. See [orchestration placement](https://orca.dev/docs/cli/orchestration).
+- Keep [remote servers](https://orca.dev/docs/remote-servers) on an authorized private network. Each execution host needs its own CLI installation, accounts and sign-ins. Do not expose a remote runtime or pairing links publicly. [Antigravity](https://orca.dev/docs/agents/antigravity) and Gemini CLI have different agent IDs. Use a local supported host for supervised Antigravity workers. The documented trust preparation does not cover SSH.
+- Before creating a child inspect the primary checkout's `.worktreeinclude`, shared directories and archive scripts, plus the child's prospective `orca.yaml` setup and tabs. Keep credentials and writable database directories out of copies and shared directories. Use [host secrets](https://orca.dev/docs/model/secrets-and-environment) only where every receiving process is authorized. Never put keys in a prompt, worktree comment, project file, shared skill or worker receipt.
+
+## Install and refresh selectively
+
+```text
+ORCA skills list
+ORCA skills install --local --skill orca-cli --skill orchestration --dry-run
+ORCA skills update --all --dry-run
+```
+
+Review the printed locations. When authorized, install only the missing bundled skills using the same local options without `--dry-run`. Select existing project agent folders as needed. Keep custom skills such as `orca-coordination` separate from Orca's managed stubs. Preserve modified files and use the published revision of this package in each target repository. Run the dry run on each SSH, WSL and remote host. Verify actual discovery in new agent sessions. Never assume a portal account was changed by a local install.
+
+| Need | Installed guide to load on demand with `ORCA skills get` |
+|---|---|
+| Workspace, terminals, browser, files or scheduling | `orca-cli` |
+| Supervised workers and task graph | `orchestration --full` |
+| Native desktop UI | `orca-computer-use` |
+| Linear issues | `orca-linear` |
+| Authorized iOS simulator or Android test device | `orca-emulator` or `orca-emulator-android` |
+| Workspace isolation recipes | `orca-per-workspace-env` |
+| Extension development | `orca-plugin-authoring` |
+
+## Apply a single route per operation
+
+Use Paperclip's governed connections inside its runs. Within permitted routes, prefer the primary Cloudflare MCP for supported actions. A [Cloudflare API MCP](https://github.com/cloudflare/mcp) controls Cloudflare resources. Reaching another service through Cloudflare requires a configured gateway that actually exposes it. Check the endpoint's tool inventory before choosing it.
+
+| Need | Route and evidence |
+|---|---|
+| Cloudflare change | Resolve the account and resource with a read, confirm the exact change and delegation limits, execute once and read the resulting state. |
+| Repository checks or linked issues | Prefer authorized native [hosted reviews](https://orca.dev/docs/review/github), [Linear](https://orca.dev/docs/review/linear) or [Jira](https://orca.dev/docs/review/jira) if the worktree link, scope or review context materially helps. Resolve a single authoritative task and link external IDs without mirroring every update. |
+| Other app covered by Composio | Use the approved [LiteLLM MCP gateway](https://docs.litellm.ai/docs/mcp) and discover the actual Composio tools, including gateway prefixes. Verify the intended user, connected account, project, tool schema and access. For the search-based interface use its returned session ID and schema lookup before execution. For a limited toolkit call only the advertised tools. Keep [per-user session endpoints](https://docs.composio.dev/docs/sessions-via-mcp) and credentials private. |
+| UI-only workflow | Prefer the user's specified, authorized Browser MCP or computer-use tool. Check account and target visually, inspect, act once and inspect again. For Orca's browser select the intended worktree, tab and profile. For desktop actions check `ORCA computer permissions --json` and `ORCA computer capabilities --json`. Hand sensitive sign-in steps to the person. Keep screenshots and page details free of unrelated data. |
+
+In Settings → MCP servers (or Skills & MCP), choose the execution host. Inspect **In your agents** and repository entries before adding an endpoint. Select the relevant agents and only the necessary workspaces. Review **Workspaces added later**. Avoid sharing one sign-in across different principals. Prefer URL servers that can authenticate securely. A command server with shared process mode does not run in the workspace directory.
+
+Orca's **Copy from** copies definitions without credentials. **Move to Orca** edits original settings. Avoid migration or a second registration until you have reconciled both inventories. For Antigravity terminal, Orca can request consent to manage its own entries in the CLI's file. Antigravity chat obtains servers at launch. Recheck a structured chat with `/mcp` and restart only idle terminals when needed. Test a harmless scoped read from the actual consuming session. The probe's server count cannot establish this.
+
+For [bots](https://orca.dev/docs/bots/security), restrict requesters and tool grants individually. **Your MCP servers** is off by default and can expose broad host access if enabled. Keep bot-specific connectors separate. A [direct Composio key for an Orca bot](https://orca.dev/docs/bots/connectors) creates a separate route. Keep Composio behind the approved LiteLLM path here. Review chat permission mode, bot scopes and connector identity before accepting requests.
+
+## Keep schedules independent
+
+List existing jobs with `ORCA automations list --json` and compare them with Paperclip routines. When an explicitly requested job belongs in Orca, start with a [disabled definition](https://orca.dev/docs/cli/automations). This illustrative command saves a schedule and therefore requires an authorized target.
+
+```text
+ORCA automations create --name "Review integration drift" --trigger weekdays --time 09:00 --timezone {iana-zone} --prompt "Compare installed project skills with the approved manifest. Report discrepancies privately. Make no changes." --provider codex --repo id:{repo-id} --disabled --json
+```
+
+Inspect `ORCA automations show {automation-id} --json` for the intended host, provider, target, prompt, timezone and disabled state. Where available, configure an approved read-only precheck to skip scheduled runs without work. Manual runs do not enforce that precheck. Inspect `ORCA automations runs --id {automation-id} --json` for skips and actual results. Keep a single scheduler for this task.
+
+## Verify a rollout
+
+In a trusted test workspace, have one authorized agent read a harmless project fact. Record the execution host, client type, scope, expected route and redacted result. Check a second, excluded workspace against the permission display. Confirm the same skills are discoverable on each intended client. If access is too broad, undo only the affected assignment, refresh the appropriate session and verify again. Never widen grants to cure a missing capability.

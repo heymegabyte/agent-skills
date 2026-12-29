@@ -111,6 +111,99 @@
     },
     {
       "path": "paperclip-stage-verdict/SKILL.md"
+    },
+    {
+      "path": "skills/autonomous-service-provisioning/SKILL.md"
+    },
+    {
+      "path": "skills/bitwarden/SKILL.md"
+    },
+    {
+      "path": "skills/blog-publishing/SKILL.md"
+    },
+    {
+      "path": "skills/claude-portal/SKILL.md"
+    },
+    {
+      "path": "skills/cloudflare-edge-hardening/SKILL.md"
+    },
+    {
+      "path": "skills/cloudflare-portal/SKILL.md"
+    },
+    {
+      "path": "skills/codex-portal/SKILL.md"
+    },
+    {
+      "path": "skills/composio-mcp/SKILL.md"
+    },
+    {
+      "path": "skills/emdash-skills/SKILL.md"
+    },
+    {
+      "path": "skills/github/SKILL.md"
+    },
+    {
+      "path": "skills/google-portal/SKILL.md"
+    },
+    {
+      "path": "skills/hyperframes/SKILL.md"
+    },
+    {
+      "path": "skills/hyperframes-cli/SKILL.md"
+    },
+    {
+      "path": "skills/hyperframes-registry/SKILL.md"
+    },
+    {
+      "path": "skills/litellm-routing/SKILL.md"
+    },
+    {
+      "path": "skills/media-use/SKILL.md"
+    },
+    {
+      "path": "skills/openai/SKILL.md"
+    },
+    {
+      "path": "skills/orca-coordination/SKILL.md"
+    },
+    {
+      "path": "skills/paperclip/SKILL.md"
+    },
+    {
+      "path": "skills/paperclip-coordination/SKILL.md"
+    },
+    {
+      "path": "skills/posthog/SKILL.md"
+    },
+    {
+      "path": "skills/remotion-to-hyperframes/SKILL.md"
+    },
+    {
+      "path": "skills/resend/SKILL.md"
+    },
+    {
+      "path": "skills/square/SKILL.md"
+    },
+    {
+      "path": "skills/stripe/SKILL.md"
+    },
+    {
+      "path": "skills/swarmlink/SKILL.md"
+    },
+    {
+      "path": "skills/tdd-and-verification/SKILL.md"
+    },
+    {
+      "path": "skills/theme-tools-streamlined-migration/SKILL.md"
+    },
+    {
+      "path": "skills/tri-harness-deepseek-ollama-routing/SKILL.md"
+    },
+    {
+      "path": "skills/twilio/SKILL.md"
+    },
+    {
+      "path": "skills/voicekit-orchestration/SKILL.md"
     }
   ]
 }

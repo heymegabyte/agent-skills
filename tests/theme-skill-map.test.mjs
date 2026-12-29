@@ -6,7 +6,7 @@ import { checkContract, validateMap } from "../bin/check-theme-tools-skill-integ
 import { discoverSkills } from "../bin/lib/skill-catalog.mjs";
 
 const raw = readFileSync(new URL("../config/theme-tools-skill-map.json", import.meta.url), "utf8");
-const canonical = discoverSkills(resolve(import.meta.dirname, "..")).map(({ dir }) => dir);
+const canonical = discoverSkills(resolve(import.meta.dirname, "..")).filter(({ dir }) => !dir.startsWith("skills/")).map(({ dir }) => dir);
 const validate = (source) => validateMap(source, canonical);
 
 test("real map covers the catalog and uses the testing package manifest name", () => {

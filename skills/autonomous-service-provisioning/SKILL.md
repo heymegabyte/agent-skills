@@ -23,6 +23,8 @@ paths:
   - "concern:identity-knowledge-integrations"
 ---
 
+<!-- budget: ~2400 -->
+
 # Autonomous Service Provisioning
 
 ## Periodic resource cleanup

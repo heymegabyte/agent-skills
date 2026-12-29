@@ -8,6 +8,8 @@ api-title: Square
 api-version: 2.0
 ---
 
+<!-- budget: ~1200 -->
+
 # Square
 
 <!-- commands-collapsed -->

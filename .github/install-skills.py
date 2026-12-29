@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -112,13 +113,18 @@ def main():
             configs.append(((SOURCE / name).read_bytes(), path))
 
     manifest = json.loads((SOURCE / ".claude-plugin/plugin.json").read_text())
+    if not all(isinstance(value, str) and re.fullmatch(r"\./(?:skills/)?[a-z0-9]+(?:-[a-z0-9]+)*", value)
+               for value in manifest["skills"]):
+        raise ValueError("Invalid manifest skill path")
     skills = [Path(value) for value in manifest["skills"]]
     if not skills or len(set(skills)) != len(skills):
         raise ValueError("Expected distinct manifest skills")
     for skill in skills:
-        if len(skill.parts) != 1 or skill.name == ".." or not (SOURCE / skill / "SKILL.md").is_file():
+        entry = SOURCE / skill / "SKILL.md"
+        if any((SOURCE / parent).is_symlink() for parent in skill.parents) or entry.parent.is_symlink() or entry.is_symlink() or not entry.is_file():
             raise ValueError("Missing or invalid manifest skill")
-    roots = [*skills, *SHARED]
+    # SHARED already stages skills/ once, including its checked compatibility aliases.
+    roots = [skill for skill in skills if len(skill.parts) == 1] + list(SHARED)
     if tool in ("all", "claude"):
         roots.append(".claude-plugin")
     if target == SOURCE or any(SOURCE / root in (target, *target.parents) for root in roots):

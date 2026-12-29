@@ -8,6 +8,8 @@ api-title: GitHub v3 REST API
 api-version: 1.1.4
 ---
 
+<!-- budget: ~1100 -->
+
 # GitHub v3 REST API
 
 <!-- commands-collapsed -->

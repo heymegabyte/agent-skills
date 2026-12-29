@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
+import { discoverSkills } from '../bin/lib/skill-catalog.mjs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+const releaseCount = discoverSkills(fileURLToPath(new URL('../', import.meta.url))).length;
 const cli = new URL('../bin/skill-quality-scores.mjs', import.meta.url);
 const run = (...args) => spawnSync(process.execPath, [fileURLToPath(cli), ...args], { encoding: 'utf8' });
 
-test('score the same 27 skills as the harness without assigning named extensions a pack penalty', () => {
+test('score the same skills as the harness without assigning named extensions a pack penalty', () => {
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Skills scanned: 27\b/);
+  assert.match(result.stdout, new RegExp('Skills scanned: ' + releaseCount + '\\b'));
   assert.match(result.stdout, /Max possible: 23/);
   assert.match(result.stdout, /openclaw-integration[^\n]+N\/A/);
   assert.doesNotMatch(result.stdout, /\/18\b/);

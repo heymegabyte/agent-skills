@@ -40,8 +40,8 @@ export function measure(skills) {
   if (!skills.length) return compareCounts([], []);
   const settings = { cwd: root, encoding: 'utf8', timeout: 60000 };
   execFileSync(process.execPath, ['bin/gen-codex-skills.mjs', '--check'], settings);
-  const paths = skills.map(({ path, dir, name }) => [
-    path, '.agents/skills/' + dir + '.md', '.agents/skills/' + name + '/SKILL.md',
+  const paths = skills.map(({ path, flatFile, name }) => [
+    path, '.agents/skills/' + flatFile, '.agents/skills/' + name + '/SKILL.md',
   ]);
   const output = execFileSync('python3', ['-I', '-B', '-c', program], {
     ...settings, input: JSON.stringify(paths),

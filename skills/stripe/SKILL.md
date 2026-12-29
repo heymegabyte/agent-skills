@@ -8,6 +8,8 @@ api-title: Stripe API
 api-version: 2026-05-27.dahlia
 ---
 
+<!-- budget: ~1500 -->
+
 # Stripe API
 
 <!-- commands-collapsed -->

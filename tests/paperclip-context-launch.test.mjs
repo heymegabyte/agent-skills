@@ -43,7 +43,7 @@ function setup(t) {
   });
   const startup = join(base, 'startup');
   writeFileSync(startup, 'exit 36\n');
-  function run(args = [node, server, root], runId = id, command = script) {
+  function run(args = [node, server, root], runId = id, command = script, input) {
     const result = spawnSync(command, args, {
       env: {
         PATH: '/usr/bin:/bin',
@@ -52,7 +52,9 @@ function setup(t) {
         PAPERCLIP_RUN_ID: runId,
         CONTEXT_MODE_DATA_DIR: base,
       },
-      input: 'protocol input\n',
+      // Invalid invocations exit before reading stdin. Only the positive test
+      // sends a frame so a pipe-close race cannot mask a real rejection.
+      input,
       encoding: 'utf8',
       timeout: 5000,
     });
@@ -70,7 +72,7 @@ function rejected(result) {
 test('private run state survives reuse and keeps stdio, arguments and exit status', (t) => {
   const { root, run } = setup(t);
   for (const key of [id, id, id.replace('0', '9')]) {
-    const result = run(undefined, key);
+    const result = run(undefined, key, undefined, 'protocol input\n');
     assert.equal(result.status, 17, result.stderr);
     assert.equal(result.stderr, '');
     const directory = join(root, key);

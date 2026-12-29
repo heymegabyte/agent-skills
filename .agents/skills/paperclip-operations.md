@@ -13,7 +13,9 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Paperclip operations
 
-<!-- budget: ~2600 -->
+<!-- budget: ~3300 -->
+
+For Assistant MCP, managed connectors or company skill sync, use [Paperclip coordination](../../skills/paperclip-coordination/SKILL.md) with the deployed agent contract. For supervised work on a verified Stably Orca host use [Orca coordination](../../skills/orca-coordination/SKILL.md). If Orca is unavailable, retain Paperclip ownership and work through an authorized native team or serially. Reconcile any outstanding dispatch first.
 
 Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
 

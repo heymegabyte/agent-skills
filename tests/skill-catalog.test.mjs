@@ -246,7 +246,8 @@ test('both generators reject linked sources and references before refresh', t =>
   const before = statSync(mirror).mtimeMs;
   for (const path of ['01-operating-system', '01-operating-system/SKILL.md', 'paperclip-operations',
     '07-quality-and-verification/accessibility-gate.md', 'mcp-estate-control-plane/references',
-    'mcp-estate-control-plane/references/architecture.md']) {
+    'mcp-estate-control-plane/references/architecture.md', 'skills/github/client.ts', 'skills/github/references',
+    'skills/github/SKILL.md', 'skills']) {
     const file = join(cwd, path);
     const saved = join(cwd, 'saved');
     renameSync(file, saved);
@@ -358,4 +359,126 @@ test('mirror provenance must be in the opening header and the banner must follow
     assert.match(runResult.stderr, /manually maintained/);
     assert.equal(read(target), edited);
   }
+});
+
+test('release discovery includes each real nested skill and skips only canonical aliases', async () => {
+  const { discoverSkills } = await import('../bin/lib/skill-catalog.mjs');
+  const { readdirSync } = await import('node:fs');
+  const nested = readdirSync(join(root, 'skills'), { withFileTypes: true })
+    .filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules')
+    .map(e => 'skills/' + e.name).sort();
+  const release = discoverSkills(root);
+  assert.ok(nested.includes('skills/bitwarden'));
+  assert.deepEqual(release.filter(s => s.dir.startsWith('skills/')).map(s => s.dir), nested);
+  assert.deepEqual(plugin.skills, release.map(s => './' + s.dir));
+  const codex = JSON.parse(read(join(root, '.codex-plugin/plugin.json')));
+  for (const skill of release) {
+    for (const asset of skill.assetPaths) assert.ok(codex.files.includes(asset), asset);
+    const relative = join('skills', skill.name, 'SKILL.md');
+    assert.equal(read(join(root, '.claude', relative)), read(join(root, '.agents', relative)));
+  }
+});
+
+test('new nested skill rebases parent, reference and script links in both project clients', t => {
+  const cwd = fixture(t);
+  const source = join(cwd, 'skills/new-tool');
+  mkdirSync(join(source, 'references'), { recursive: true });
+  mkdirSync(join(source, 'scripts'));
+  writeFileSync(join(source, 'references/test.md'), 'Test.\n');
+  writeFileSync(join(source, 'scripts/test.py'), '# Test.\n');
+  writeFileSync(join(source, 'SKILL.md'), [
+    '---', 'name: new-tool', 'description: Test.', '---', '[Guide](./references/test.md#one)',
+    '[Root](../../paperclip-operations/SKILL.md)', '[Peer](../paperclip/SKILL.md)',
+    '[Script](scripts/test.py)', '[HTTP](https://example.org/file.md)',
+  ].join('\n'));
+  const result = run(cwd, 'codex-skills');
+  assert.equal(result.status, 0, result.stderr);
+  for (const client of ['.agents', '.claude']) {
+    const text = read(join(cwd, client, 'skills/new-tool/SKILL.md'));
+    assert.ok(text.includes('[Guide](../../../skills/new-tool/references/test.md#one)'));
+    assert.ok(text.includes('[Root](../../../paperclip-operations/SKILL.md)'));
+    assert.ok(text.includes('[Peer](../../../skills/paperclip/SKILL.md)'));
+    assert.ok(text.includes('[Script](../../../skills/new-tool/scripts/test.py)'));
+    assert.ok(text.includes('[HTTP](https://example.org/file.md)'));
+  }
+  rmSync(source, { recursive: true });
+  assert.equal(run(cwd, 'codex-skills').status, 0);
+  for (const client of ['.agents', '.claude']) {
+    assert.throws(() => read(join(cwd, client, 'skills/new-tool/SKILL.md')), { code: 'ENOENT' });
+  }
+});
+
+test('reject nested source conflicts and preflight both project directories before writing', t => {
+  const cwd = fixture(t);
+  const skills = join(cwd, 'skills');
+  mkdirSync(skills, { recursive: true });
+  symlinkSync('../01-operating-system', join(skills, 'operating-system'));
+  assert.equal(run(cwd, 'codex-skills').status, 0);
+  const canonical = join(cwd, '.agents/skills/operating-system/SKILL.md');
+  const before = read(canonical);
+  const source = join(cwd, '01-operating-system/SKILL.md');
+  writeFileSync(source, read(source) + '\nChange.\n');
+  const conflict = join(skills, 'operating-system');
+  rmSync(conflict);
+  symlinkSync('/outside', conflict);
+  assert.match(run(cwd, 'codex-skills').stderr, /Symlink/);
+  rmSync(conflict);
+  mkdirSync(conflict);
+  writeFileSync(join(conflict, 'SKILL.md'), read(source));
+  assert.match(run(cwd, 'codex-skills').stderr, /Duplicate skill name/);
+  rmSync(conflict, { recursive: true });
+  const numbered = join(skills, '01-operating-system');
+  mkdirSync(numbered);
+  writeFileSync(join(numbered, 'SKILL.md'), '---\nname: 01-operating-system\ndescription: Test.\n---\n');
+  assert.match(run(cwd, 'codex-skills').stderr, /Duplicate flat skill filename/);
+  rmSync(numbered, { recursive: true });
+  const linked = join(skills, 'bitwarden', 'linked-script.py');
+  symlinkSync(source, linked);
+  assert.match(run(cwd, 'codex-skills').stderr, /Symlink/);
+  rmSync(linked);
+  const peer = join(cwd, '.claude/skills/operating-system/SKILL.md');
+  writeFileSync(peer, 'manual');
+  assert.match(run(cwd, 'codex-skills').stderr, /manually maintained/);
+  rmSync(peer);
+  symlinkSync(canonical, peer);
+  assert.match(run(cwd, 'codex-skills').stderr, /Symlink/);
+  assert.equal(read(canonical), before);
+});
+
+test('adding a nested skill reconciles release lists without altering unrelated metadata', t => {
+  const cwd = fixture(t);
+  for (const path of ['bin/sync-release-catalog.mjs', 'package.json', 'jsr.json', 'llms.txt']) {
+    copyFixture(join(root, path), join(cwd, path));
+  }
+  const sync = (...args) => spawnSync(process.execPath, ['bin/sync-release-catalog.mjs', ...args], { cwd, encoding: 'utf8' });
+  const file = join(cwd, '.claude-plugin/plugin.json');
+  const before = read(file);
+  const temp = join(cwd, 'skills/temporary-example');
+  mkdirSync(temp);
+  writeFileSync(join(temp, 'SKILL.md'), '---\nname: temporary-example\ndescription: New skill\n---\nExample\n');
+  assert.equal(sync('--check').status, 1);
+  assert.equal(sync('--writ').status, 2);
+  assert.equal(read(file), before);
+  const guide = join(cwd, 'llms.txt');
+  renameSync(guide, guide + '.old');
+  symlinkSync(guide + '.old', guide);
+  assert.equal(sync('--write').status, 1);
+  assert.equal(read(file), before);
+  rmSync(guide);
+  renameSync(guide + '.old', guide);
+  const wrote = sync('--write');
+  assert.equal(wrote.status, 0, wrote.stderr);
+  const updated = JSON.parse(read(file));
+  assert.ok(updated.skills.includes('./skills/temporary-example'));
+  assert.deepEqual({ ...updated, skills: plugin.skills }, plugin);
+  assert.ok(read(guide).includes('](skills/temporary-example/SKILL.md)'));
+  for (const list of [JSON.parse(read(join(cwd, 'package.json'))).files, JSON.parse(read(join(cwd, 'jsr.json'))).publish.include]) {
+    assert.ok(list.includes('skills/temporary-example/**'));
+    assert.ok(list.includes('.claude/skills/**'));
+    assert.ok(!list.includes('skills/operating-system/**'));
+  }
+  const timestamp = statSync(file, { bigint: true }).mtimeNs;
+  assert.equal(sync('--write').status, 0);
+  assert.equal(sync('--check').status, 0);
+  assert.equal(statSync(file, { bigint: true }).mtimeNs, timestamp);
 });

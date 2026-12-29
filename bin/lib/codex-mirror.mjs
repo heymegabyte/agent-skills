@@ -9,6 +9,6 @@ export function isGeneratedMirror(text) {
   if (lines[0] !== '---') return false;
   const end = lines.indexOf('---', 1);
   if (end < 3 || lines[end - 2] !== 'metadata:') return false;
-  if (!/^  source: "[a-z0-9-]+\/SKILL\.md \(heymegabyte\/agent-skills\)"$/.test(lines[end - 1])) return false;
+  if (!/^  source: "(?:skills\/)?[a-z0-9-]+\/SKILL\.md \(heymegabyte\/agent-skills\)"$/.test(lines[end - 1])) return false;
   return lines[end + 1] === '' && BANNER.split('\n').every((line, i) => lines[end + 2 + i] === line);
 }

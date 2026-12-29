@@ -4,6 +4,8 @@ description: "Use when a request names the paperclip skill for company operation
 version: "2.2.0"
 ---
 
+<!-- budget: ~400 -->
+
 # Paperclip operations
 
 Load [Daytona delegation](../../paperclip-operations/references/daytona.md) before assigning or operating a cloud workspace. Confirm an active funding reservation before any sandbox allocation.

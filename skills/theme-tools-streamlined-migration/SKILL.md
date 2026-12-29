@@ -4,6 +4,8 @@ description: "Use when migrating a repository to a theme.tools consumer, extract
 metadata:
   version: "2.0.0"
 ---
+
+<!-- budget: ~1300 -->
 # Migrate a consumer to theme.tools
 
 ## Establish ownership

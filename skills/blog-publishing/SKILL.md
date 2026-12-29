@@ -13,6 +13,8 @@ pack: "content"
 stage: stable
 ---
 
+<!-- budget: ~3600 -->
+
 # Shared Research-Driven Blog Publishing (`@theme.tools/blog`)
 
 Canonical skill for producing, verifying, rendering, and authoring reference-grade editorial articles across the Megabyte Labs ecosystem (`theme.tools`, `ui.theme.tools`, and adopting site repositories).

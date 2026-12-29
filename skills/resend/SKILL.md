@@ -8,6 +8,8 @@ api-title: Resend
 api-version: 1.5.0
 ---
 
+<!-- budget: ~1100 -->
+
 # Resend
 
 <!-- commands-collapsed -->

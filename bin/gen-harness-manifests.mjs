@@ -264,7 +264,8 @@ async function main() {
     skills: './.agents/skills/',
     version,
     instructions: 'Load rules/ directory as standing instructions. Load skill files and their references on demand.',
-    files: [...new Set([...alwaysLoadRules, ...skillPaths, ...skills.flatMap((skill) => skill.referencePaths)])],
+    files: [...new Set([...alwaysLoadRules, ...skillPaths, ...skills.flatMap(skill => skill.referencePaths),
+      ...skills.flatMap(skill => skill.assetPaths)])],
   };
 
   // ── 2. .opencode/config.json ─────────────────────────────────────────────────

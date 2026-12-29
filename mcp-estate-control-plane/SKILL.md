@@ -13,7 +13,7 @@ triggers:
 
 # MCP Estate Control Plane
 
-<!-- budget: ~2000 -->
+<!-- budget: ~2300 -->
 
 Use `heymegabyte/mcp.megabyte.space` for intended routes and grants. Read its current `AGENTS.md`, registry and relevant OpenSpec change. Compare with authorized live inventory before claiming an upstream is enabled. Report missing live evidence explicitly.
 
@@ -28,7 +28,9 @@ Use `heymegabyte/mcp.megabyte.space` for intended routes and grants. Read its cu
 
 ## Routing contract
 
-Choose the endpoint by caller and risk. Never fall back to a broader portal when selection or authorization fails.
+For multi-client work start with [Swarmlink](../skills/swarmlink/SKILL.md). For [Composio](../skills/composio-mcp/SKILL.md) use the approved operator-only [LiteLLM route](../skills/litellm-routing/SKILL.md) with per-human OAuth. Keep it out of portal profiles and shared worker credentials. Use [Cloudflare portal checks](../skills/cloudflare-portal/SKILL.md) to distinguish upstream registration from a working grant.
+
+Choose the endpoint by caller and risk. Verify deployment, membership and purpose before using any profile in this historical matrix. Never fall back to a broader portal when selection or authorization fails.
 
 | Caller and purpose | Endpoint | Access |
 | --- | --- | --- |
@@ -39,15 +41,15 @@ Choose the endpoint by caller and risk. Never fall back to a broader portal when
 | Human promotion checks | `https://canary.mcp.megabyte.space/mcp` | Explicit installation |
 
 - Put shared remote HTTP servers behind [Cloudflare MCP portals](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/) for centralized policy, OAuth and audit. Keep host GUI, BrowserMCP, filesystem and shell tools local and lazy.
-- The primary, operations, automation and canary portals use [Code Mode](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#code-mode) by default (`default_on`). Check live policy before reconciling older registry or Terraform settings.
+- The primary portal uses [Code Mode](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#code-mode) by default (`default_on`). Check live policy before reconciling older registry or Terraform settings.
 - A bare `/mcp` URL inherits portal policy. Under `default_on`, `?codemode=off` opts out for that client. Verify the effective URL and tool discovery separately from profile labels. Preserve all access restrictions.
 - Keep Cloudflare API Code Mode direct. Avoid nesting it in portal Code Mode.
 - Use [LiteLLM](https://docs.litellm.ai/docs/proxy/access_management/mcp) for model routing and scoped application execution. Check `require_key_mcp_access_defined` and assign model-only keys the estate's `no-mcp-servers` group.
 - Preserve caller identity at both authorization decisions before combining planes. Managed app connectors need separate endpoint and scope qualification.
-- Select by host class and client kind in `generated/profiles/index.json`. The `macos-human`, `ubuntu-human`, `macos-automation` and `ubuntu-automation` manifests are `canary-opt-in`.
+- If supported, select by host class and client kind in `generated/profiles/index.json`. The `macos-human`, `ubuntu-human`, `macos-automation` and `ubuntu-automation` manifests are `canary-opt-in`.
 - The `canary-human`, `sandbox-human` and `ops-human` profiles are `explicit-only`. Reject selector or source digest drift. Keep machine Infisical projects and tokens separate.
 - Record registration separately from authorization. Public GitHub endpoint or repository discovery grants no portal, server, tool or profile access. Require a reviewed grant and live authorization evidence.
-- Brandfetch is a paid read, default-disabled and canary-only with per-human OAuth/DCR. Allow only `brand_search`, `get_brand_data`, `get_brand_context` and `build_logo_urls`. Recheck new tools before any grant.
+- Treat Brandfetch as a paid read, default-disabled and canary-only by policy even if advertised elsewhere with per-human OAuth/DCR. Allow only `brand_search`, `get_brand_data`, `get_brand_context` and `build_logo_urls`. Recheck new tools before any grant.
 
 ## Clean up duplicate registrations
 

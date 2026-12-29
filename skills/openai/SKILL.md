@@ -8,6 +8,8 @@ api-title: OpenAI API
 api-version: 2.3.0
 ---
 
+<!-- budget: ~1100 -->
+
 # OpenAI API
 
 <!-- commands-collapsed -->

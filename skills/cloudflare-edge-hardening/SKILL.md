@@ -4,6 +4,8 @@ description: "Use when auditing or configuring Cloudflare zone security, WAF rul
 metadata:
   version: "1.1.0"
 ---
+
+<!-- budget: ~1500 -->
 # Audit Cloudflare edge policy
 
 ## Establish scope

@@ -8,6 +8,8 @@ api-title: Bitwarden Public API
 api-version: 1.0.0
 ---
 
+<!-- budget: ~1500 -->
+
 # Bitwarden Public API
 
 <!-- commands-collapsed -->

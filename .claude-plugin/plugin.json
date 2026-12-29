@@ -52,8 +52,41 @@
     "./mcp-estate-control-plane",
     "./openclaw-integration",
     "./paperclip-operations",
-    "./paperclip-stage-verdict"
+    "./paperclip-stage-verdict",
+    "./skills/autonomous-service-provisioning",
+    "./skills/bitwarden",
+    "./skills/blog-publishing",
+    "./skills/claude-portal",
+    "./skills/cloudflare-edge-hardening",
+    "./skills/cloudflare-portal",
+    "./skills/codex-portal",
+    "./skills/composio-mcp",
+    "./skills/emdash-skills",
+    "./skills/github",
+    "./skills/google-portal",
+    "./skills/hyperframes",
+    "./skills/hyperframes-cli",
+    "./skills/hyperframes-registry",
+    "./skills/litellm-routing",
+    "./skills/media-use",
+    "./skills/openai",
+    "./skills/orca-coordination",
+    "./skills/paperclip",
+    "./skills/paperclip-coordination",
+    "./skills/posthog",
+    "./skills/remotion-to-hyperframes",
+    "./skills/resend",
+    "./skills/square",
+    "./skills/stripe",
+    "./skills/swarmlink",
+    "./skills/tdd-and-verification",
+    "./skills/theme-tools-streamlined-migration",
+    "./skills/tri-harness-deepseek-ollama-routing",
+    "./skills/twilio",
+    "./skills/voicekit-orchestration"
   ],
   "lspServers": "./.claude-plugin/.lsp.json",
-  "outputStyles": ["./output-styles/emdash-concise.md"]
+  "outputStyles": [
+    "./output-styles/emdash-concise.md"
+  ]
 }

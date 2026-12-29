@@ -30,7 +30,7 @@ paths:
 
 # 09 — Brand and Content System
 
-<!-- budget: ~3000 -->
+<!-- budget: ~3300 -->
 
 Use approved artwork, source pages and customer evidence to define the brand’s visual language, copy and publishing checks.
 

@@ -4,6 +4,8 @@ description: "Use when planning VoiceKit speech synthesis, podcast conversations
 metadata:
   version: "1.0.1"
 ---
+
+<!-- budget: ~1600 -->
 # VoiceKit voice agents, podcast conversations and synthesis
 
 ## Choose the voice route

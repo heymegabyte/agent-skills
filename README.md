@@ -100,6 +100,12 @@ Check what the active client loads using the [instruction discovery guide](CONVE
 
 See the [portability reference](reference/multi-harness-portability.md) for native discovery paths, duplicate names and project context. From a source checkout run `npm run check:catalog` to verify the release entries and archive.
 
+### Shared skills for web clients
+
+Use [Swarmlink](skills/swarmlink/SKILL.md) to coordinate Paperclip and optional Orca workers. This checkout exposes the catalog through `.agents/skills/` for Codex and Antigravity, `.claude/skills/` for Claude Code, and the plugin manifests. Start a fresh session with this revision attached. Verify one skill and one linked resource. For account-wide use follow the [Codex](skills/codex-portal/SKILL.md), [Claude](skills/claude-portal/SKILL.md) or [Google](skills/google-portal/SKILL.md) instructions. Gemini Apps needs a separate import.
+
+Keep the [primary Cloudflare portal](skills/cloudflare-portal/SKILL.md) separate from [Composio on LiteLLM](skills/composio-mcp/SKILL.md). Credentials and approvals stay with each client. For a host without Orca see [fallback and recovery](skills/orca-coordination/SKILL.md). After changing a source skill run `npm run generate:catalog` and `node bin/sync-release-catalog.mjs --check`.
+
 ## Cross-Platform Support (37 variants)
 
 The [platform manifest](platforms.json) counts tracked files and directories, including compatibility formats. A client can have several entries. Check the client’s discovery rules and the contents of your installation before relying on a file.

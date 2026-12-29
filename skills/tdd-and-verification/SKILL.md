@@ -9,6 +9,8 @@ provenance:
     - "heymegabyte/agent-skills 07-quality-and-verification & @theme-tools/testing"
 ---
 
+<!-- budget: ~4200 -->
+
 # TDD & Verification Discipline (`F01.01–F15.30`)
 
 This skill governs test selection, Red-Green-Refactor execution, legacy characterization, selective CI within a 300-second budget, parallel remote Chromium verification via Cloudflare Browser Run, and honest completion reporting across all 15 testing families (`F01–F15`, 450 obligations).

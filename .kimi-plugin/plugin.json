@@ -118,6 +118,130 @@
     {
       "path": "../paperclip-stage-verdict/SKILL.md",
       "id": "paperclip-stage-verdict"
+    },
+    {
+      "path": "../skills/autonomous-service-provisioning/SKILL.md",
+      "id": "autonomous-service-provisioning"
+    },
+    {
+      "path": "../skills/bitwarden/SKILL.md",
+      "id": "bitwarden"
+    },
+    {
+      "path": "../skills/blog-publishing/SKILL.md",
+      "id": "blog-publishing"
+    },
+    {
+      "path": "../skills/claude-portal/SKILL.md",
+      "id": "claude-portal"
+    },
+    {
+      "path": "../skills/cloudflare-edge-hardening/SKILL.md",
+      "id": "cloudflare-edge-hardening"
+    },
+    {
+      "path": "../skills/cloudflare-portal/SKILL.md",
+      "id": "cloudflare-portal"
+    },
+    {
+      "path": "../skills/codex-portal/SKILL.md",
+      "id": "codex-portal"
+    },
+    {
+      "path": "../skills/composio-mcp/SKILL.md",
+      "id": "composio-mcp"
+    },
+    {
+      "path": "../skills/emdash-skills/SKILL.md",
+      "id": "emdash-skills"
+    },
+    {
+      "path": "../skills/github/SKILL.md",
+      "id": "github"
+    },
+    {
+      "path": "../skills/google-portal/SKILL.md",
+      "id": "google-portal"
+    },
+    {
+      "path": "../skills/hyperframes/SKILL.md",
+      "id": "hyperframes"
+    },
+    {
+      "path": "../skills/hyperframes-cli/SKILL.md",
+      "id": "hyperframes-cli"
+    },
+    {
+      "path": "../skills/hyperframes-registry/SKILL.md",
+      "id": "hyperframes-registry"
+    },
+    {
+      "path": "../skills/litellm-routing/SKILL.md",
+      "id": "litellm-routing"
+    },
+    {
+      "path": "../skills/media-use/SKILL.md",
+      "id": "media-use"
+    },
+    {
+      "path": "../skills/openai/SKILL.md",
+      "id": "openai"
+    },
+    {
+      "path": "../skills/orca-coordination/SKILL.md",
+      "id": "orca-coordination"
+    },
+    {
+      "path": "../skills/paperclip/SKILL.md",
+      "id": "paperclip"
+    },
+    {
+      "path": "../skills/paperclip-coordination/SKILL.md",
+      "id": "paperclip-coordination"
+    },
+    {
+      "path": "../skills/posthog/SKILL.md",
+      "id": "posthog"
+    },
+    {
+      "path": "../skills/remotion-to-hyperframes/SKILL.md",
+      "id": "remotion-to-hyperframes"
+    },
+    {
+      "path": "../skills/resend/SKILL.md",
+      "id": "resend"
+    },
+    {
+      "path": "../skills/square/SKILL.md",
+      "id": "square"
+    },
+    {
+      "path": "../skills/stripe/SKILL.md",
+      "id": "stripe"
+    },
+    {
+      "path": "../skills/swarmlink/SKILL.md",
+      "id": "swarmlink"
+    },
+    {
+      "path": "../skills/tdd-and-verification/SKILL.md",
+      "id": "tdd-and-verification"
+    },
+    {
+      "path": "../skills/theme-tools-streamlined-migration/SKILL.md",
+      "id": "theme-tools-streamlined-migration"
+    },
+    {
+      "path": "../skills/tri-harness-deepseek-ollama-routing/SKILL.md",
+      "id": "tri-harness-deepseek-ollama-routing"
+    },
+    {
+      "path": "../skills/twilio/SKILL.md",
+      "id": "twilio"
+    },
+    {
+      "path": "../skills/voicekit-orchestration/SKILL.md",
+      "id": "voicekit-orchestration"
     }
   ]
 }

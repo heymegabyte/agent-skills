@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * gen-codex-skills.mjs — regenerate the `.agents/skills/` directory-format
+ * gen-codex-skills.mjs — regenerate the `.agents/skills/` and `.claude/skills/` directory-format
  * mirror (OpenAI Codex / agentskills.io consumers) from the numbered and named
  * release directories. The mirror was a hand-cut Sep-2026 snapshot that drifted:
  * it still shipped retired categories (03, 17-20) and leaked Claude-adapter
@@ -22,11 +22,11 @@
  */
 import { BANNER, isGeneratedMirror } from './lib/codex-mirror.mjs';
 import { readdirSync, lstatSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(ROOT, '.agents', 'skills');
+const roots = ['.agents/skills', '.claude/skills'];
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length && args[0] !== '--check')) {
   console.error('Usage: node bin/gen-codex-skills.mjs [--check]');
@@ -37,10 +37,11 @@ const CHECK = args.length === 1;
 function transform(body, rootPrefix, dir, referencePaths) {
   return body
     .replace(/^(?:[ \t]*\r?\n)+/, '')
-    .replace(/\]\(\.\.\//g, `](${rootPrefix}`)
-    .replace(/\]\((?:\.\/)?([\w./-]+\.md)(?=[#?\s)])/g, (link, file) => {
-      const canonical = dir + '/' + file;
-      return referencePaths.includes(canonical) ? '](' + rootPrefix + canonical : link;
+    .replace(/\]\((?!\/)([\w./-]+)(?=[#?\s)])/g, (link, file) => {
+      // Resolve links at their source depth before moving the entry point.
+      const canonical = posix.join(dir, file);
+      if (!dir.startsWith('skills/') && !file.startsWith('../') && !referencePaths.includes(canonical)) return link;
+      return '](' + rootPrefix + canonical;
     })
     .replace(/\/Users\/[A-Za-z0-9_-]+\/\.claude\//g, '<agent-home>/')
     .replace(/\/Users\/[A-Za-z0-9_-]+\/\.local\/bin\//g, '')
@@ -54,8 +55,8 @@ import { discoverSkills } from './lib/skill-catalog.mjs';
 
 const skills = discoverSkills(ROOT);
 const expected = new Map();
-for (const {dir, name, description, license, compatibility, path, referencePaths, body} of skills) {
-  for (const [file, prefix] of [[dir + '.md', '../../'], [name + '/SKILL.md', '../../../']]) {
+for (const {dir, name, flatFile, description, license, compatibility, path, referencePaths, body} of skills) {
+  for (const [file, prefix] of [[flatFile, '../../'], [name + '/SKILL.md', '../../../']]) {
     const links = [path, ...referencePaths].map(ref => '[' + ref.split('/').at(-1) + '](' + prefix + ref + ')');
     const content = [
       '---',
@@ -71,7 +72,8 @@ for (const {dir, name, description, license, compatibility, path, referencePaths
       '', transform(body, prefix, dir, referencePaths),
     ].join('\n');
     if (/~\/\.claude|\/Users\//.test(content.replace(BANNER, ''))) throw new Error('Adapter path in ' + file);
-    expected.set(file, content);
+    expected.set(roots[0] + '/' + file, content);
+    if (file !== flatFile) expected.set(roots[1] + '/' + file, content);
   }
 }
 
@@ -82,28 +84,31 @@ function inspect(path) {
 }
 
 function readMirror(name) {
-  const path = join(OUT_DIR, name);
+  const path = join(ROOT, name);
   const info = inspect(path);
   if (!info) return null;
   if (!info.isFile()) throw new Error('Invalid mirror file ' + path);
   return readFileSync(path, 'utf8');
 }
 
-inspect(dirname(OUT_DIR));
+// Preflight every target in both clients before replacing a single file.
 const stale = [];
-if (inspect(OUT_DIR)) {
-  for (const entry of readdirSync(OUT_DIR, { withFileTypes: true })) {
-    const name = entry.isDirectory() ? entry.name + '/SKILL.md' : entry.name;
+for (const root of roots) {
+  const dir = join(ROOT, root);
+  inspect(dirname(dir));
+  if (!inspect(dir)) continue;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = root + '/' + entry.name + (entry.isDirectory() ? '/SKILL.md' : '');
     if (!name.endsWith('.md') || expected.has(name)) continue;
     if (isGeneratedMirror(readMirror(name) ?? '')) stale.push(name);
   }
 }
 const changed = [];
 for (const [name, content] of expected) {
-  inspect(dirname(join(OUT_DIR, name)));
+  inspect(dirname(join(ROOT, name)));
   const cur = readMirror(name);
   if (cur !== null && !isGeneratedMirror(cur)) {
-    throw new Error(`Refusing to overwrite a manually maintained skill at .agents/skills/${name}`);
+    throw new Error(`Refusing to overwrite a manually maintained skill at ${name}`);
   }
   if (cur !== content) changed.push(name);
 }
@@ -113,10 +118,10 @@ if (CHECK) {
   // Also fail when mirror files are neither tracked nor visible as unignored
   // additions. CI still fails if a generated addition was not committed because
   // it is absent from the fresh checkout; local validation does not require staging.
-  const { execSync } = await import('node:child_process');
-  const visibleFiles = new Set(execSync("git ls-files --cached --others --exclude-standard -- .agents/skills", { cwd: ROOT })
+  const { execFileSync } = await import('node:child_process');
+  const visibleFiles = new Set(execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...roots], { cwd: ROOT })
     .toString().trim().split('\n'));
-  const visible = [...expected.keys()].filter((file) => visibleFiles.has(`.agents/skills/${file}`)).length;
+  const visible = [...expected.keys()].filter((file) => visibleFiles.has(file)).length;
   if (visible !== expected.size) {
     console.error(`✗ gen-codex-skills: ${expected.size} mirror files on disk but only ${visible} are repository-visible — check .gitignore anchoring`);
     process.exit(1);
@@ -126,12 +131,12 @@ if (CHECK) {
     for (const d of drifted) console.error(`  · ${d}`);
     process.exit(1);
   }
-  console.log(`✓ gen-codex-skills: .agents/skills in sync (${skills.length} skills, ${expected.size} files).`);
+  console.log(`✓ gen-codex-skills: project mirrors in sync (${skills.length} skills, ${expected.size} files).`);
   process.exit(0);
 }
 
 for (const name of changed) {
-  const output = join(OUT_DIR, name);
+  const output = join(ROOT, name);
   mkdirSync(dirname(output), { recursive: true });
   const temp = mkdtempSync(join(dirname(output), '.skill-'));
   try {
@@ -142,7 +147,7 @@ for (const name of changed) {
     rmSync(temp, { recursive: true, force: true });
   }
 }
-for (const name of stale) unlinkSync(join(OUT_DIR, name));
+for (const name of stale) unlinkSync(join(ROOT, name));
 console.log(
   `gen-codex-skills: wrote ${changed.length} file(s)` +
     (stale.length ? `, removed ${stale.length} stale: ${stale.join(', ')}` : '')

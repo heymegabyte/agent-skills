@@ -34,6 +34,9 @@ Each row lists reference filenames without the Markdown extension. Entry only me
 
 ## Task Routing
 
+- **Cross-client work, missing Orca or duplicate tools** → [swarmlink](skills/swarmlink/SKILL.md). Paperclip governs ownership. Use [Orca](skills/orca-coordination/SKILL.md) only on a verified host and [Paperclip coordination](skills/paperclip-coordination/SKILL.md) for assistant, agent and company skill setup.
+- **Remote tools and application access** → [Cloudflare portal](skills/cloudflare-portal/SKILL.md) for shared tools and [Composio](skills/composio-mcp/SKILL.md) exclusively through [LiteLLM](skills/litellm-routing/SKILL.md) for qualified operators.
+- **Web skill discovery** → [Codex](skills/codex-portal/SKILL.md), [Claude Code](skills/claude-portal/SKILL.md) or [Antigravity and Gemini](skills/google-portal/SKILL.md). Verify account connections separately from repository discovery.
 - **Provider setup, skills or MCP parity** → `01`, `04`, `rules/agent-provider-policy.md`, `control-plane/INSTRUCTION-POLICY.md`, `mcp-estate-control-plane/SKILL.md`. Keep native credentials, tools, approvals and model settings scoped to their client.
 - **OpenClaw, fleet orchestration or runner context** → `openclaw-integration/SKILL.md`. Use `control-plane/RUNTIME.md` for coding turns and `control-plane/FLEET.md` for host configuration.
 

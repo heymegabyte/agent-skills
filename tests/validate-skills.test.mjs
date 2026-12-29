@@ -150,12 +150,12 @@ test('fresh loop links resolve before project documents exist', (t) => {
   assert.equal(readFileSync(backlog, 'utf8'), 'owner content');
 });
 
-test('catalog links every numbered skill through its portable slug', () => {
+test('catalog labels each canonical packaged path with its portable slug and keeps aliases resolvable', () => {
   const root = dirname(dirname(validator));
   const catalog = readFileSync(join(root, 'skills/emdash-skills/SKILL.md'), 'utf8');
   for (const dir of readdirSync(root).filter((name) => /^\d\d-/.test(name))) {
     const slug = dir.slice(3);
-    assert.ok(catalog.includes(`[${slug}](../${slug}/SKILL.md)`), dir);
+    assert.ok(catalog.includes(`[${slug}](../../${dir}/SKILL.md)`), dir);
     assert.equal(realpathSync(join(root, 'skills', slug)), realpathSync(join(root, dir)));
   }
 });

@@ -1,6 +1,6 @@
 # Emdash Skills — AI + Human Entrypoint (start here)
 
-> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 254 doctrinal rules (`rules/`) · 152 reference docs in numbered categories · 4 named skills with 4 additional references · 55 agents including 6 repository aliases · 39 templates · 37 commands. Use the router to load only the skills required for the task.
+> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 254 doctrinal rules (`rules/`) · 152 reference docs in numbered categories · 35 named skills with 53 additional references · 55 agents including 6 repository aliases · 39 templates · 37 commands. Use the router to load only the skills required for the task.
 
 ## Start here
 
@@ -51,6 +51,40 @@
 - [OpenClaw integration](openclaw-integration/SKILL.md)
 - [Paperclip operations](paperclip-operations/SKILL.md)
 - [Paperclip stage verdict](paperclip-stage-verdict/SKILL.md)
+
+## Nested release skills
+
+- [autonomous-service-provisioning](skills/autonomous-service-provisioning/SKILL.md)
+- [bitwarden](skills/bitwarden/SKILL.md)
+- [blog-publishing](skills/blog-publishing/SKILL.md)
+- [claude-portal](skills/claude-portal/SKILL.md)
+- [cloudflare-edge-hardening](skills/cloudflare-edge-hardening/SKILL.md)
+- [cloudflare-portal](skills/cloudflare-portal/SKILL.md)
+- [codex-portal](skills/codex-portal/SKILL.md)
+- [composio-mcp](skills/composio-mcp/SKILL.md)
+- [emdash-skills](skills/emdash-skills/SKILL.md)
+- [github](skills/github/SKILL.md)
+- [google-portal](skills/google-portal/SKILL.md)
+- [hyperframes](skills/hyperframes/SKILL.md)
+- [hyperframes-cli](skills/hyperframes-cli/SKILL.md)
+- [hyperframes-registry](skills/hyperframes-registry/SKILL.md)
+- [litellm-routing](skills/litellm-routing/SKILL.md)
+- [media-use](skills/media-use/SKILL.md)
+- [openai](skills/openai/SKILL.md)
+- [orca-coordination](skills/orca-coordination/SKILL.md)
+- [paperclip](skills/paperclip/SKILL.md)
+- [paperclip-coordination](skills/paperclip-coordination/SKILL.md)
+- [posthog](skills/posthog/SKILL.md)
+- [remotion-to-hyperframes](skills/remotion-to-hyperframes/SKILL.md)
+- [resend](skills/resend/SKILL.md)
+- [square](skills/square/SKILL.md)
+- [stripe](skills/stripe/SKILL.md)
+- [swarmlink](skills/swarmlink/SKILL.md)
+- [tdd-and-verification](skills/tdd-and-verification/SKILL.md)
+- [theme-tools-streamlined-migration](skills/theme-tools-streamlined-migration/SKILL.md)
+- [tri-harness-deepseek-ollama-routing](skills/tri-harness-deepseek-ollama-routing/SKILL.md)
+- [twilio](skills/twilio/SKILL.md)
+- [voicekit-orchestration](skills/voicekit-orchestration/SKILL.md)
 
 ## Reference Highlights
 

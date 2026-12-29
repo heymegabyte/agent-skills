@@ -3,6 +3,8 @@ name: tri-harness-deepseek-ollama-routing
 description: "Use when routing routine heartbeat work or bounded implementation tasks from Claude Code, Codex or OpenCode to DeepSeek or local Ollama through Claw Router (cr) and LiteLLM. Keep frontier reviews on qualified providers."
 ---
 
+<!-- budget: ~1300 -->
+
 # Route work across Claude Code, Codex and OpenCode
 
 ## Choose a route

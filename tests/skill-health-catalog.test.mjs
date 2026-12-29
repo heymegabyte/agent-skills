@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { discoverSkills } from '../bin/lib/skill-catalog.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
 const root = join(import.meta.dirname, '..');
+const releaseCount = discoverSkills(root).length;
 function run(name, ...args) {
   const result = spawnSync(process.execPath, [join(root, 'bin/skill-' + name + '.mjs'), ...args], {
     encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024,
@@ -20,7 +22,7 @@ function report(name, ...args) {
 
 test('budget covers named extensions and uses actual membership like quality', () => {
   const all = report('token-budget');
-  assert.match(all, /Skills scanned: 27\b/);
+  assert.match(all, new RegExp('Skills scanned: ' + releaseCount + '\\b'));
   assert.match(all, /openclaw-integration/);
   for (const cli of ['token-budget', 'quality-scores']) {
     const selected = report(cli, '--pack', 'frontend');
