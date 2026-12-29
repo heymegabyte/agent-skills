@@ -260,7 +260,7 @@ if (SERVER_ID === "cua-driver") {
 } else if (SERVER_ID === "supermemory-mcp") {
   unavailableProbe("supermemory-mcp", "supermemory_health", "Service probe unavailable");
 } else if (SERVER_ID === "composio-mcp") {
-  unavailableProbe("composio-mcp", "composio_health", "Service probe unavailable");
+  unavailableProbe("composio-mcp", "composio_health", "Local status only. Composio requires an authorized interactive LiteLLM connection with personal OAuth.");
 } else if (SERVER_ID === "mem0-mcp") {
   unavailableProbe("mem0-mcp", "mem0_health", "Service probe unavailable");
 } else if (SERVER_ID === "shopify-mcp") {

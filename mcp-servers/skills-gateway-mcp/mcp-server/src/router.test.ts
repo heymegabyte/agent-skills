@@ -31,6 +31,30 @@ test('CLI route and route-mcp work with a synthetic catalog and no stdio server'
   assert.match(call('load-skill','05-architecture-and-stack/SKILL.md'),/Local content/);
 });
 
+test('selects portal workflows and keeps per-human Composio outside the static catalog', () => {
+  const examples = new Map([
+    ['Orca and Paperclip', 'swarmlink'], ['Orca Multi-Agent', 'orca-coordination'],
+    ['Paperclip heartbeat', 'paperclip-coordination'], ['Composio MCP', 'composio-mcp'],
+    ['LiteLLM gateway', 'litellm-routing'], ['Cloudflare MCP portal', 'cloudflare-portal'],
+    ['Codex Cloud', 'codex-portal'], ['Claude Code on the web', 'claude-portal'],
+    ['Antigravity Remote Agents', 'google-portal'], ['Gemini web app', 'google-portal'],
+  ]);
+  const entries = [...new Set(examples.values())].map((name): IndexEntry => ({
+    name, kind: 'skill', path: 'skills/' + name + '/SKILL.md', aliases: [],
+    description: '', summary: '', terms: '', sections: [], priority: null, modifiedMs: 0, sizeBytes: 0,
+  }));
+  for (const [prompt, name] of examples) {
+    const result = routeTask(entries, { prompt, max_skills: 1 });
+    assert.ok(result.includes('skills/' + name + '/SKILL.md'), prompt);
+  }
+  for (const report of [formatMcpServerRoutes('Composio'), routeTask(entries, {prompt: 'Composio'})]) {
+    assert.match(report, /LiteLLM.*personal OAuth/);
+    assert.doesNotMatch(report, /mcp\.composio-|:execute_action/);
+  }
+  assert.ok(!MCP_SERVERS_CATALOG.some(s => s.id === 'composio'));
+  assert.doesNotMatch(formatMcpServerRoutes('Gmail integration'), /Composio/);
+});
+
 test('catalog tools match local declarations and role references resolve',()=>{
   const gateway = MCP_SERVERS_CATALOG.find(s=>s.id==='skills-gateway-mcp')!;
   assert.deepEqual(gateway.keyTools,TOOL_DEFINITIONS.map(t=>t.name));

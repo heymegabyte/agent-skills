@@ -23,3 +23,8 @@ Each client SHALL prefer the approved primary portal for covered tools, keep Com
 #### Scenario: Portal differences
 - **WHEN** a client lacks a repository filesystem
 - **THEN** use its supported packaged skill or account controls and verify activation independently
+
+#### Scenario: Local Paperclip gateway
+- **WHEN** the local task router receives an explicit integration request
+- **THEN** prioritize the corresponding indexed skill and distinguish shared tools from the operator-only Composio connection
+- **AND** omit static Composio execution instructions and preserve the unverified status of the local adapter

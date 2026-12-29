@@ -15,3 +15,8 @@ The generator SHALL include each regular nested skill and each root release skil
 - **WHEN** an existing directory alias names a canonical skill
 - **THEN** it contributes no additional release entry
 - **AND** a real duplicate name prevents emission
+
+#### Scenario: Managed host refresh
+- **WHEN** a managed host refreshes a checkout with a release manifest
+- **THEN** every listed root and nested skill is available through a missing link or retained owner override
+- **AND** invalid entries and collisions stop the refresh before links are written

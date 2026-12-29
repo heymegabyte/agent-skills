@@ -265,18 +265,6 @@ export const MCP_SERVERS_CATALOG: readonly McpServerRouteEntry[] = [
     keyTools: ['add_document', 'search_documents', 'list_memories'],
     relatedSkills: ['preference-and-memory', 'para-memory-files'],
   },
-  {
-    id: 'composio',
-    name: 'Composio',
-    paperclipConnection: 'Composio',
-    gatewayNamespace: 'mcp.composio-de1cbed2',
-    transport: 'mcp_remote',
-    toolCount: 12,
-    description: 'Multi-SaaS OAuth connector hub (Slack, Gmail, Google Calendar, Linear, HubSpot, etc.).',
-    keywords: ['composio', 'oauth', 'slack', 'calendar', 'gmail', 'hubspot', 'saas', 'integration'],
-    keyTools: ['search_tools', 'execute_action', 'list_connections'],
-    relatedSkills: ['cf-integrations-reference', 'functional'],
-  },
 ];
 
 export interface RoleSkillPack {
@@ -457,7 +445,7 @@ const TASK_INTENT_ROUTES: readonly TaskIntentRoute[] = [
     keywords: ['email', 'resend', 'ses', 'newsletter', 'transactional', 'twilio', 'sms', 'mms', 'voice', 'otp', 'notification', 'notifications'],
     skills: ['resend', 'twilio', '09-brand-and-content-system', '13-observability-and-growth', '24-functional'],
     rules: ['theme-tools-canonical-components'],
-    mcpIds: ['resend', 'twilio', 'skills-gateway-mcp', 'composio'],
+    mcpIds: ['resend', 'twilio', 'skills-gateway-mcp'],
   },
   {
     id: 'analytics-flags-growth',
@@ -518,6 +506,33 @@ function words(text: string): string {
 
 function hasSignal(query: string, signal: string): boolean {
   return query.includes(words(signal));
+}
+
+// Account-specific MCP names cannot be inferred from the static Paperclip catalog.
+function integrationSkills(query: string): string[] {
+  const matches = (...terms: string[]) => terms.some(term => hasSignal(query, term));
+  const skills: string[] = [];
+  const orca = matches('orca') && !matches('orca security');
+  if (matches('swarmlink') || (orca && matches('paperclip'))) skills.push('swarmlink');
+  if (matches('composio')) skills.push('composio-mcp');
+  if (matches('litellm', 'composio')) skills.push('litellm-routing');
+  if (matches('cloudflare mcp portal', 'cloudflare portal', 'mcp.megabyte.space')) skills.push('cloudflare-portal');
+  if (matches('paperclip', 'swarml.ink')) skills.push('paperclip-coordination');
+  if (orca) skills.push('orca-coordination');
+  if (matches('codex cloud', 'codex web', 'codex mcp')) skills.push('codex-portal');
+  if (matches('claude code on the web', 'claude code web', 'claude mcp')) skills.push('claude-portal');
+  if (matches('antigravity', 'gemini web', 'gemini apps')) skills.push('google-portal');
+  return skills;
+}
+
+function accessGuidance(query: string): string[] {
+  const lines = [
+    'Prefer the approved Cloudflare MCP portal for shared tools. Verify native capabilities and grants before choosing one write route.',
+  ];
+  if (hasSignal(query, 'composio')) {
+    lines.push('Use Composio only through LiteLLM with a verified interactive operator, personal OAuth and an authorized app grant. Discover the actual tools. Never delegate this connection to workers.');
+  }
+  return lines;
 }
 
 function getRole(role?: string): RoleSkillPack | undefined {
@@ -591,6 +606,7 @@ export function formatMcpServerRoutes(query: string, limit = 6): string {
     `# Emdash & Paperclip MCP Server Routing for: "${query}"`,
     '',
     'Catalog suggestions only. Verify current tools and namespaces with the target gateway before calling them.',
+    ...accessGuidance(words(query)),
     '- `paperclip-mcp list-tools <filter>`',
     '- `paperclip-mcp call <gatewayNamespace>:<tool> \'{"arg":"value"}\'`',
     '',
@@ -658,7 +674,7 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
   matchedRoutes.sort((a, b) => b.hits - a.hits);
 
   // 2. Collect recommended skill names (preserving priority order)
-  const wantedSkillNames: string[] = [];
+  const wantedSkillNames = integrationSkills(query);
   const addSkill = (s: string) => {
     if (!wantedSkillNames.includes(s)) wantedSkillNames.push(s);
   };
@@ -751,6 +767,7 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
     '',
     '## 2. Routed MCP Servers & Gateway Tool Namespaces',
     'Catalog suggestions only. Verify active tools and namespaces with the target gateway.',
+    ...accessGuidance(query),
     ...mcpHits.map(
       ({ server }) =>
         `- **${server.name}** (\`${server.gatewayNamespace}\` · ${server.toolCount} tools): ${server.description}\n  → Key tools: ${server.keyTools.slice(0, 4).map((t) => `\`${server.gatewayNamespace}:${t}\``).join(', ')}`,

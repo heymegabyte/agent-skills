@@ -135,7 +135,15 @@ class OperationsRouting(unittest.TestCase):
         (home / ".claw-router/config.json").write_text(
             json.dumps({"accounts": [{"provider": "claude", "configDir": str(account)}]})
         )
-        links.synchronize(ROOT, home)
+        sources = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["skills"]
+        self.assertEqual(links.synchronize(ROOT, home)["skills"], len(sources))
+        for target in [*roots, alternate]:
+            for source in sources:
+                path = ROOT / source
+                if path.name == "paperclip" or (target == alternate and path.name == OPS):
+                    continue
+                self.assertEqual((target / path.name).resolve(), path)
+            self.assertTrue((target / "orca-coordination/references/run.md").is_file())
         self.assertEqual((alternate / "paperclip").readlink(), roots[0] / "paperclip")
         self.assertEqual((alternate / OPS).readlink(), home / "owner-override")
         self.assertEqual(links.synchronize(ROOT, home)["linksAdded"], 0)

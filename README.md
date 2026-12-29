@@ -102,6 +102,8 @@ See the [portability reference](reference/multi-harness-portability.md) for nati
 
 ### Shared skills for web clients
 
+On a managed host, the existing [skill refresh](control-plane/sync-skills.py) reads the release list and adds missing links for both root and nested workflows. It preserves local overrides, including Paperclip's installed skill. Verify the selected account in a fresh session after refresh. Hosted clients have separate installation settings.
+
 Use [Swarmlink](skills/swarmlink/SKILL.md) to coordinate Paperclip and optional Orca workers. This checkout exposes the catalog through `.agents/skills/` for Codex and Antigravity, `.claude/skills/` for Claude Code, and the plugin manifests. Start a fresh session with this revision attached. Verify one skill and one linked resource. For account-wide use follow the [Codex](skills/codex-portal/SKILL.md), [Claude](skills/claude-portal/SKILL.md) or [Google](skills/google-portal/SKILL.md) instructions. Gemini Apps needs a separate import.
 
 Keep the [primary Cloudflare portal](skills/cloudflare-portal/SKILL.md) separate from [Composio on LiteLLM](skills/composio-mcp/SKILL.md). Credentials and approvals stay with each client. For a host without Orca see [fallback and recovery](skills/orca-coordination/SKILL.md). After changing a source skill run `npm run generate:catalog` and `node bin/sync-release-catalog.mjs --check`.

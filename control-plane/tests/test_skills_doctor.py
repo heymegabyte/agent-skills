@@ -166,6 +166,40 @@ class SkillsDoctorTests(unittest.TestCase):
         self.assertEqual(links.synchronize(self.root, self.home)["linksAdded"], 0)
         self.assertEqual((self.home / "accounts/one/skills/sample").resolve(), (self.root / "sample").resolve())
 
+    def test_manifest_sync_omits_unlisted_entries_and_preserves_overrides(self):
+        self.skill(self.root / "01-base", name="base")
+        self.skill(self.root / "skills/coordination", name="coordination")
+        self.skill(self.root / "skills/draft", name="draft")
+        (self.root / "skills/base").symlink_to("../01-base")
+        manifest = self.root / ".claude-plugin/plugin.json"
+        manifest.parent.mkdir()
+        manifest.write_text(json.dumps({"skills": ["./01-base", "./skills/coordination"]}))
+        owner = self.home / ".claude/skills/coordination"
+        self.skill(owner, name="owner")
+        self.assertEqual(links.synchronize(self.root, self.home)["linksAdded"], 9)
+        self.assertEqual(links.synchronize(self.root, self.home)["linksAdded"], 0)
+        self.assertEqual(doctor.metadata(owner / "SKILL.md")[0], "owner")
+        target = self.home / ".agents/skills"
+        self.assertEqual({p.name for p in target.iterdir()}, {"01-base", "coordination"})
+        self.assertEqual((target / "coordination").resolve(), self.root / "skills/coordination")
+
+    def test_invalid_release_is_rejected_before_writes(self):
+        self.skill(self.root / "sample")
+        self.skill(self.root / "skills/sample", name="another")
+        self.skill(self.root / "skills/shadow", name="sample")
+        (self.root / "skills/alias").symlink_to("../sample")
+        (self.root / "skills/linked").mkdir()
+        (self.root / "skills/linked/SKILL.md").symlink_to(self.root / "sample/SKILL.md")
+        manifest = self.root / ".claude-plugin/plugin.json"
+        manifest.parent.mkdir()
+        for entry in ["./skills/sample", "./skills/shadow", "./skills/alias", "./skills/linked",
+                      "./absent", "./sample", "../home", "./skills/../sample", 1]:
+            with self.subTest(entry=entry):
+                manifest.write_text(json.dumps({"skills": ["./sample", entry]}))
+                with self.assertRaises(ValueError):
+                    links.synchronize(self.root, self.home)
+                self.assertFalse(list(self.home.iterdir()))
+
     def test_special_entries_and_duplicate_registry_keys(self):
         self.skill(self.root / "sample")
         (self.root / "bad/SKILL.md").mkdir(parents=True)
