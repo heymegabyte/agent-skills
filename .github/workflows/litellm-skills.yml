@@ -40,7 +40,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-      - name: Reconcile and read back hosted skills
-        env:
-          LITELLM_API_KEY: ${{ secrets.LITELLM_API_KEY }}
-        run: python3 -I ci/litellm_skills.py apply
+      - name: Release the reviewed revision for private pull
+        run: printf 'Approved %s for the Coolify skills publisher.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
