@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-29
 superseded_by: null
 name: "main-only-branch"
 priority: 1
@@ -15,9 +15,13 @@ Run all required checks locally or on an approved independent runner. Follow the
 
 Update main safely, perform work, run appropriate checks, commit and push. Do not impose PR-only development, branch protection or feature branches as the default. Existing master defaults may be migrated deliberately. Never force-push main or discard another process's edits.
 
-Feature branches are exceptional: conflicting simultaneous work, particularly experimental work, or a task intentionally benefiting from isolation. Keep the reason explicit and integrate verified work when appropriate; do not require experimental work to merge before it is ready.
+Keep only `main` on each project. For release compatibility, concurrent work or experiments that need isolation, document the exception and when to revisit it. Integrate verified work when ready.
 
 Use isolated worktrees when concurrent processes would conflict. Persistent fleet runs use detached worktrees from origin/main and publish with an ordinary fast-forward push. Serialize conflicting work for one repository, while allowing different repositories to run concurrently. Retain failed or dirty worktrees for recovery; remove only verified completed work.
+
+- Before retiring a branch, check its current tip, pull requests, deployed references and active worktrees. Preserve ongoing work and unrelated edits.
+- Reconcile unique changes with the current implementation. Verify the result, push normally, and prove that the published `main` includes the tip. An empty merge that discards unresolved changes does not count.
+- Remove only the verified branch at the reviewed revision. If its tip moves, stop and review the new commits. Keep a record of the original revision for recovery.
 
 ## End every prompt 100% committed + pushed (verify, don't assume)
 

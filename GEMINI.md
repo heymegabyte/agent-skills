@@ -2,6 +2,8 @@
 
 ## Shared provider contract
 
+Spend most of the effort building and improving the product. Try the changed behavior directly. Expand testing for concrete risks, failures, explicit requests or required gates. Once the outcome is clear, skip optional reruns and move to the next useful change in scope or finish.
+
 Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Work within user authorization and platform constraints. A review request alone does not authorize publishing. See [client discovery](CONVENTIONS.md#project-instruction-discovery).
 
 Inspect Gemini CLI context with `/memory show`. For Antigravity, check `agy` separately. A signed-in session alone cannot confirm loaded rules.
@@ -15,7 +17,7 @@ Review temporary tabs, windows, programs, processes and services before opening 
 Gemini focuses on long-context research, cross-repository review and visual QA. Follow the assigned role and OpenSpec authority in `rules/agent-provider-policy.md`.
 
 Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
-23 categories, 151 reference docs, 55 agents.
+23 categories, 152 reference docs, 55 agents.
 
 ## Stack
 

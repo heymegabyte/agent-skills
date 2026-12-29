@@ -60,8 +60,8 @@ Review temporary tabs, windows, programs, processes and services before opening 
 - **Intent-complete delivery:** the literal request is the floor and authority is the ceiling. When the request authorizes implementation and no genuine gate remains, create/update OpenSpec and apply it in the same turn.
 
 - One relentless session: architect → parallel phases → spawn/kill agents → verify → ship.
-- **Extracted Micro-Task Convergence Loops (Always Active)**:
-  - Every UI widget, sub-feature, business rule, API route, security boundary, and performance path executes `CREATE → RENDER/EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE` across all **16 visual states** (`default`, `hover`, `focus-visible`, `active`, `selected`, `disabled`, `loading`, `expanded`, `collapsed`, `dragging`, `drop-target`, `success`, `warning`, `error`, `empty`, `populated`) and **10 critique lenses** (`Works? Missing? 3s clarity? Fewer steps? 10x more gorgeous? 0.333s motion? AI-native? Business rules/Zod? Perf/security? Triad lesson?`).
+- **Prioritize product improvements.** Spend most of the effort building and improving the product. Try the changed behavior directly. Expand testing for concrete risks, failures, explicit requests or required gates. Once the outcome is clear, skip optional reruns and move to the next useful change in scope or finish.
+  - Use the 16 visual states and 10 review questions in `rules/total-convergence-and-openspec-handoff.md` as a reference. Check the relevant states and preserve required release coverage.
 - **Frontier Architect Only for OpenSpec (`claude` / `codex` / `antigravity` — NEVER `opencode`)**:
   - **Claude Code (`claude`) with a fully-loaded, hydrated context** (or `codex` / `antigravity`) is the Architect who authors OpenSpec details. **NEVER spell out the details of the app or OpenSpec with `opencode`.**
 - **Langfuse Always-On + Graceful Timeout Fallback (`2500ms`)**:

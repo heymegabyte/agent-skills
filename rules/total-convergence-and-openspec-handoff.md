@@ -21,9 +21,9 @@ paths:
 
 Apply these checks to the authorized outcome. Preserve explicit exclusions and stop instructions. Take the strongest applicable evidence from each review into the next decision.
 
-## 1. Extracted Micro-Task & Multi-Axis Convergence Loops (Always Active)
+## 1. Improve the affected workflow
 
-Do not wait for an explicit `/run-the-loop` command to run convergence loops. Every prompt and every sub-feature executes **three nested convergence loops** extracted from `run-the-loop/_shared/CONSTITUTION.md`:
+Use the following questions where they help improve the requested outcome. For an ordinary edit, try the affected path, fix concrete problems and move on. Use the full review for an explicit audit or when required for delivery.
 
 ### A. The Micro Loop (Per UI Widget, Sub-Feature, Business Rule, or API Endpoint)
 
@@ -32,7 +32,7 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
 ```
 
 1. **Every UI Widget Must Converge on Beauty, Gorgeousness & Good UI Principles**:
-   - **16-State Visual State Matrix**: Every interactive widget or component must account for and visually verify all applicable states:
+   - **16-State Visual State Matrix**. During development, inspect the states affected by the change. For an API or business rule, exercise the relevant inputs, outputs and failure modes.
      1. `default` · 2. `hover` · 3. `focus-visible` · 4. `active` / `pressed` · 5. `selected` · 6. `disabled` · 7. `loading` / `skeleton` · 8. `expanded` · 9. `collapsed` · 10. `dragging` · 11. `drop-target` · 12. `success` · 13. `warning` · 14. `error` · 15. `empty` · 16. `populated` (low, typical, and extreme data density).
    - **Per-Element Craft Floor (`[[gorgeous-by-default]]`)**:
      - Use distinct chips for interactive tags and filters. Preserve list semantics for assistive technology.
@@ -41,7 +41,7 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
      - Keep visible keyboard focus on the current control, including inside wrapped controls.
    - **Champion vs. Challenger Comparison**: For primary widgets, hero sections, and key workflows, compare the current implementation (**Champion**) against a concrete higher-craft refinement (**Challenger**) and keep only what measurably improves visual hierarchy, clarity, and tactile delight.
 
-2. **The 10-Lens Micro-Critique Pass (Run on Every Sub-Feature & Widget)**:
+2. **Choose review questions relevant to the change**
    - **Pass 1 — Functional Truth**: Does it genuinely work end-to-end with representative isolated data and the live implementation?
    - **Pass 2 — Completeness & Edge Cases**: Are all applicable visual states, validation boundaries, and recovery paths built?
    - **Pass 3 — 3-Second Clarity**: Can a first-time user tell within 3 seconds what this surface is, why it matters, and what action to take?
@@ -56,7 +56,7 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
 ### B. The Product Loop (Workflow & Business Convergence)
 
 - Ask after every feature slice: *Can this become visualization instead of configuration? Navigation instead of instruction? Intent instead of forms?*
-- Every sub-feature must converge across all **8 Mandatory Axes**:
+- Use these eight areas to find the next product improvement. Prioritize gaps that affect the user or create material risk.
   1. **Beauty** (per-element craft, typography, balanced whitespace, OKLCH harmony)
   2. **Gorgeousness** (cinematic motion, `0.333s` transitions, glass/depth, pill affordances, zero plain defaults)
   3. **Principles of Good UI** (3-second clarity, progressive disclosure, keyboard-first accessibility, 16-state coverage)

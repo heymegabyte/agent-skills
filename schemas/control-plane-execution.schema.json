@@ -20,7 +20,17 @@
     "identity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["companyId", "projectId", "issueId", "runId", "correlationId", "agentId", "provider", "model", "environment"],
+      "required": [
+        "companyId",
+        "projectId",
+        "issueId",
+        "runId",
+        "correlationId",
+        "agentId",
+        "provider",
+        "model",
+        "environment"
+      ],
       "properties": {
         "companyId": { "type": "string", "minLength": 1 },
         "projectId": { "type": "string", "minLength": 1 },
@@ -42,7 +52,11 @@
       "properties": {
         "decision": { "enum": ["allow", "deny", "rate-limited", "defer", "ceo-escalation"] },
         "reasonCode": { "type": "string", "minLength": 1 },
-        "policyIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "policyIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
         "argumentDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
       }
     },

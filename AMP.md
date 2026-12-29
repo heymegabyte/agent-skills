@@ -5,7 +5,7 @@
 For material work, load `rules/evidence-gated-autonomous-orchestration.md`. Complete evidence saturation, independent Claude/Codex/Gemini briefs, controlled-entropy architecture convergence, assigned-architect OpenSpec freeze, executable isolated swarms, integration, and adversarial verification without routine confirmation pauses. Preserve protected external-authority and irreversible-action gates.
 
 Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
-23 categories, 151 reference docs, 55 agents.
+23 categories, 152 reference docs, 55 agents.
 
 ## Stack
 

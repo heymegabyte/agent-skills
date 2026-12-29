@@ -28,5 +28,10 @@
     ]
   },
   "evidenceStrength": "controlled-local-fixture",
-  "claimsExcluded": ["live package publication", "live consumer adoption", "remote Git integration", "production behavior"]
+  "claimsExcluded": [
+    "live package publication",
+    "live consumer adoption",
+    "remote Git integration",
+    "production behavior"
+  ]
 }

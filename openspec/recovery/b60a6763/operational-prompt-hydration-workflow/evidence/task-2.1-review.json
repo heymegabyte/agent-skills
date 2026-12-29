@@ -11,5 +11,9 @@
     "contradictionPatternsFound": []
   },
   "evidenceStrength": "repository-controlled",
-  "claimsExcluded": ["generated target installation", "runtime loading", "provider-controlled instruction mutation"]
+  "claimsExcluded": [
+    "generated target installation",
+    "runtime loading",
+    "provider-controlled instruction mutation"
+  ]
 }

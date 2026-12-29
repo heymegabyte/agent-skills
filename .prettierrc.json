@@ -15,7 +15,7 @@
       }
     },
     {
-      "files": "openspec/changes/*/owner.json",
+      "files": ["openspec/changes/*/owner.json", ".claude-plugin/plugin.json"],
       "options": {
         "parser": "json-stringify"
       }

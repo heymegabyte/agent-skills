@@ -1,6 +1,7 @@
 # research-aware-skill-routing Specification
 
 ## Purpose
+
 Define deterministic, bounded, and tenant-safe prompt research classification and two-pass skill routing so fresh cited evidence can refine selected skills without exposing full untrusted reports or requiring a network model call in synchronous hooks.
 
 ## Requirements

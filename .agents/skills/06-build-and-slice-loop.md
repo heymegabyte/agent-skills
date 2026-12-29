@@ -103,15 +103,22 @@ e2e/
 
 ## Build loop (per slice)
 
+Choose the next change by its value to the user. For example, if saving a form loses a draft, fix draft retention and try saving again with real input. Once the result holds, move to the next useful improvement in scope or finish.
+
 1. **Write failing test** for the missing outcome. Confirm it fails for the expected reason.
 2. **Implement** affected layers. Rehearse schema changes locally against representative fixtures before production.
-3. **Reconcile** generated files, docs, `e2e/FEATURES.md` and release notes.
-4. **Verify** the final tree with the repository's typecheck, lint, unit, build and applicable browser commands.
-5. **Commit + push** only that tree to `main` through approved controls. Acquire the per-app release lease before pushing.
-6. **Deploy** the exact revision through one approved path. If push triggers deployment, observe that deployment.
-7. **Purge** the authorized cache variants. Check purge success and the serving release identity.
-8. **Prod E2E** verifies the live outcome and persistence in a synthetic tenant. Check console, CSP and six-viewport visuals.
-9. **Close** the lease after verification or recovery. Follow `rules/production-delivery-closure.md` for blockers and non-deployable packages.
+3. **Try the changed flow** with the closest relevant check. Fix problems as they surface. Update affected generated files and documentation.
+
+## Integrated delivery
+
+Group related edits before running expensive checks. Run release steps for the integrated candidate at the required delivery boundary. Honor any earlier checks the project requires.
+
+1. **Verify** the final tree with the repository's required typecheck, lint, unit, build and applicable browser commands.
+2. **Commit + push** only that tree to `main` through approved controls. Acquire the per-app release lease before pushing.
+3. **Deploy** the exact revision through one approved path. If push triggers deployment, observe that deployment.
+4. **Purge** the authorized cache variants. Check purge success and the serving release identity.
+5. **Prod E2E** verifies the live outcome and persistence in a synthetic tenant. Check console, CSP and six-viewport visuals.
+6. **Close** the lease after verification or recovery. Follow `rules/production-delivery-closure.md` for blockers and non-deployable packages.
 
 ## Real content sourcing
 

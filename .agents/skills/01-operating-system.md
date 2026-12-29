@@ -35,6 +35,8 @@ For fleet coding use `control-plane/RUNTIME.md`. For host configuration use `con
 
 ## Autonomy default
 
+Spend most of the effort building and improving the product. Identify what the user should be able to do better, make the change, then try it. Before adding an optional check, name the failure it could reveal and what you would change if it failed.
+
 Apply the [canonical provider policy](../../rules/agent-provider-policy.md#cross-harness-opencode-delegation-mandate): use OpenCode via LiteLLM and DeepSeek for most eligible work, and scale parallel dispatch when it preserves quality. The parent owns integration and acceptance.
 
 - Inspect, implement, verify and repair within the existing grant. Continue independent work while waiting for required information.
@@ -67,7 +69,7 @@ Apply the [canonical provider policy](../../rules/agent-provider-policy.md#cross
 Phrase → action:
 
 - `make a website for X` / `build a site for Y` / `rebuild Z.com` → skill 16 cinematic-website-prime-directive
-- `improve this` / `make it better` → `rules/supreme-polish.md` 100-ideas audit
+- `improve this` / `make it better` → find the most consequential friction in the current experience and fix it with skill 06. Use skill 07 for focused feedback.
 - `add X` / `now do Y` → vertical slice per skill 06
 - `fix X` → `rules/error-recovery.md` self-heal + write regression test
 - `clone Notion` / `clone {SaaS}` / `build a complete product` → hydrate → recursive product research → workflow OpenSpec → implement → browser verify → gap review

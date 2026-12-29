@@ -38,4 +38,3 @@ Use rendered evidence whenever visual quality could affect the requested outcome
 - Claude, Codex, and Gemini should use their native image understanding for qualitative review when available; the implementation owner remains responsible for DOM, accessibility, network, and runtime verification.
 - Prefer a fresh second-model review for ambiguous brand or composition judgment, not redundant bulk screenshot grading.
 - Never claim visual verification when screenshots were not actually rendered and inspected. Record unavailable browser/model capability as `BLOCKED` or `UNVERIFIED`.
-

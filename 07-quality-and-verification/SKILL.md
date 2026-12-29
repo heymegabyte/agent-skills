@@ -2,8 +2,8 @@
 name: "quality-and-verification"
 description: "Use when verifying a change, diagnosing a failing test or preparing release evidence. Covers TypeScript, Playwright journeys, accessibility checks, visual review and post-deploy verification."
 metadata:
-  version: "2.1.0"
-  updated: "2026-12-14"
+  version: "2.2.0"
+  updated: "2026-12-29"
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
@@ -60,7 +60,12 @@ paths:
 
 <!-- budget: ~1900 -->
 
-Apply the five verification levels to the affected surface. For a release, prove the user outcome on the running revision.
+Start with the smallest check that can expose a wrong result in the changed behavior. Use the levels below to choose relevant checks during development.
+
+- For a copy edit, read it in context. For a broken save, reproduce it, fix it and confirm the result after reload.
+- Expand coverage when a failure points beyond the change, shared contracts or sensitive data are at risk, or a user or project requires it.
+- Repeat an optional check only when new evidence, changed inputs or suspected intermittency could affect the decision. Otherwise return to building or finish.
+- For a release, satisfy all required gates and prove the outcome on the running revision. Report anything unverified.
 
 ## 5-level pyramid (bottom to top)
 

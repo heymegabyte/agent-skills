@@ -13,6 +13,12 @@ superseded_by: null
 
 Verify every acceptance criterion on the surface where the change ships. Keep evidence tied to the exact revision and report any unsupported claim as unresolved.
 
+## During development
+
+- Use focused checks to guide the next edit. Fix what they reveal, then return to the highest-value work in scope.
+- Before widening the run, identify a credible risk, an observed failure or an explicit requirement. Batch expensive checks at integration when allowed.
+- Stop optional testing when another result would not change what you build, fix or release. Keep all required checks and requested audits.
+
 ## TDD and coverage
 
 - Map the OpenSpec change to roles, controls, routes, state transitions, failures and durable outcomes. Keep `e2e/FEATURES.md` and `e2e/COVERAGE.yml` current.
@@ -21,7 +27,7 @@ Verify every acceptance criterion on the surface where the change ships. Keep ev
 - For ledger projects, the source checkout includes `reference/requirement-ledger.md`. Check `bin/req.mjs` for current CLI behavior. Coverage links still need passing results.
 - Apply the coverage, mutation and missing-test gates in [[complete-saas-before-first-review]]. Reconcile expected and actual test IDs, shards and exit statuses.
 - For a changed verifier, inject a local negative control for each failure mode, including wrong revision, false assertion, missing report, insufficient coverage, runner failure and failed cleanup.
-- Reject unexpected zero tests, focused runs, missing required cases or stale reports. Record flakes even when a retry passes.
+- For full-suite claims, reject unexpected zero tests, focused runs, missing required cases or stale reports. Record flakes even when a retry passes.
 
 ## Deploy and production verification
 

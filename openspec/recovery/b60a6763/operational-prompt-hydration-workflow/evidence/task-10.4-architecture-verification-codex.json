@@ -37,40 +37,209 @@
     "hostedCi": "PASS_EXACT_SHA"
   },
   "requirementReviews": [
-    { "id": "REQ-OPH-01", "requirement": "Repository integration has one leased writer", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-02", "requirement": "Run checkpoints identify exact resumption", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-03", "requirement": "Integrated commits close traced work", "status": "FAIL_STALE_TRACE_RECONCILIATION" },
-    { "id": "REQ-OPH-04", "requirement": "Scope expands moderately with accumulated evidence", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-05", "requirement": "Expansion is outcome-limited", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-06", "requirement": "Admission degrades capability honestly", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-07", "requirement": "Maintenance admission suppresses recursion", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-08", "requirement": "Trace records span the delivery chain", "status": "PASS_SCHEMA_FAIL_STALE_STATE" },
-    { "id": "REQ-OPH-09", "requirement": "Dispatch is idempotent and collision safe", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-10", "requirement": "Maintenance cannot recursively launch itself", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-11", "requirement": "Interruption resumes the next exact action", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-12", "requirement": "Shared capabilities reach intended consumers", "status": "BLOCKED_EXACT_8_3_EDGE" },
-    { "id": "REQ-OPH-13", "requirement": "Git integration proves remote delivery", "status": "PASS_OBSERVED_BUT_TRACE_PENDING" },
-    { "id": "REQ-OPH-14", "requirement": "Evidence strength matches delivery claims", "status": "PASS" },
-    { "id": "REQ-OPH-15", "requirement": "Policy receipts bind runtime instructions", "status": "PASS_LIVE" },
-    { "id": "REQ-OPH-16", "requirement": "Shared release evidence is dependency closed", "status": "BLOCKED_EXACT_8_3_EDGE" },
-    { "id": "REQ-OPH-17", "requirement": "One canonical compact policy owns shared semantics", "status": "PASS_REPOSITORY_AND_INSTALLED" },
-    { "id": "REQ-OPH-18", "requirement": "Supported instruction surfaces are generated safely", "status": "PASS_CONTROLLED_INSTALLED_REMOTE_CI" },
-    { "id": "REQ-OPH-19", "requirement": "Installation uses an explicit verified source", "status": "PASS_INSTALLED" },
-    { "id": "REQ-OPH-20", "requirement": "Runtime loading is proven by receipts", "status": "PASS_LIVE_COORDINATOR_AND_WORKER" },
-    { "id": "REQ-OPH-21", "requirement": "Drift and destructive generation fail CI", "status": "PASS_CONTROLLED_AND_HOSTED_CI" },
-    { "id": "REQ-OPH-22", "requirement": "Frontier models converge independently", "status": "PASS_CONTROLLED_HONEST_FALLBACK" },
-    { "id": "REQ-OPH-23", "requirement": "Parallel work is collision-safe", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-24", "requirement": "Prompt Hydration is the first engineering stage", "status": "PASS_CONTROLLED_INSTALLED_LIVE" },
-    { "id": "REQ-OPH-25", "requirement": "Hydration produces sparse complete coverage", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-26", "requirement": "Architecture conference adapts to available capacity", "status": "PASS_CONTROLLED" },
-    { "id": "REQ-OPH-27", "requirement": "OpenSpec coverage is traceable and executable", "status": "PASS_COVERAGE_FAIL_STALE_STATE" },
-    { "id": "REQ-OPH-28", "requirement": "Improvement rounds converge from refreshed evidence", "status": "PASS_CONTROLLED" }
+    {
+      "id": "REQ-OPH-01",
+      "requirement": "Repository integration has one leased writer",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-02",
+      "requirement": "Run checkpoints identify exact resumption",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-03",
+      "requirement": "Integrated commits close traced work",
+      "status": "FAIL_STALE_TRACE_RECONCILIATION"
+    },
+    {
+      "id": "REQ-OPH-04",
+      "requirement": "Scope expands moderately with accumulated evidence",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-05",
+      "requirement": "Expansion is outcome-limited",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-06",
+      "requirement": "Admission degrades capability honestly",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-07",
+      "requirement": "Maintenance admission suppresses recursion",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-08",
+      "requirement": "Trace records span the delivery chain",
+      "status": "PASS_SCHEMA_FAIL_STALE_STATE"
+    },
+    {
+      "id": "REQ-OPH-09",
+      "requirement": "Dispatch is idempotent and collision safe",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-10",
+      "requirement": "Maintenance cannot recursively launch itself",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-11",
+      "requirement": "Interruption resumes the next exact action",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-12",
+      "requirement": "Shared capabilities reach intended consumers",
+      "status": "BLOCKED_EXACT_8_3_EDGE"
+    },
+    {
+      "id": "REQ-OPH-13",
+      "requirement": "Git integration proves remote delivery",
+      "status": "PASS_OBSERVED_BUT_TRACE_PENDING"
+    },
+    {
+      "id": "REQ-OPH-14",
+      "requirement": "Evidence strength matches delivery claims",
+      "status": "PASS"
+    },
+    {
+      "id": "REQ-OPH-15",
+      "requirement": "Policy receipts bind runtime instructions",
+      "status": "PASS_LIVE"
+    },
+    {
+      "id": "REQ-OPH-16",
+      "requirement": "Shared release evidence is dependency closed",
+      "status": "BLOCKED_EXACT_8_3_EDGE"
+    },
+    {
+      "id": "REQ-OPH-17",
+      "requirement": "One canonical compact policy owns shared semantics",
+      "status": "PASS_REPOSITORY_AND_INSTALLED"
+    },
+    {
+      "id": "REQ-OPH-18",
+      "requirement": "Supported instruction surfaces are generated safely",
+      "status": "PASS_CONTROLLED_INSTALLED_REMOTE_CI"
+    },
+    {
+      "id": "REQ-OPH-19",
+      "requirement": "Installation uses an explicit verified source",
+      "status": "PASS_INSTALLED"
+    },
+    {
+      "id": "REQ-OPH-20",
+      "requirement": "Runtime loading is proven by receipts",
+      "status": "PASS_LIVE_COORDINATOR_AND_WORKER"
+    },
+    {
+      "id": "REQ-OPH-21",
+      "requirement": "Drift and destructive generation fail CI",
+      "status": "PASS_CONTROLLED_AND_HOSTED_CI"
+    },
+    {
+      "id": "REQ-OPH-22",
+      "requirement": "Frontier models converge independently",
+      "status": "PASS_CONTROLLED_HONEST_FALLBACK"
+    },
+    {
+      "id": "REQ-OPH-23",
+      "requirement": "Parallel work is collision-safe",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-24",
+      "requirement": "Prompt Hydration is the first engineering stage",
+      "status": "PASS_CONTROLLED_INSTALLED_LIVE"
+    },
+    {
+      "id": "REQ-OPH-25",
+      "requirement": "Hydration produces sparse complete coverage",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-26",
+      "requirement": "Architecture conference adapts to available capacity",
+      "status": "PASS_CONTROLLED"
+    },
+    {
+      "id": "REQ-OPH-27",
+      "requirement": "OpenSpec coverage is traceable and executable",
+      "status": "PASS_COVERAGE_FAIL_STALE_STATE"
+    },
+    {
+      "id": "REQ-OPH-28",
+      "requirement": "Improvement rounds converge from refreshed evidence",
+      "status": "PASS_CONTROLLED"
+    }
   ],
   "taskReview": {
     "total": 56,
     "checked": 49,
     "open": 7,
-    "reviewedTaskIds": ["1.1","1.2","1.3","1.4","1.5","2.1","2.2","2.3","2.4","2.5","2.6","2.7","3.1","3.2","3.3","3.4","3.5","3.6","4.1","4.2","4.3","4.4","5.1","5.2","5.3","5.4","5.5","6.1","6.2","6.3","6.4","6.5","6.6","6.7","7.1","7.2","7.3","7.4","8.1","8.2","8.3","8.4","8.5","8.6","9.1","9.2","9.3","9.4","9.5","10.1","10.2","10.3","10.4","10.5","10.6","10.7"],
+    "reviewedTaskIds": [
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5",
+      "2.1",
+      "2.2",
+      "2.3",
+      "2.4",
+      "2.5",
+      "2.6",
+      "2.7",
+      "3.1",
+      "3.2",
+      "3.3",
+      "3.4",
+      "3.5",
+      "3.6",
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "5.4",
+      "5.5",
+      "6.1",
+      "6.2",
+      "6.3",
+      "6.4",
+      "6.5",
+      "6.6",
+      "6.7",
+      "7.1",
+      "7.2",
+      "7.3",
+      "7.4",
+      "8.1",
+      "8.2",
+      "8.3",
+      "8.4",
+      "8.5",
+      "8.6",
+      "9.1",
+      "9.2",
+      "9.3",
+      "9.4",
+      "9.5",
+      "10.1",
+      "10.2",
+      "10.3",
+      "10.4",
+      "10.5",
+      "10.6",
+      "10.7"
+    ],
     "internallyImplementedAndVerified": ["9.3", "10.3"],
     "legitimatelyBlockedExternal": ["8.3"],
     "waitingOnBlockedExternalDependency": ["8.4", "8.5"],
@@ -92,15 +261,41 @@
     "productionBehaviorObserved": false,
     "staleActiveBlockers": [],
     "integrationRecordsStillPending": 7,
-    "pendingTaskIds": ["TASK-8.3", "TASK-8.4", "TASK-8.5", "TASK-10.4", "TASK-10.5", "TASK-10.6", "TASK-10.7"]
+    "pendingTaskIds": [
+      "TASK-8.3",
+      "TASK-8.4",
+      "TASK-8.5",
+      "TASK-10.4",
+      "TASK-10.5",
+      "TASK-10.6",
+      "TASK-10.7"
+    ]
   },
   "resolvedFindings": [
-    { "id": "AV-001", "resolution": "A schema-valid 56-record delivery trace now covers all 28 requirements and 56 tasks." },
-    { "id": "AV-002", "resolution": "The external-edge primitive persists, checkpoints, resumes, and replays idempotently." },
-    { "id": "AV-003", "resolution": "Task 9.3 has live coordinator and worker receipts with matching policy provenance." },
-    { "id": "AV-004", "resolution": "Task 10.3 has a digest-bound evaluation and independent review." },
-    { "id": "AV-006", "resolution": "Agent-skills main is b57f593caa92835d166aa7024944582887bc4ed2 and CI 45569136143 succeeded for that SHA." },
-    { "id": "AV-007", "resolution": "The compiler now binds 49 checked tasks to real path manifests, passing verification receipts, exact tested/integrated/remote commits, and leaves only the seven specified blocked or pending tasks open." }
+    {
+      "id": "AV-001",
+      "resolution": "A schema-valid 56-record delivery trace now covers all 28 requirements and 56 tasks."
+    },
+    {
+      "id": "AV-002",
+      "resolution": "The external-edge primitive persists, checkpoints, resumes, and replays idempotently."
+    },
+    {
+      "id": "AV-003",
+      "resolution": "Task 9.3 has live coordinator and worker receipts with matching policy provenance."
+    },
+    {
+      "id": "AV-004",
+      "resolution": "Task 10.3 has a digest-bound evaluation and independent review."
+    },
+    {
+      "id": "AV-006",
+      "resolution": "Agent-skills main is b57f593caa92835d166aa7024944582887bc4ed2 and CI 45569136143 succeeded for that SHA."
+    },
+    {
+      "id": "AV-007",
+      "resolution": "The compiler now binds 49 checked tasks to real path manifests, passing verification receipts, exact tested/integrated/remote commits, and leaves only the seven specified blocked or pending tasks open."
+    }
   ],
   "findings": [
     {

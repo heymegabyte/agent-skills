@@ -2,6 +2,8 @@
 
 ## Shared provider contract
 
+Spend most of the effort building and improving the product. Try the changed behavior directly. Expand testing for concrete risks, failures, explicit requests or required gates. Once the outcome is clear, skip optional reruns and move to the next useful change in scope or finish.
+
 Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Work within user authorization and platform constraints. A review request alone does not authorize publishing. See [client discovery](CONVENTIONS.md#project-instruction-discovery).
 
 Codex and OpenCode use this file. Check client overrides and the launch directory before assuming the same rules loaded.
@@ -10,7 +12,7 @@ Keep GitHub Actions disabled by default. Run checks and releases independently o
 
 Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
 
-This repository contains 23 skill categories, 55 agents, and 151 reference docs for autonomous product building.
+This repository contains 23 skill categories, 55 agents, and 152 reference docs for autonomous product building.
 
 ## Scoped shared platform
 

@@ -47,6 +47,12 @@ Apply Brian’s communication and delivery defaults within the current request, 
 
 Open-source only.
 
+## Engineering priorities
+
+- Spend most of the effort building useful features, fixing real problems and simplifying the user's work.
+- Check the changed outcome directly. Expand according to risk and required gates. Skip optional reruns that cannot change a decision.
+- When Brian sets work aside, leave it closed unless he reopens it. Distinguish deferred work from verified results.
+
 ## Language preference (when choosing an implementation language)
 
 - **Prefer TypeScript over Python** (`[[code-style]]` § Language selection order): reach for **TypeScript** (Node 24 native strip-types / Bun) for all app, service, tool, CLI, verifier, and test logic, and **Bash** for system scripts, glue, systemd, cron, and CI (`ShellCheck` + `shfmt` + `emdash_*`).

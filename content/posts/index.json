@@ -5,7 +5,5 @@
   "repository": "agent-skills",
   "domain": "agent-skills.megabyte.space",
   "updatedAt": "2026-11-19T01:58:55.491Z",
-  "files": [
-    "content/posts/autonomous-ai-engineering-skills-os.json"
-  ]
+  "files": ["content/posts/autonomous-ai-engineering-skills-os.json"]
 }

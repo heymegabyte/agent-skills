@@ -18,7 +18,7 @@
 <br/>
 
 <div align="center">
-  <code>23 categories</code> · <code>250 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
+  <code>23 categories</code> · <code>254 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
   <a href="https://agent.megabyte.space"><strong>Showcase Website</strong></a>
 </div>
 
@@ -102,7 +102,7 @@ See the [portability reference](reference/multi-harness-portability.md) for nati
 
 ### Shared skills for web clients
 
-On a managed host, the existing [skill refresh](control-plane/sync-skills.py) reads the release list and adds missing links for both root and nested workflows. It preserves local overrides, including Paperclip's installed skill. Verify the selected account in a fresh session after refresh. Hosted clients have separate installation settings.
+On a managed host, the existing [skill refresh](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/sync-skills.py) reads the release list and adds missing links for both root and nested workflows. It preserves local overrides, including Paperclip's installed skill. Verify the selected account in a fresh session after refresh. Hosted clients have separate installation settings.
 
 Use [Swarmlink](skills/swarmlink/SKILL.md) to coordinate Paperclip and optional Orca workers. This checkout exposes the catalog through `.agents/skills/` for Codex and Antigravity, `.claude/skills/` for Claude Code, and the plugin manifests. Start a fresh session with this revision attached. Verify one skill and one linked resource. For account-wide use follow the [Codex](skills/codex-portal/SKILL.md), [Claude](skills/claude-portal/SKILL.md) or [Google](skills/google-portal/SKILL.md) instructions. Gemini Apps needs a separate import.
 
@@ -164,7 +164,7 @@ The table counts top-level reference documents alongside each category’s SKILL
 | 09 | [Brand & Content](09-brand-and-content-system/SKILL.md) | 8 | SEO engine, copy system, email templates, social automation |
 | 10 | [Design System](10-experience-and-design-system/SKILL.md) | 3 | Anti-slop design, dark-first, bold typography, CSS architecture |
 | 11 | [Motion & Interaction](11-motion-and-interaction-system/SKILL.md) | 1 | Scroll-driven animations, View Transitions, reduced-motion |
-| 12 | [Media Orchestration](12-media-orchestration/SKILL.md) | 12 | Image/video generation, AI prompts, compression, OG previews, diagramming |
+| 12 | [Media Orchestration](12-media-orchestration/SKILL.md) | 13 | Image/video generation, AI prompts, compression, OG previews, diagramming |
 | 13 | [Growth & Observability](13-observability-and-growth/SKILL.md) | 11 | Stripe billing, analytics, Sentry alerts, email, experiments, CRO |
 | 14 | [Idea Engine](14-independent-idea-engine/SKILL.md) | — | Autonomous research, evidence-backed improvement proposals |
 | 15 | [Site Generation](15-site-generation/SKILL.md) | 16 | Full-corpus rebuild, slot-first GPT Image 2 media, NotebookLM podcast/infographic/video, citations |
@@ -339,7 +339,7 @@ The historical Nexus SDK consumer uses a project-local peer resolution setting t
 - The hook lists at most 15 matches. A direct website manifest trigger prioritizes the recovery set. The route report separates selected entries, the shortlist and entries dropped by the budget.
 - The local index lives in `~/.claude/data/skills.db`. Set `AGENT_SKILLS_STATE_ROOT` to isolate the data and project caches. Metadata sync drops stale vectors and uses lexical ranking offline. An explicit index rebuild refreshes vectors.
 
-The 23 skill categories contain 151 reference docs. Four named release skills include two more references. Start with [the router](_router.md) and follow its policy links for the task. The table gives the first skill paths for common requests. For example, `05/auth-and-session-management` means the Markdown guide inside category 05.
+The 23 skill categories contain 152 reference docs. Four named release skills include two more references. Start with [the router](_router.md) and follow its policy links for the task. The table gives the first skill paths for common requests. For example, `05/auth-and-session-management` means the Markdown guide inside category 05.
 
 | Router task | Starting skills |
 | --- | --- |

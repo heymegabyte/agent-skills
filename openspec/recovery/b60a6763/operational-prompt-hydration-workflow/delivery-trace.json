@@ -17,9 +17,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-01-1"
-      ],
+      "scenarioIds": ["SCN-OPH-01-1"],
       "task": {
         "id": "TASK-6.2",
         "owner": "concurrency engineer",
@@ -29,9 +27,7 @@
           "bin/swarm-execution-kernel.ts",
           "tests/integration-writer-leases.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "only one writer can integrate a repository and stale leases recover under policy"
         ],
@@ -83,9 +79,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.2:1"]
         },
         "consumers": [
           {
@@ -93,9 +87,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -105,9 +97,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.2:1"]
         }
       },
       "blockers": []
@@ -125,9 +115,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-02-1"
-      ],
+      "scenarioIds": ["SCN-OPH-02-1"],
       "task": {
         "id": "TASK-6.1",
         "owner": "run-state engineer",
@@ -137,12 +125,8 @@
           "schemas/orchestration-run.schema.json",
           "tests/orchestration-run-state-durability.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "state survives interruption and invalid transitions fail"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["state survives interruption and invalid transitions fail"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -191,9 +175,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.1:1"]
         },
         "consumers": [
           {
@@ -201,9 +183,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -213,9 +193,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.1:1"]
         }
       },
       "blockers": []
@@ -233,9 +211,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-02-1"
-      ],
+      "scenarioIds": ["SCN-OPH-02-1"],
       "task": {
         "id": "TASK-6.7",
         "owner": "documentation maintainer",
@@ -245,12 +221,8 @@
           "control-plane/RECOVERY.md",
           "tests/durable-execution-docs.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "procedures match runtime state transitions"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["procedures match runtime state transitions"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -299,9 +271,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.7:1"]
         },
         "consumers": [
           {
@@ -309,9 +279,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.7.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.7:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.7:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -321,9 +289,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.7:1"]
         }
       },
       "blockers": []
@@ -341,9 +307,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-6.6",
         "owner": "Git integrator",
@@ -353,9 +317,7 @@
           "tests/git-reconciliation.test.ts",
           "tests/integration-writer-leases.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "dirty edit checkouts are preserved and tested tree equals pushed tree"
         ],
@@ -407,9 +369,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.6:1"]
         },
         "consumers": [
           {
@@ -417,9 +377,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.6.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.6:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.6:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -429,9 +387,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.6:1"]
         }
       },
       "blockers": []
@@ -449,22 +405,14 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-10.4",
         "owner": "architecture verifier",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/10-4"
-        ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "no required item is closed on indirect or missing proof"
-        ],
+        "affectedPaths": ["task-scopes/10-4"],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["no required item is closed on indirect or missing proof"],
         "expectedEvidence": [
           {
             "kind": "blocker",
@@ -501,9 +449,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.4:1"]
         },
         "consumers": [
           {
@@ -511,9 +457,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -523,9 +467,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.4:1"]
         }
       },
       "blockers": [
@@ -536,9 +478,7 @@
           "owner": "architecture verifier",
           "nextAction": "Resolve findings and issue a new independent digest-bound review.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.4:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.4:BLOCKER"]
         }
       ]
     },
@@ -555,19 +495,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-10.5",
         "owner": "integration writer",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/10-5"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["task-scopes/10-5"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "PASS/FAIL/SKIP/BLOCKED/UNVERIFIED are reported distinctly and all required passing gates are green"
         ],
@@ -607,9 +541,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.5:1"]
         },
         "consumers": [
           {
@@ -617,9 +549,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -629,9 +559,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.5:1"]
         }
       },
       "blockers": [
@@ -642,9 +570,7 @@
           "owner": "integration writer",
           "nextAction": "Run required validation on the exact integration tree after 10.4 passes.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.5:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.5:BLOCKER"]
         }
       ]
     },
@@ -661,19 +587,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-10.6",
         "owner": "integration writer",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/10-6"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["task-scopes/10-6"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "no tested local-only task-related commit remains and no unverified claim is marked complete"
         ],
@@ -713,9 +633,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.6:1"]
         },
         "consumers": [
           {
@@ -723,9 +641,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.6.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.6:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.6:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -735,9 +651,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.6:1"]
         }
       },
       "blockers": [
@@ -748,9 +662,7 @@
           "owner": "integration writer",
           "nextAction": "Push normally and observe exact remote SHAs and applicable CI.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.6:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.6:BLOCKER"]
         }
       ]
     },
@@ -767,19 +679,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-10.7",
         "owner": "OpenSpec maintainer",
         "dependencies": [],
-        "affectedPaths": [
-          "openspec/"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["openspec/"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "every tracked task and requirement maps to current evidence and proposed/implemented state is accurate"
         ],
@@ -819,9 +725,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.7:1"]
         },
         "consumers": [
           {
@@ -829,9 +733,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.7.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.7:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.7:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -841,9 +743,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.7:1"]
         }
       },
       "blockers": [
@@ -854,9 +754,7 @@
           "owner": "OpenSpec maintainer",
           "nextAction": "Reconcile traces, sync specs, and validate archive readiness after 10.6.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.7:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.7:BLOCKER"]
         }
       ]
     },
@@ -878,10 +776,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-04-1",
-        "SCN-OPH-04-2"
-      ],
+      "scenarioIds": ["SCN-OPH-04-1", "SCN-OPH-04-2"],
       "task": {
         "id": "TASK-7.1",
         "owner": "improvement engineer",
@@ -891,9 +786,7 @@
           "fixtures/orchestration/improvement-phase/candidates.json",
           "tests/recursive-improvement-phase.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "only justified non-conflicting candidates become traced requirements/tasks"
         ],
@@ -945,9 +838,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.1:1"]
         },
         "consumers": [
           {
@@ -955,9 +846,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-7.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-7.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-7.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -967,9 +856,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.1:1"]
         }
       },
       "blockers": []
@@ -992,10 +879,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-04-1",
-        "SCN-OPH-04-2"
-      ],
+      "scenarioIds": ["SCN-OPH-04-1", "SCN-OPH-04-2"],
       "task": {
         "id": "TASK-7.4",
         "owner": "documentation maintainer",
@@ -1005,12 +889,8 @@
           "control-plane/DOCUMENTATION-LEARNING.md",
           "tests/documentation-learning-responsibilities.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "obsolete guidance is removed and examples remain executable"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["obsolete guidance is removed and examples remain executable"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -1059,9 +939,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.4:1"]
         },
         "consumers": [
           {
@@ -1069,9 +947,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-7.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-7.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-7.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1081,9 +957,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.4:1"]
         }
       },
       "blockers": []
@@ -1101,9 +975,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-05-1"
-      ],
+      "scenarioIds": ["SCN-OPH-05-1"],
       "task": {
         "id": "TASK-7.3",
         "owner": "learning maintainer",
@@ -1113,9 +985,7 @@
           "04-preference-and-memory/SKILL.md",
           "tests/scoped-learning-router.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "a scoped correction updates only its intended guidance and secrets/private context are rejected"
         ],
@@ -1167,9 +1037,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.3:1"]
         },
         "consumers": [
           {
@@ -1177,9 +1045,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-7.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-7.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-7.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1189,9 +1055,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.3:1"]
         }
       },
       "blockers": []
@@ -1209,9 +1073,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-06-1"
-      ],
+      "scenarioIds": ["SCN-OPH-06-1"],
       "task": {
         "id": "TASK-4.2",
         "owner": "capability router",
@@ -1221,9 +1083,7 @@
           "tests/evidence-gated-orchestrator.test.ts",
           "tests/harness-capability-matrix.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "the same workflow completes in a one-provider fixture with honest provenance"
         ],
@@ -1275,9 +1135,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.2:1"]
         },
         "consumers": [
           {
@@ -1285,9 +1143,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-4.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-4.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-4.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1297,9 +1153,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.2:1"]
         }
       },
       "blockers": []
@@ -1317,9 +1171,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-07-1"
-      ],
+      "scenarioIds": ["SCN-OPH-07-1"],
       "task": {
         "id": "TASK-6.5",
         "owner": "maintenance engineer",
@@ -1329,9 +1181,7 @@
           "bin/triad-end-of-turn-sync.ts",
           "tests/maintenance-recursion-guards.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "equivalent maintenance cannot recursively start itself while unrelated ready work continues"
         ],
@@ -1383,9 +1233,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.5:1"]
         },
         "consumers": [
           {
@@ -1393,9 +1241,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1405,9 +1251,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.5:1"]
         }
       },
       "blockers": []
@@ -1425,9 +1269,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-08-1"
-      ],
+      "scenarioIds": ["SCN-OPH-08-1"],
       "task": {
         "id": "TASK-5.1",
         "owner": "schema engineer",
@@ -1437,12 +1279,8 @@
           "fixtures/delivery-trace",
           "tests/delivery-trace-schema.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "incomplete or ambiguous trace edges fail validation"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["incomplete or ambiguous trace edges fail validation"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -1491,9 +1329,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.1:1"]
         },
         "consumers": [
           {
@@ -1501,9 +1337,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-5.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-5.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-5.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1513,9 +1347,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.1:1"]
         }
       },
       "blockers": []
@@ -1533,9 +1365,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-09-1"
-      ],
+      "scenarioIds": ["SCN-OPH-09-1"],
       "task": {
         "id": "TASK-1.4",
         "owner": "verification engineer",
@@ -1545,9 +1375,7 @@
           "fixtures/orchestration/operational-contract",
           "schemas/orchestration-run.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "each failure mode contradicts the current runtime in a controlled simulation"
         ],
@@ -1606,9 +1434,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.4:1"]
         },
         "consumers": [
           {
@@ -1616,9 +1442,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-1.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-1.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-1.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1628,9 +1452,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.4:1"]
         }
       },
       "blockers": []
@@ -1648,9 +1470,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-10-1"
-      ],
+      "scenarioIds": ["SCN-OPH-10-1"],
       "task": {
         "id": "TASK-3.5",
         "owner": "workflow integrator",
@@ -1660,9 +1480,7 @@
           "bin/prompt-hydration-entry.mjs",
           "hooks/hooks.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "narrow fixes receive impact/verification/improvement review and material changes receive expanded applicable coverage"
         ],
@@ -1714,9 +1532,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.5:1"]
         },
         "consumers": [
           {
@@ -1724,9 +1540,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1736,9 +1550,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.5:1"]
         }
       },
       "blockers": []
@@ -1756,9 +1568,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-11-1"
-      ],
+      "scenarioIds": ["SCN-OPH-11-1"],
       "task": {
         "id": "TASK-6.4",
         "owner": "recovery engineer",
@@ -1768,9 +1578,7 @@
           "tests/exact-resume.test.ts",
           "fixtures/orchestration/operational-contract/resume-crash-matrix.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "interruption/resume neither repeats completed work nor loses ownership/evidence"
         ],
@@ -1822,9 +1630,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.4:1"]
         },
         "consumers": [
           {
@@ -1832,9 +1638,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1844,9 +1648,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.4:1"]
         }
       },
       "blockers": []
@@ -1864,9 +1666,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.1",
         "owner": "shared-capability router",
@@ -1876,9 +1676,7 @@
           "bin/theme-tools-control-plane-adapter.ts",
           "tests/theme-tools-hydration-routing.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "reusable work receives a shared-owner edge and product-specific work stays local"
         ],
@@ -1930,9 +1728,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.1:1"]
         },
         "consumers": [
           {
@@ -1940,9 +1736,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -1952,9 +1746,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.1:1"]
         }
       },
       "blockers": []
@@ -1972,9 +1764,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.2",
         "owner": "theme.tools integration writer",
@@ -1984,9 +1774,7 @@
           "packages/sdk/package.json",
           ".changeset/quiet-bridges-report.md"
         ],
-        "packages": [
-          "@theme.tools/sdk"
-        ],
+        "packages": ["@theme.tools/sdk"],
         "acceptanceCriteria": [
           "package validation passes and the source commit is pushed to current main"
         ],
@@ -2038,9 +1826,7 @@
           "package": "@theme.tools/sdk",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.2:1"]
         },
         "consumers": [
           {
@@ -2048,9 +1834,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2060,9 +1844,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.2:1"]
         }
       },
       "blockers": []
@@ -2080,22 +1862,14 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.3",
         "owner": "release engineer",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/8-3"
-        ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "published contents/digest/version match the source commit"
-        ],
+        "affectedPaths": ["task-scopes/8-3"],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["published contents/digest/version match the source commit"],
         "expectedEvidence": [
           {
             "kind": "blocker",
@@ -2132,9 +1906,7 @@
           "package": "@theme.tools/sdk",
           "version": "1.0.1",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:task-8.3-blocked-release.json"
-          ]
+          "evidenceIds": ["EVIDENCE:task-8.3-blocked-release.json"]
         },
         "consumers": [
           {
@@ -2142,9 +1914,7 @@
             "status": "pending",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2154,9 +1924,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:task-8.3-blocked-release.json"
-          ]
+          "evidenceIds": ["EVIDENCE:task-8.3-blocked-release.json"]
         }
       },
       "blockers": [
@@ -2167,9 +1935,7 @@
           "owner": "release engineer",
           "nextAction": "Restore Actions billing, apply approved versioning, pass qualification, publish through OIDC workflow, and observe immutable 1.0.1.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:task-8.3-blocked-release.json"
-          ]
+          "evidenceIds": ["EVIDENCE:task-8.3-blocked-release.json"]
         }
       ]
     },
@@ -2186,19 +1952,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.4",
         "owner": "consumer integration writer",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/8-4"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["task-scopes/8-4"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "the consumer resolves the published version and exercises the shared behavior"
         ],
@@ -2238,9 +1998,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
         },
         "consumers": [
           {
@@ -2248,9 +2006,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2260,9 +2016,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
         }
       },
       "blockers": [
@@ -2273,9 +2027,7 @@
           "owner": "consumer integration writer",
           "nextAction": "Resume only after task 8.3 observes the approved published artifact.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.4:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.4:BLOCKER"]
         }
       ]
     },
@@ -2292,19 +2044,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.5",
         "owner": "release verifier",
         "dependencies": [],
-        "affectedPaths": [
-          "task-scopes/8-5"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["task-scopes/8-5"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "remote commits and applicable CI are observed for both repositories"
         ],
@@ -2344,9 +2090,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.5:1"]
         },
         "consumers": [
           {
@@ -2354,9 +2098,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2366,9 +2108,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.5:1"]
         }
       },
       "blockers": [
@@ -2379,9 +2119,7 @@
           "owner": "release verifier",
           "nextAction": "Verify consumer resolution, lockfile, behavior, commit, remote main, and CI after 8.4.",
           "status": "active",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.5:BLOCKER"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.5:BLOCKER"]
         }
       ]
     },
@@ -2398,9 +2136,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-13-1"
-      ],
+      "scenarioIds": ["SCN-OPH-13-1"],
       "task": {
         "id": "TASK-9.1",
         "owner": "integration writer",
@@ -2410,9 +2146,7 @@
           "tests/git-reconciliation.test.ts",
           "openspec/changes/operational-prompt-hydration-workflow/delivery-trace.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "remote main contains the exact tested SHA and unrelated dirty work remains untouched"
         ],
@@ -2464,9 +2198,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.1:1"]
         },
         "consumers": [
           {
@@ -2474,9 +2206,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-9.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-9.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-9.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2486,9 +2216,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.1:1"]
         }
       },
       "blockers": []
@@ -2506,9 +2234,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-1.1",
         "owner": "integration writer",
@@ -2517,9 +2243,7 @@
           "openspec/changes/operational-prompt-hydration-workflow/baseline-inventory.json",
           "openspec/changes/operational-prompt-hydration-workflow/baseline-inventory.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "every source, revision, divergence, installed target, capability, and ownership uncertainty is classified"
         ],
@@ -2570,9 +2294,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.1:1"]
         },
         "consumers": [
           {
@@ -2580,9 +2302,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-1.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-1.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-1.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2592,9 +2312,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.1:1"]
         }
       },
       "blockers": []
@@ -2612,9 +2330,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-1.2",
         "owner": "verification engineer",
@@ -2624,9 +2340,7 @@
           "bin/__tests__/fixtures/prompt-policy-distribution",
           "schemas/instruction-targets.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "fixtures fail against the baseline for the intended behavioral reason"
         ],
@@ -2685,9 +2399,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.2:1"]
         },
         "consumers": [
           {
@@ -2695,9 +2407,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-1.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-1.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-1.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2707,9 +2417,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.2:1"]
         }
       },
       "blockers": []
@@ -2727,9 +2435,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-1.3",
         "owner": "verification engineer",
@@ -2739,9 +2445,7 @@
           "fixtures/prompt-hydration/operational-contract",
           "schemas/hydrated-prompt.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "each objective scenario has observable assertions rather than file-presence checks"
         ],
@@ -2800,9 +2504,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.3:1"]
         },
         "consumers": [
           {
@@ -2810,9 +2512,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-1.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-1.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-1.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2822,9 +2522,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.3:1"]
         }
       },
       "blockers": []
@@ -2842,9 +2540,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-1.5",
         "owner": "release verifier",
@@ -2854,12 +2550,8 @@
           "fixtures/theme-tools-release/controlled-registry",
           "schemas/theme-tools-release-receipt.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "source-only changes cannot satisfy the fixture"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["source-only changes cannot satisfy the fixture"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -2915,9 +2607,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.5:1"]
         },
         "consumers": [
           {
@@ -2925,9 +2615,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-1.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-1.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-1.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2937,9 +2625,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-1.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-1.5:1"]
         }
       },
       "blockers": []
@@ -2957,9 +2643,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-2.7",
         "owner": "documentation maintainer",
@@ -2969,9 +2653,7 @@
           "control-plane/INSTRUCTION-POLICY.md",
           "control-plane/README.md"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "commands run as written and do not expose secrets or imply unsupported system-prompt control"
         ],
@@ -2985,11 +2667,7 @@
       },
       "implementation": {
         "state": "implemented",
-        "codePaths": [
-          "README.md",
-          "control-plane/INSTRUCTION-POLICY.md",
-          "control-plane/README.md"
-        ]
+        "codePaths": ["README.md", "control-plane/INSTRUCTION-POLICY.md", "control-plane/README.md"]
       },
       "verification": {
         "status": "pass",
@@ -3023,9 +2701,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.7:1"]
         },
         "consumers": [
           {
@@ -3033,9 +2709,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.7.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.7:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.7:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3045,9 +2719,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.7:1"]
         }
       },
       "blockers": []
@@ -3065,9 +2737,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-10.1",
         "owner": "evaluation engineer",
@@ -3077,9 +2747,7 @@
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.1-evaluation.json",
           "tests/operational-scenarios-evaluation.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "each scenario satisfies its observable spec without over-expansion or false independence"
         ],
@@ -3138,9 +2806,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.1:1"]
         },
         "consumers": [
           {
@@ -3148,9 +2814,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3160,9 +2824,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.1:1"]
         }
       },
       "blockers": []
@@ -3180,9 +2842,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-10.2",
         "owner": "evaluation engineer",
@@ -3192,9 +2852,7 @@
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.2-evaluation.json",
           "tests/durability-evaluation.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "state, ownership, evidence, and exact next action remain correct after every fault"
         ],
@@ -3253,9 +2911,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.2:1"]
         },
         "consumers": [
           {
@@ -3263,9 +2919,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3275,9 +2929,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.2:1"]
         }
       },
       "blockers": []
@@ -3295,9 +2947,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-14-1"
-      ],
+      "scenarioIds": ["SCN-OPH-14-1"],
       "task": {
         "id": "TASK-10.3",
         "owner": "evaluation engineer",
@@ -3307,12 +2957,8 @@
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.3-review.json",
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.3-runtime-loading.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "the evidence-strength claims match observed state"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["the evidence-strength claims match observed state"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -3368,9 +3014,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.3:1"]
         },
         "consumers": [
           {
@@ -3378,9 +3022,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3390,9 +3032,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.3:1"]
         }
       },
       "blockers": []
@@ -3410,9 +3050,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-15-1"
-      ],
+      "scenarioIds": ["SCN-OPH-15-1"],
       "task": {
         "id": "TASK-9.3",
         "owner": "runtime verifier",
@@ -3421,9 +3059,7 @@
           "bin/prompt-hydration-entry.mjs",
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.3-runtime-loading.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "receipts identify actual model/provider, instruction digest, role, and skill invocation without exposing credentials"
         ],
@@ -3481,9 +3117,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.3:1"]
         },
         "consumers": [
           {
@@ -3491,9 +3125,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-9.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-9.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-9.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3503,9 +3135,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.3:1"]
         }
       },
       "blockers": []
@@ -3523,9 +3153,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-16-1"
-      ],
+      "scenarioIds": ["SCN-OPH-16-1"],
       "task": {
         "id": "TASK-8.6",
         "owner": "release verifier",
@@ -3535,12 +3163,8 @@
           "fixtures/theme-tools-release/controlled-registry",
           "tests/theme-tools-release-chain.red.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "blocked-release/resume behavior is exact and idempotent"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["blocked-release/resume behavior is exact and idempotent"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -3589,9 +3213,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.6:1"]
         },
         "consumers": [
           {
@@ -3599,9 +3221,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.6.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.6:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.6:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3611,9 +3231,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.6:1"]
         }
       },
       "blockers": []
@@ -3631,9 +3249,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-17-1"
-      ],
+      "scenarioIds": ["SCN-OPH-17-1"],
       "task": {
         "id": "TASK-2.1",
         "owner": "policy maintainer",
@@ -3643,9 +3259,7 @@
           "rules/always.md",
           "01-operating-system/SKILL.md"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "the compact core remains concise and no conflicting canonical copy exists"
         ],
@@ -3704,9 +3318,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.1:1"]
         },
         "consumers": [
           {
@@ -3714,9 +3326,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3726,9 +3336,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.1:1"]
         }
       },
       "blockers": []
@@ -3746,9 +3354,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-18-1"
-      ],
+      "scenarioIds": ["SCN-OPH-18-1"],
       "task": {
         "id": "TASK-2.2",
         "owner": "generator engineer",
@@ -3758,9 +3364,7 @@
           "tests/prompt-policy-distribution.red.test.ts",
           "config/instruction-targets.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "all managed-block red fixtures pass and round trips are idempotent"
         ],
@@ -3812,9 +3416,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.2:1"]
         },
         "consumers": [
           {
@@ -3822,9 +3424,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3834,9 +3434,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.2:1"]
         }
       },
       "blockers": []
@@ -3854,9 +3452,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-18-1"
-      ],
+      "scenarioIds": ["SCN-OPH-18-1"],
       "task": {
         "id": "TASK-2.3",
         "owner": "harness integrator",
@@ -3866,12 +3462,8 @@
           "schemas/instruction-targets.schema.json",
           "tests/instruction-targets-config.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "every target records support level and source digest"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["every target records support level and source digest"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -3920,9 +3512,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.3:1"]
         },
         "consumers": [
           {
@@ -3930,9 +3520,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -3942,9 +3530,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.3:1"]
         }
       },
       "blockers": []
@@ -3962,9 +3548,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-18-1"
-      ],
+      "scenarioIds": ["SCN-OPH-18-1"],
       "task": {
         "id": "TASK-2.5",
         "owner": "release engineer",
@@ -3974,9 +3558,7 @@
           "bin/gen-harness-manifests.mjs",
           "bin/gen-codex-skills.mjs"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "publish output is generated from the canonical digest and no target is wholesale overwritten"
         ],
@@ -4028,9 +3610,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.5:1"]
         },
         "consumers": [
           {
@@ -4038,9 +3618,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4050,9 +3628,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.5:1"]
         }
       },
       "blockers": []
@@ -4070,9 +3646,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-18-1"
-      ],
+      "scenarioIds": ["SCN-OPH-18-1"],
       "task": {
         "id": "TASK-2.6",
         "owner": "policy maintainer",
@@ -4082,12 +3656,8 @@
           "scripts/validate-skills.sh",
           "tests/canonical-operating-policy.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "generated outputs match one digest and manual drift fails"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["generated outputs match one digest and manual drift fails"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -4136,9 +3706,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.6:1"]
         },
         "consumers": [
           {
@@ -4146,9 +3714,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.6.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.6:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.6:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4158,9 +3724,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.6:1"]
         }
       },
       "blockers": []
@@ -4178,9 +3742,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-19-1"
-      ],
+      "scenarioIds": ["SCN-OPH-19-1"],
       "task": {
         "id": "TASK-2.4",
         "owner": "fleet integrator",
@@ -4190,9 +3752,7 @@
           "tests/sync-fleet-explicit-source.test.ts",
           "tests/publish-policy-generation.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "divergent or dirty sources fail closed and the selected revision appears in receipts"
         ],
@@ -4244,9 +3804,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.4:1"]
         },
         "consumers": [
           {
@@ -4254,9 +3812,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-2.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-2.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-2.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4266,9 +3822,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-2.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-2.4:1"]
         }
       },
       "blockers": []
@@ -4286,9 +3840,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-19-1"
-      ],
+      "scenarioIds": ["SCN-OPH-19-1"],
       "task": {
         "id": "TASK-9.2",
         "owner": "installation engineer",
@@ -4298,12 +3850,8 @@
           "bin/sync-fleet-harnesses.ts",
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.2-installation.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "no installation reads from the divergent implicit symlink"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["no installation reads from the divergent implicit symlink"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -4359,9 +3907,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.2:1"]
         },
         "consumers": [
           {
@@ -4369,9 +3915,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-9.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-9.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-9.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4381,9 +3925,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.2:1"]
         }
       },
       "blockers": []
@@ -4406,10 +3948,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-20-1",
-        "SCN-OPH-20-2"
-      ],
+      "scenarioIds": ["SCN-OPH-20-1", "SCN-OPH-20-2"],
       "task": {
         "id": "TASK-9.4",
         "owner": "runtime verifier",
@@ -4418,12 +3957,8 @@
           "tests/harness-capability-matrix.test.ts",
           "openspec/changes/operational-prompt-hydration-workflow/evidence/task-9.4-capability-matrix.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "no simulated/manual presence is labeled live"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["no simulated/manual presence is labeled live"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -4478,9 +4013,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.4:1"]
         },
         "consumers": [
           {
@@ -4488,9 +4021,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-9.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-9.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-9.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4500,9 +4031,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.4:1"]
         }
       },
       "blockers": []
@@ -4520,9 +4049,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-21-1"
-      ],
+      "scenarioIds": ["SCN-OPH-21-1"],
       "task": {
         "id": "TASK-9.5",
         "owner": "drift maintainer",
@@ -4532,9 +4059,7 @@
           "config/bounded-drift-targets.json",
           "tests/bounded-drift-detector.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "drift reports exact repair inputs and never rewrites unmanaged content"
         ],
@@ -4586,9 +4111,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.5:1"]
         },
         "consumers": [
           {
@@ -4596,9 +4119,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-9.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-9.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-9.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4608,9 +4129,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-9.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-9.5:1"]
         }
       },
       "blockers": []
@@ -4633,10 +4152,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-22-1",
-        "SCN-OPH-22-2"
-      ],
+      "scenarioIds": ["SCN-OPH-22-1", "SCN-OPH-22-2"],
       "task": {
         "id": "TASK-4.1",
         "owner": "conference engineer",
@@ -4646,9 +4162,7 @@
           "bin/evidence-gated-orchestrator.ts",
           "schemas/architecture-conference.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "decisions, alternatives, disagreements, evidence, and unresolved assumptions receive typed receipts"
         ],
@@ -4700,9 +4214,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.1:1"]
         },
         "consumers": [
           {
@@ -4710,9 +4222,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-4.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-4.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-4.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4722,9 +4232,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.1:1"]
         }
       },
       "blockers": []
@@ -4747,10 +4255,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-23-1",
-        "SCN-OPH-23-2"
-      ],
+      "scenarioIds": ["SCN-OPH-23-1", "SCN-OPH-23-2"],
       "task": {
         "id": "TASK-6.3",
         "owner": "dispatcher engineer",
@@ -4760,9 +4265,7 @@
           "tests/idempotent-task-dispatch.test.ts",
           "tests/orchestration-contracts.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "duplicate events do not launch duplicate work and independent tasks parallelize"
         ],
@@ -4814,9 +4317,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.3:1"]
         },
         "consumers": [
           {
@@ -4824,9 +4325,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-6.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-6.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-6.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4836,9 +4335,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-6.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-6.3:1"]
         }
       },
       "blockers": []
@@ -4861,10 +4358,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-24-1",
-        "SCN-OPH-24-2"
-      ],
+      "scenarioIds": ["SCN-OPH-24-1", "SCN-OPH-24-2"],
       "task": {
         "id": "TASK-3.1",
         "owner": "hydration engineer",
@@ -4874,9 +4368,7 @@
           "schemas/hydrated-prompt.schema.json",
           "tests/prompt-hydrator.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "both narrow and substantial requests produce schema-valid proportionate results"
         ],
@@ -4928,9 +4420,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.1:1"]
         },
         "consumers": [
           {
@@ -4938,9 +4428,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.1.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.1:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.1:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -4950,9 +4438,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.1:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.1:1"]
         }
       },
       "blockers": []
@@ -4970,9 +4456,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-25-1"
-      ],
+      "scenarioIds": ["SCN-OPH-25-1"],
       "task": {
         "id": "TASK-3.2",
         "owner": "hydration engineer",
@@ -4982,9 +4466,7 @@
           "schemas/hydrated-prompt.schema.json",
           "fixtures/prompt-hydration/operational-contract/scenarios.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "applicable gaps are explicit while inapplicable combinations remain justified rather than blindly expanded"
         ],
@@ -5036,9 +4518,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.2:1"]
         },
         "consumers": [
           {
@@ -5046,9 +4526,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5058,9 +4536,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.2:1"]
         }
       },
       "blockers": []
@@ -5078,9 +4554,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-25-1"
-      ],
+      "scenarioIds": ["SCN-OPH-25-1"],
       "task": {
         "id": "TASK-3.3",
         "owner": "evidence engineer",
@@ -5090,9 +4564,7 @@
           "bin/orchestration-run-state.ts",
           "04-preference-and-memory/SKILL.md"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "confident reversible assumptions progress while consequential unresolved uncertainty remains visible"
         ],
@@ -5144,9 +4616,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.3:1"]
         },
         "consumers": [
           {
@@ -5154,9 +4624,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5166,9 +4634,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.3:1"]
         }
       },
       "blockers": []
@@ -5186,9 +4652,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-25-1"
-      ],
+      "scenarioIds": ["SCN-OPH-25-1"],
       "task": {
         "id": "TASK-3.4",
         "owner": "research integrator",
@@ -5198,9 +4662,7 @@
           "bin/prompt-hydrator.ts",
           "schemas/routable-research-evidence.schema.json"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "source/version/date/decision impact are recorded and stale evidence is rejected by policy"
         ],
@@ -5252,9 +4714,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.4:1"]
         },
         "consumers": [
           {
@@ -5262,9 +4722,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5274,9 +4732,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.4:1"]
         }
       },
       "blockers": []
@@ -5294,9 +4750,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-25-1"
-      ],
+      "scenarioIds": ["SCN-OPH-25-1"],
       "task": {
         "id": "TASK-3.6",
         "owner": "documentation maintainer",
@@ -5309,9 +4763,7 @@
           "07-quality-and-verification/SKILL.md",
           "08-deploy-and-runtime-verification/SKILL.md"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "routing selects the smallest coherent skill set and duplicate doctrine is removed"
         ],
@@ -5366,9 +4818,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.6:1"]
         },
         "consumers": [
           {
@@ -5376,9 +4826,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-3.6.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-3.6:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-3.6:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5388,9 +4836,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-3.6:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-3.6:1"]
         }
       },
       "blockers": []
@@ -5413,10 +4859,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-26-1",
-        "SCN-OPH-26-2"
-      ],
+      "scenarioIds": ["SCN-OPH-26-1", "SCN-OPH-26-2"],
       "task": {
         "id": "TASK-4.3",
         "owner": "security reviewer",
@@ -5426,9 +4869,7 @@
           "bin/tool-authority-broker.ts",
           "tests/conference-risk-gates.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "fallback never silently weakens authorization or high-risk verification"
         ],
@@ -5480,9 +4921,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.3:1"]
         },
         "consumers": [
           {
@@ -5490,9 +4929,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-4.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-4.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-4.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5502,9 +4939,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.3:1"]
         }
       },
       "blockers": []
@@ -5527,10 +4962,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-26-1",
-        "SCN-OPH-26-2"
-      ],
+      "scenarioIds": ["SCN-OPH-26-1", "SCN-OPH-26-2"],
       "task": {
         "id": "TASK-4.4",
         "owner": "documentation maintainer",
@@ -5540,9 +4972,7 @@
           "rules/evidence-gated-autonomous-orchestration.md",
           "tests/conference-policy-docs.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "docs distinguish independent, combined, sequential, simulated, and live review"
         ],
@@ -5594,9 +5024,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.4:1"]
         },
         "consumers": [
           {
@@ -5604,9 +5032,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-4.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-4.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-4.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5616,9 +5042,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-4.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-4.4:1"]
         }
       },
       "blockers": []
@@ -5636,9 +5060,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-27-1"
-      ],
+      "scenarioIds": ["SCN-OPH-27-1"],
       "task": {
         "id": "TASK-5.2",
         "owner": "OpenSpec compiler engineer",
@@ -5648,9 +5070,7 @@
           "bin/validate-delivery-trace.ts",
           "tests/openspec-delivery-compiler.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "requirement → task → code → verification → integrated commit is queryable and checkboxes alone cannot close requirements"
         ],
@@ -5702,9 +5122,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.2:1"]
         },
         "consumers": [
           {
@@ -5712,9 +5130,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-5.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-5.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-5.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5724,9 +5140,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.2:1"]
         }
       },
       "blockers": []
@@ -5744,9 +5158,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-27-1"
-      ],
+      "scenarioIds": ["SCN-OPH-27-1"],
       "task": {
         "id": "TASK-5.3",
         "owner": "catalog domain engineer",
@@ -5756,9 +5168,7 @@
           "schemas/mcp-catalog-scope.schema.json",
           "tests/mcp-catalog-scope.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "the one-sentence catalog fixture expands into complete traceable product coverage"
         ],
@@ -5810,9 +5220,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.3:1"]
         },
         "consumers": [
           {
@@ -5820,9 +5228,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-5.3.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-5.3:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-5.3:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5832,9 +5238,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.3:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.3:1"]
         }
       },
       "blockers": []
@@ -5852,9 +5256,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-27-1"
-      ],
+      "scenarioIds": ["SCN-OPH-27-1"],
       "task": {
         "id": "TASK-5.4",
         "owner": "catalog domain engineer",
@@ -5864,12 +5266,8 @@
           "schemas/mcp-inventory.schema.json",
           "tests/mcp-inventory-compiler.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "omitted or falsely executable MCP records fail"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["omitted or falsely executable MCP records fail"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -5918,9 +5316,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.4:1"]
         },
         "consumers": [
           {
@@ -5928,9 +5324,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-5.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-5.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-5.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -5940,9 +5334,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.4:1"]
         }
       },
       "blockers": []
@@ -5960,20 +5352,13 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-27-1"
-      ],
+      "scenarioIds": ["SCN-OPH-27-1"],
       "task": {
         "id": "TASK-5.5",
         "owner": "documentation maintainer",
         "dependencies": [],
-        "affectedPaths": [
-          "control-plane/DELIVERY-TRACE.md",
-          "tests/delivery-trace-docs.test.ts"
-        ],
-        "packages": [
-          "repository-local"
-        ],
+        "affectedPaths": ["control-plane/DELIVERY-TRACE.md", "tests/delivery-trace-docs.test.ts"],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "an operator can regenerate and inspect traces without manual tables"
         ],
@@ -5987,10 +5372,7 @@
       },
       "implementation": {
         "state": "implemented",
-        "codePaths": [
-          "control-plane/DELIVERY-TRACE.md",
-          "tests/delivery-trace-docs.test.ts"
-        ]
+        "codePaths": ["control-plane/DELIVERY-TRACE.md", "tests/delivery-trace-docs.test.ts"]
       },
       "verification": {
         "status": "pass",
@@ -6024,9 +5406,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.5:1"]
         },
         "consumers": [
           {
@@ -6034,9 +5414,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-5.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-5.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-5.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -6046,9 +5424,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-5.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-5.5:1"]
         }
       },
       "blockers": []
@@ -6071,10 +5447,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-28-1",
-        "SCN-OPH-28-2"
-      ],
+      "scenarioIds": ["SCN-OPH-28-1", "SCN-OPH-28-2"],
       "task": {
         "id": "TASK-7.2",
         "owner": "improvement engineer",
@@ -6084,12 +5457,8 @@
           "fixtures/orchestration/improvement-phase/convergence-rounds.json",
           "tests/recursive-improvement-phase.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "one empty round cannot converge and new evidence reopens work"
-        ],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["one empty round cannot converge and new evidence reopens work"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -6138,9 +5507,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.2:1"]
         },
         "consumers": [
           {
@@ -6148,9 +5515,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-7.2.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-7.2:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-7.2:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -6160,9 +5525,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-7.2:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-7.2:1"]
         }
       },
       "blockers": []
