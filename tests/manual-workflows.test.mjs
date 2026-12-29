@@ -36,7 +36,16 @@ const files = Object.fromEntries(
 );
 function check(name, w) {
   assert.deepEqual(w.permissions, { contents: 'read' });
-  if (name === 'run-the-loop.yml') {
+  if (name === 'litellm-skills.yml') {
+    assert.deepEqual(w.on, { push: { branches: ['main'] } });
+    assert.deepEqual(Object.keys(w.jobs), ['publish']);
+    assert.equal(w.jobs.publish.environment, 'litellm-skills');
+    assert.equal(w.jobs.publish['runs-on'], 'ubuntu-24.04');
+    assert.equal(
+      w.jobs.publish.if,
+      "github.repository == 'heymegabyte/agent-skills' && github.ref == 'refs/heads/main'",
+    );
+  } else if (name === 'run-the-loop.yml') {
     assert.deepEqual(Object.keys(w.on), ['workflow_call']);
     assert.deepEqual(Object.keys(w.jobs), ['loop']);
     assert.equal(w.jobs.loop.if, "github.event_name == 'workflow_dispatch'");
@@ -62,7 +71,7 @@ function check(name, w) {
 for (const [name, w] of Object.entries(files)) test(name, () => check(name, w));
 test('reject automated triggers, duplicate keys and unguarded callers', () => {
   assert.throws(() => parse('on: push\non: workflow_dispatch\n'), /duplicate workflow key/);
-  for (const name of ['pricing-check.yml', 'run-the-loop.yml']) {
+  for (const name of ['pricing-check.yml', 'run-the-loop.yml', 'litellm-skills.yml']) {
     const copy = structuredClone(files[name]);
     check(name, copy);
     if (copy.on.workflow_call) delete copy.jobs.loop.if;

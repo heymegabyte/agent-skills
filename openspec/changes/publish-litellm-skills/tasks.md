@@ -1,0 +1,3 @@
+- [x] Verify hosted API, check publisher isolation and archive contents.
+- [x] Scan canonical skill bundles and reconcile the full catalog.
+- [x] Validate the narrowly scoped main workflow and negative trigger tests.

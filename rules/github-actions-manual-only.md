@@ -30,7 +30,11 @@ repositories for the run. Coordinate concurrent users, wait for terminal
 results, then restore and verify disabled settings even after failures.
 Reconcile unknown outcomes before retrying.
 
-## One exception
+## Main-only LiteLLM publishing
+
+Brian authorized the agent-skills repository to keep Actions enabled for `litellm-skills.yml` on pushes to main. Preserve this single automatic workflow and its main-only environment. Other repositories and workflows retain their existing defaults.
+
+## Manual dispatch
 
 Check minimal token permissions, trusted runners and full commit SHA pins for external actions. Keep untrusted inputs out of shell source.
 Only an AI agent may explicitly request an exceptional, authorized run of

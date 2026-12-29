@@ -1,0 +1,46 @@
+name: Publish LiteLLM skills
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: litellm-skills
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'heymegabyte/agent-skills' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: litellm-skills
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Validate and stage archives for scanning
+        run: |
+          python3 -B -m unittest discover -s ci -p test_litellm_skills.py
+          python3 -I ci/litellm_skills.py check
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          from ci.litellm_skills import bundles
+          for name, files in bundles():
+              for path, content in files.items():
+                  target = Path(os.environ["RUNNER_TEMP"], "catalog", name, path)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(content)
+          PY
+      - name: Scan every bundled file
+        run: |
+          docker run --rm --network none -v "$RUNNER_TEMP/catalog:/skills:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            dir /skills --redact --ignore-gitleaks-allow --exit-code 1
+      - name: Confirm current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Reconcile and read back hosted skills
+        env:
+          LITELLM_API_KEY: ${{ secrets.LITELLM_API_KEY }}
+        run: python3 -I ci/litellm_skills.py apply
