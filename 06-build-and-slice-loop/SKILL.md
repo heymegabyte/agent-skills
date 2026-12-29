@@ -138,7 +138,7 @@ e2e/
 └── _smoke/               # cross-feature smoke
 ```
 
-## Build loop (per slice)
+## Build loop
 
 Choose the next change by its value to the user. For example, if saving a form loses a draft, fix draft retention and try saving again with real input. Once the result holds, move to the next useful improvement in scope or finish.
 
@@ -146,7 +146,7 @@ Choose the next change by its value to the user. For example, if saving a form l
 2. **Implement** affected layers. Rehearse schema changes locally against representative fixtures before production.
 3. **Try the changed flow** with the closest relevant check. Fix problems as they surface. Update affected generated files and documentation.
 
-## Integrated delivery
+### Integrated delivery
 
 Group related edits before running expensive checks. Run release steps for the integrated candidate at the required delivery boundary. Honor any earlier checks the project requires.
 
