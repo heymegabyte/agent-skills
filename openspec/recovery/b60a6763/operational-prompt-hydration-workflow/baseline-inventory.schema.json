@@ -61,19 +61,7 @@
     "repository": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "name",
-        "path",
-        "branch",
-        "head",
-        "remoteMain",
-        "ahead",
-        "behind",
-        "remote",
-        "dirty",
-        "dirtyClassification",
-        "ownership"
-      ],
+      "required": ["name", "path", "branch", "head", "remoteMain", "ahead", "behind", "remote", "dirty", "dirtyClassification", "ownership"],
       "properties": {
         "name": { "type": "string" },
         "path": { "type": "string" },
@@ -94,16 +82,7 @@
     "installedSource": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "link",
-        "resolvedPath",
-        "head",
-        "remoteMain",
-        "ahead",
-        "behind",
-        "dirtyCount",
-        "classification"
-      ],
+      "required": ["link", "resolvedPath", "head", "remoteMain", "ahead", "behind", "dirtyCount", "classification"],
       "properties": {
         "link": { "type": "string" },
         "resolvedPath": { "type": "string" },

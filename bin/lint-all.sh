@@ -128,6 +128,7 @@ runGate "markdownlint" "markdownlint-cli2 **/*.md" \
   npx --yes markdownlint-cli2@0.18.1 "**/*.md"
 
 logHeader "6. prettier"
+runGate "preserved-workflow" "verify immutable recovery snapshot" node --test tests/preserved-workflow.test.mjs
 runGate "prettier" "prettier --check JSON/YAML" \
   npx --yes prettier@3.8.3 --config .prettierrc.json --check "**/*.{json,jsonc,yml,yaml}"
 

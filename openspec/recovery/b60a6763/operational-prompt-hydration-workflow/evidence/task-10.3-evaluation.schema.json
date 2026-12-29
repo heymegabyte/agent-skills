@@ -2,17 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "evaluationId",
-    "changeId",
-    "evaluatedAt",
-    "status",
-    "evidenceClasses",
-    "scenarios",
-    "claimLimits",
-    "reviewer"
-  ],
+  "required": ["schemaVersion", "evaluationId", "changeId", "evaluatedAt", "status", "evidenceClasses", "scenarios", "claimLimits", "reviewer"],
   "properties": {
     "$schema": { "const": "./task-10.3-evaluation.schema.json" },
     "schemaVersion": { "const": "1.0.0" },
@@ -52,9 +42,7 @@
               "additionalProperties": false,
               "required": ["classification", "state", "claim", "evidenceRef", "evidenceSha256"],
               "properties": {
-                "classification": {
-                  "enum": ["controlled", "installed", "live", "remote", "blocked"]
-                },
+                "classification": { "enum": ["controlled", "installed", "live", "remote", "blocked"] },
                 "state": { "enum": ["pass", "observed", "blocked"] },
                 "claim": { "type": "string", "minLength": 1 },
                 "evidenceRef": { "type": "string", "minLength": 1 },
@@ -66,12 +54,7 @@
         }
       }
     },
-    "claimLimits": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": { "type": "string", "minLength": 1 }
-    },
+    "claimLimits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
     "reviewer": {
       "type": "object",
       "additionalProperties": false,

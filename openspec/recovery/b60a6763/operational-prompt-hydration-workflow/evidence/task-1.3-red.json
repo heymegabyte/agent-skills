@@ -13,31 +13,13 @@
     "passed": 0,
     "failed": 7,
     "failureContracts": [
-      {
-        "contract": "named Prompt Hydration first stage and intended outcome",
-        "observed": "stage and intendedOutcome are absent"
-      },
-      {
-        "contract": "sparse applicability coverage matrix",
-        "observed": "coverageMatrix is absent"
-      },
+      { "contract": "named Prompt Hydration first stage and intended outcome", "observed": "stage and intendedOutcome are absent" },
+      { "contract": "sparse applicability coverage matrix", "observed": "coverageMatrix is absent" },
       { "contract": "structured assumption ledger", "observed": "assumptionLedger is absent" },
-      {
-        "contract": "honest single-provider conference fallback",
-        "observed": "runtime unconditionally invokes unavailable Claude before the available Codex pass"
-      },
-      {
-        "contract": "MCP catalog capabilities and per-MCP records",
-        "observed": "domainInventory.mcpCatalog is absent"
-      },
-      {
-        "contract": "scoped preference correction",
-        "observed": "correction scope and excluded scopes are absent"
-      },
-      {
-        "contract": "narrow-fix impact, regression, and improvement plan",
-        "observed": "named stage and focusedPlan are absent"
-      }
+      { "contract": "honest single-provider conference fallback", "observed": "runtime unconditionally invokes unavailable Claude before the available Codex pass" },
+      { "contract": "MCP catalog capabilities and per-MCP records", "observed": "domainInventory.mcpCatalog is absent" },
+      { "contract": "scoped preference correction", "observed": "correction scope and excluded scopes are absent" },
+      { "contract": "narrow-fix impact, regression, and improvement plan", "observed": "named stage and focusedPlan are absent" }
     ]
   },
   "baselineCommand": "node --experimental-strip-types --test tests/prompt-hydrator.test.ts tests/evidence-gated-deliberation.test.ts",

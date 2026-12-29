@@ -36,3 +36,6 @@ mcp-servers/
 # Ruflo-generated workspace policy state
 .claude-flow/policy/ledger-anchors.json
 .claude-flow/policy/state.json
+
+# Immutable recovery snapshot. The lint gate verifies the exact Git tree.
+openspec/recovery/b60a6763/operational-prompt-hydration-workflow/

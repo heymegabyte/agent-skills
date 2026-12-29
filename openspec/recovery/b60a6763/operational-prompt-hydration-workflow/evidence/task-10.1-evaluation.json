@@ -50,7 +50,9 @@
       "provenance": {
         "strength": "controlled",
         "runtime": "compileMcpCatalogScope",
-        "fixtures": ["fixtures/mcp-catalog/one-sentence.json"],
+        "fixtures": [
+          "fixtures/mcp-catalog/one-sentence.json"
+        ],
         "providerFamilies": [],
         "independent": false
       }
@@ -81,8 +83,12 @@
       "provenance": {
         "strength": "controlled",
         "runtime": "planConferenceCapabilities + invokeIndependentBriefs",
-        "fixtures": ["inline single-provider capability fixture"],
-        "providerFamilies": ["codex"],
+        "fixtures": [
+          "inline single-provider capability fixture"
+        ],
+        "providerFamilies": [
+          "codex"
+        ],
         "independent": false
       }
     },
@@ -112,7 +118,9 @@
       "provenance": {
         "strength": "controlled",
         "runtime": "hydratePrompt",
-        "fixtures": ["fixtures/prompt-hydration/operational-contract/scenarios.json"],
+        "fixtures": [
+          "fixtures/prompt-hydration/operational-contract/scenarios.json"
+        ],
         "providerFamilies": [],
         "independent": false
       }
@@ -162,3 +170,4 @@
     "No installed-policy, remote-integration, package-publication, consumer-adoption, or production evidence is claimed."
   ]
 }
+
