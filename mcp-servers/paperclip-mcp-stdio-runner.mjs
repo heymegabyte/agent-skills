@@ -179,6 +179,31 @@ if (Object.hasOwn(PROVIDER_KEY_MAP, SERVER_ID)) {
   }
 }
 
+// github-hardened-mcp: the host `gh` login is the authoritative, always-fresh GitHub
+// credential; prefer it over the vault GITHUB_* secrets, which can be stale/dead (all
+// three — GITHUB_PERSONAL_TOKEN/GITHUB_TOKEN/GH_TOKEN — were 401 on 2026-12-28, leaving
+// the hardened server unauthenticated). gh's token is re-read every launch so rotation
+// is a non-issue for this per-launch stdio server. Guarded by gh availability: a host
+// without an authed gh keeps the PROVIDER_KEY_MAP vault token (no regression).
+if (SERVER_ID === "github-hardened-mcp") {
+  for (const ghBin of ["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]) {
+    try {
+      const ghToken = execFileSync(ghBin, ["auth", "token"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000,
+      }).trim();
+      if (ghToken) {
+        process.env.API_KEY = ghToken;
+        break;
+      }
+    } catch {
+      // gh not found at this path or not authenticated — try the next candidate,
+      // then fall back to the PROVIDER_KEY_MAP value set above.
+    }
+  }
+}
+
 // 3. Resolve base mcp-servers directory
 const CANDIDATE_BASES = [
   "/home/professormanhattan/ai/repos/agent-skills/mcp-servers",
