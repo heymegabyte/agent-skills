@@ -15,6 +15,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Composio through LiteLLM
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 For a shared app, first check whether the approved Cloudflare portal or a qualified native connector already serves the exact operation. For **Composio itself** use the authorized LiteLLM server, independently of the portal. Do not add another copy to Cloudflare, a model-only key, a Paperclip plugin or a host simply because the app is missing. A direct hosted app in the current chat proves only its own connection.
 
 ## Before a call

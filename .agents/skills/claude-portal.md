@@ -15,6 +15,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Configure Claude Code on the web
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 Start with the intended organization, account, environment, repository and revision. Check whether the browser controls a cloud session, a project thread, or a machine through Remote Control. Read [the ranked checks](../../skills/claude-portal/references/controls.md) for the relevant case.
 
 | Context | Skill delivery | Tool delivery |

@@ -16,6 +16,16 @@ swarm doctrine: parallelism moves to the change level.
 
 Cross-links: `[[openspec-operating-contract]]` · `[[split-work-into-ledger]]` · `[[parallel-multi-swarm-orchestration]]` · `[[agent-provider-policy]]` · `[[evidence-gated-autonomous-orchestration]]` · `[[monitor-orchestration]]` · `[[context-hydration]]` · `[[main-only-branch]]`
 
+## Every Paperclip task needs verified OpenSpec items
+
+Every issue, including each child, ad hoc task, imported issue and recurring execution, must carry
+one or more bare `[openspec:<repo>:<change>#<task>]` lines in its own description. Match each to a
+real numbered checkbox in the approved repository’s `openspec/changes/<change>/tasks.md`. Verify
+before creation, assignment, dispatch, implementation and closure. Keep the direct file link.
+A title or parent alone is insufficient. Repair missing links first, never infer them from titles,
+and preserve the original owner and approval gates. Use the registration preview and reverse
+audit in [Paperclip item verification](https://github.com/heymegabyte/agent-skills/blob/main/docs/paperclip-links.md).
+
 ## The invariant (every substantial task)
 
 - **Plan & decompose early.** Before substantial implementation, do enough recon to understand specs,

@@ -1,7 +1,7 @@
 {
   "name": "claude-skills",
   "description": "Build Cloudflare Workers products with focused skills, agent profiles, reference modules and verification workflows. Start with the router and load only the categories needed for the current task.",
-  "version": "7.2.1",
+  "version": "7.2.2",
   "author": {
     "name": "Brian Zalewski",
     "url": "https://megabyte.space"

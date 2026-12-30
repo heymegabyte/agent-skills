@@ -1,3 +1,7 @@
+## Purpose
+
+Keep the private skills catalog in sync with reviewed changes on main while protecting publisher credentials and preserving the last verified version of each skill.
+
 ## ADDED Requirements
 
 ### Requirement: Classify every skill before distribution

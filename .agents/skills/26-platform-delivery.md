@@ -13,6 +13,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Platform & Delivery — how every app ships + stays up
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~800 -->
 
 Plan a Cloudflare release from the target bindings through deployment, live verification and recovery of the serving version.

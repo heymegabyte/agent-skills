@@ -15,6 +15,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # TDD & Verification Discipline (`F01.01–F15.30`)
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 This skill governs test selection, Red-Green-Refactor execution, legacy characterization, selective CI within a 300-second budget, parallel remote Chromium verification via Cloudflare Browser Run, and honest completion reporting across all 15 testing families (`F01–F15`, 450 obligations).
 
 ## 1. Core Operating Rules (Non-Negotiable)

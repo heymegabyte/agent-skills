@@ -17,7 +17,7 @@ Use [the gateway procedure](gateway.md) for the source links, sample grants and 
 13. **Prevent duplicate effects.** Simulate a timeout after an accepted operation. Verify the agent checks the existing receipt and provider state before another write.
 14. **Verify proxy health.** Identify the responding service at readiness, distinguish an edge challenge from a proxy response and verify scoped model discovery independently.
 15. **Prove the implementation model.** Through the approved OpenCode launcher, run a bounded authorized synthetic request. Confirm actual deployment, output, exit status and usage.
-16. **Exclude stale compute.** Review every alias and fallback. Require an eligible backend outside Omen before using the legacy hybrid alias.
+16. **Exclude stale compute.** Review every alias and fallback. Check Legion capacity, authenticated inference, tunnel and identifier before using the hybrid alias. Keep Kasm ahead of any Omen indexing work.
 17. **Keep visual review capable.** Verify UI review routes to an approved vision-capable client. Do not send screenshots to a text-only implementation worker.
 18. **Bound premium escalation.** On an approved test, compare routine and complex routing. Account separately for classifier use and premium inference.
 19. **Map upstream credentials.** Map each observed deployment ID to a non-secret provider key alias and billing pool. Record ambiguous mappings as unknown.

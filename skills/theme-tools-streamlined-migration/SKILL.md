@@ -8,6 +8,8 @@ metadata:
 <!-- budget: ~1300 -->
 # Migrate a consumer to theme.tools
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 ## Establish ownership
 
 - Read `openspec/project.md`, the consumer manifest and lockfile. Confirm the upstream exports in `heymegabyte/theme.tools` before deleting local code.

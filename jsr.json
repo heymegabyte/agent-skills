@@ -1,6 +1,6 @@
 {
   "name": "@heymegabyte/agent-skills",
-  "version": "7.2.1",
+  "version": "7.2.2",
   "description": "Agent skills, reference documents and project instructions for AI coding tools.",
   "exports": {
     ".": "./jsr/router.ts",

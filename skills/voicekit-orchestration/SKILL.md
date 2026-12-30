@@ -8,6 +8,8 @@ metadata:
 <!-- budget: ~1600 -->
 # VoiceKit voice agents, podcast conversations and synthesis
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 ## Choose the voice route
 
 1. Use **VoiceKit** as the primary hosted provider for voice agents, podcast conversations and narration. Verify the authorized account, supported operation, voices, region, cost and spending approval. Keep ElevenLabs disabled.

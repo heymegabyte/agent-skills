@@ -25,6 +25,8 @@ submodules:
 
 # 04 — Preference and Memory
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~1300 -->
 
 Use current instructions first. Separate a request for this turn from a confirmed preference for future work. Silence grants no additional permission.

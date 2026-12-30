@@ -13,6 +13,8 @@ triggers:
 
 # MCP Estate Control Plane
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~2300 -->
 
 Use `heymegabyte/mcp.megabyte.space` for intended routes and grants. Read its current `AGENTS.md`, registry and relevant OpenSpec change. Compare with authorized live inventory before claiming an upstream is enabled. Report missing live evidence explicitly.

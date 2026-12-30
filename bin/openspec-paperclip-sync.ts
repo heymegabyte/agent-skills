@@ -13,6 +13,7 @@ import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 
+import { checklist, prose, readTasks } from './paperclip-items.mjs';
 import { buildReconciliationPlan } from './paperclip-reconciliation.ts';
 
 export interface OpenSpecValidationResult {
@@ -24,6 +25,7 @@ export interface OpenSpecValidationResult {
   architect: string;
   errors: string[];
   title: string;
+  itemRefs: string[];
   completedTasks: number;
   totalTasks: number;
   deepLinks: {
@@ -380,24 +382,6 @@ const ALLOWED_FRONTIER_ARCHITECTS = new Set([
   'gemini',
 ]);
 
-// Ignore fenced examples, including longer fences containing shorter ones.
-function prose(text: string): string {
-  let fence = '';
-  return text
-    .split(/\r?\n/)
-    .filter((line) => {
-      const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-      if (fence) {
-        if (match && match[1].startsWith(fence) && !match[2].trim()) fence = '';
-        return false;
-      }
-      if (!match) return true;
-      fence = match[1];
-      return false;
-    })
-    .join('\n');
-}
-
 // This validates the registration inputs only. Authority checks belong to the assignment validator.
 export function validateOpenSpecChange(
   repoPath: string,
@@ -438,7 +422,15 @@ export function validateOpenSpecChange(
   }
   const proposal = artifact('proposal.md');
   const design = artifact('design.md');
-  const tasks = artifact('tasks.md');
+  let items = new Map<string, boolean>();
+  if (validPath) {
+    try {
+      items = checklist(readTasks(repoPath, changeId), repoName, changeId);
+    } catch (error) {
+      errors.push(error instanceof Error && !('code' in error)
+        ? error.message : 'Missing or unsafe OpenSpec artifact: tasks.md');
+    }
+  }
   const title = proposal.match(/^#[ \t]+(.+)$/m)?.[1]?.trim() || `${repoName}: ${changeId}`;
   const declarations = new Set<string>();
   for (const source of [proposal, design]) {
@@ -460,10 +452,8 @@ export function validateOpenSpecChange(
     }
   }
   const architect = [...declarations].join(' / ') || 'undeclared';
-  const boxes = [...tasks.matchAll(/^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]+\[([xX ])\][ \t]+\S/gm)];
-  const totalTasks = boxes.length;
-  const completedTasks = boxes.filter((match) => match[1] !== ' ').length;
-  if (!totalTasks) errors.push('tasks.md must contain at least one actionable task checkbox');
+  const totalTasks = items.size;
+  const completedTasks = [...items.values()].filter(Boolean).length;
 
   const baseBlobUrl = `https://github.com/${mapping.githubRepo}/blob/${mapping.defaultBranch}/openspec/changes/${changeId}`;
   const baseTreeUrl = `https://github.com/${mapping.githubRepo}/tree/${mapping.defaultBranch}/openspec/changes/${changeId}`;
@@ -477,6 +467,7 @@ export function validateOpenSpecChange(
     architect,
     errors,
     title,
+    itemRefs: [...items.keys()],
     completedTasks,
     totalTasks,
     deepLinks: {
@@ -502,6 +493,7 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
   approverAgentIds: readonly string[];
   watchdogAgentId: string;
 } {
+  if (!result.valid || !result.itemRefs?.length) throw new Error('Verified OpenSpec items required');
   const marker = `[openspec:${result.repoName}:${result.changeId}]`;
   const cleanHeading = result.title.replace(/^Proposal:\s*/i, '').trim();
   const title = `${marker} ${cleanHeading}`;
@@ -535,6 +527,8 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
     `- **Proposal:** [proposal.md](${result.deepLinks.proposalUrl})`,
     `- **Architecture Design:** [design.md](${result.deepLinks.designUrl})`,
     `- **Implementation Tasks:** [tasks.md](${result.deepLinks.tasksUrl})`,
+    '',
+    ...result.itemRefs,
     '',
     '### Scope and verification',
     '',
@@ -680,6 +674,12 @@ function reconcileIssue(
     ) {
       description += '\n\n<!-- HUMAN_NOTES_START -->\n' + current.description;
     }
+    // A regenerated issue must never silently discard manually linked items.
+    for (const ref of (current.description ?? '').split(/\r?\n/)) {
+      if (/^\[openspec:.*#/.test(ref) && !description.split(/\r?\n/).includes(ref)) {
+        throw new Error('Review existing OpenSpec item links before updating');
+      }
+    }
     if (current.title === payload.title && current.description === description) {
       return { action: 'unchanged', issueId: current.id, duplicateIssueIds };
     }
@@ -741,7 +741,13 @@ export function syncChangeToPaperclip(
       output: `No Paperclip project mapping found for repository "${result.repoName}"`,
     };
   }
-  const payload = buildPaperclipIssuePayload(result);
+  // A preview may have been held for review while the checklist changed.
+  // Refuse a stale registration before opening a remote session.
+  const fresh = validateOpenSpecChange(result.repoPath, result.changeId, result.repoName);
+  if (!fresh.valid || JSON.stringify(fresh.itemRefs) !== JSON.stringify(result.itemRefs)) {
+    return { synced: false, action: 'failed', output: 'Revalidate the changed OpenSpec checklist.' };
+  }
+  const payload = buildPaperclipIssuePayload(fresh);
   if (options.dryRun) {
     const reconciliationPlan = buildReconciliationPlan([], {
       origin: { repository: result.repoName, changeId: result.changeId, environment: 'production' },

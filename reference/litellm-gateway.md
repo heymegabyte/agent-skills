@@ -6,7 +6,7 @@ Use `rules/agent-provider-policy.md` for authority and `bin/opencode-deepseek.sh
 
 The expected internal API base is `https://llm.megabyte.space/v1`. Confirm the effective OpenCode provider base and selected model before sending data. A model alias alone cannot identify the upstream deployment or account.
 
-For an authorized, potentially billable smoke test, select one model from the repository root. Use the first for main work and the second for small tasks on the Omen route.
+For an authorized, potentially billable smoke test, select one model from the repository root. Use the first for main work and the second for small tasks on the qualified Legion route.
 
 ```sh
 bin/opencode-deepseek.sh run -m litellm/deepseek-v4-pro "reply OK"

@@ -70,6 +70,7 @@ For complex work, select the required workflows in `openspec config profile`, th
    - Start during material implementation using [the parallel delivery workflow](parallel-multi-swarm-orchestration.md).
    - Record a concrete proposal in the owning repository as discoveries surface. Dispatch admitted work under [change ownership](openspec-change-ownership.md).
 2. **Mandatory Paperclip Issue Linkage**:
+   - Apply the reverse check in [[openspec-change-ownership]] to every Paperclip task and subtask. Put one or more verified `[openspec:<repo>:<change>#<task>]` markers in the issue description, each on its own line. Hold unlinked work until a real matching item is recorded.
    - Every repository where an OpenSpec definition is added or updated MUST have a corresponding task/issue created or updated in its **Paperclip** project (`agent-skills`, `install.doctor`, `theme.tools`, `legion.megabyte.space`, etc.) containing a **direct deep link to the OpenSpec files** (via `~/.agentskills/bin/openspec-paperclip-sync.ts`, Paperclip MCP, or `paperclipai issue create`).
 3. **Huge-Prompt Triage, Unfinished Sub-Features ("Give-Up" Boundary) & Recommendations**:
    - When a huge prompt arrives, finish programming everything possible in the current pass (Wave 1), and use `claude`, `codex`, or `antigravity` to author the OpenSpec for the remaining scope (Wave 2) and post it to Paperclip MCP/API.

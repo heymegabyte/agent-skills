@@ -19,7 +19,7 @@ Cross-links: [[autonomous-mission-policy]] · [[brian-preferences]] · [[auto-in
 
 ## Why the caution is miscalibrated
 
-- The execution cost model is CHEAP: OpenCode+DeepSeek is ~100x cheaper than a frontier model, and the fleet also runs free self-hosted models (Omen/Legion vLLM `litellm/hybrid-coder` + Ollama). Token budget is effectively a non-constraint for implementation volume.
+- The execution cost model is CHEAP: OpenCode+DeepSeek is ~100x cheaper than a frontier model, and the fleet also runs free self-hosted models (qualified Legion vLLM `litellm/hybrid-coder` + Ollama). Token budget is effectively a non-constraint for implementation volume.
 - "Effort" and "needs verification" describe doing the work PROPERLY — they are the cost of shipping, never a reason to skip a confident idea.
 - Deferring a confident idea to OpenSpec / "a deliberate next round" while you are STILL confident is stopping short, not discipline. The goal's terminus is "no longer confident," not "tired, cautious, or worried about budget."
 

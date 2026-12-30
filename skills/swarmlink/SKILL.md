@@ -8,6 +8,8 @@ triggers: ["swarmlink", "cross-client orchestration", "multi-agent tool routing"
 
 # Coordinate a task across clients
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 Start with the requested outcome, authorized scope and one observable acceptance check. Use the smallest applicable specialist skill. A catalog entry, connected account, runtime permission and successful operation are four different observations.
 
 1. **Establish ownership.** For work managed at swarml.ink follow the active Paperclip agent contract, `paperclip-operations` and `paperclip-coordination`. Check company, assignee, run, dependencies, approvals, budget and checkout before work. Preserve any stage reviewer. A personal assistant uses its own authorized connection. Never start a second issue or claim work on behalf of a missing owner.

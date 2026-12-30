@@ -13,6 +13,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Cinematic Website Prime Directive
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~3100 -->
 
 Load `rules/website-build-manifest.md` for phase order, acceptance and `EMDASH_*` settings. Record evidence for checks 1–100 and 111–118 on every build. Apply 101–110 to source-site enhancements. Explain exclusions for conditional capabilities. Record missing evidence as unresolved.

@@ -26,6 +26,8 @@ paths:
 
 # 10 — Experience and Design System
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~3200 -->
 
 Use the theme.tools catalog for shared UI. Resolve `@theme.tools/ui` against the package map and installed exports, including `@theme-tools/ui` and `@theme-tools/themes`. Keep product composition local.

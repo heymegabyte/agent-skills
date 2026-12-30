@@ -20,7 +20,7 @@ The standing team is Codex + configured Claude subscription accounts + Gemini fo
 
 ## Fully leverage Codex / Claude / Gemini when wise — ESPECIALLY visual inspection (standing, Brian 2026-12-16)
 
-OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the main model). Use the legacy `litellm/hybrid-coder` alias only after verifying an eligible backend outside Omen. **Escalate to a subscription frontier CLI (`claude` / `codex` / `gemini`) the MOMENT a task materially benefits** — never withhold a premium provider when it would improve the outcome, and never burn one on trivial work:
+OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the main model). Use `litellm/hybrid-coder` for small, cloud-eligible requests only after verifying Legion inference, available capacity, the tunnel and permitted fallback. For local-only data, require an isolated local endpoint without remote classification, logging or fallback. **Escalate to a subscription frontier CLI (`claude` / `codex` / `gemini`) the MOMENT a task materially benefits** — never withhold a premium provider when it would improve the outcome, and never burn one on trivial work:
 
 - **Visual inspection / multimodal QA is a FIRST-CLASS, highest-priority escalation.** Any screenshot review, rendered-UI critique, visual diff, design-rubric score, or multimodal judgment MUST route to a frontier CLI — **Gemini** first (multimodal/visual-QA lead), then **Codex** / **Claude** — and **NEVER DeepSeek/OpenCode** (text-only; it literally cannot see). Pair CF Browser Run / Playwright screenshots → frontier-vision critique on every UI-touching change.
 - Also escalate for: frontier architecture, ambiguous requirements, security-sensitive judgment, novel/hard debugging, cross-cutting synthesis, conflict resolution, independent/adversarial review, final acceptance.
@@ -88,7 +88,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 
 - Paperclip on Legion is the sole orchestrator for Megabyte Labs. It owns company approvals,
   project assignments, work leases, budgets, routine wakes and review gates.
-- Kasm Workspaces on Omen owns interactive desktops. Keep Omen out of the model pool.
+- Kasm Workspaces on Omen owns interactive desktops. Reserve vLLM for Legion. Run repository indexing on Omen only with measured graphics, memory and I/O headroom. Yield to Kasm, keep the default indexer CPU-only and pause on missing telemetry. Verify the active host and index freshness before switching consumers.
   Old model labels, machine profiles and launcher examples cannot establish live capacity.
 - Assess Legion first. Rank ready placements by expected time to verified integration.
   Include queue, provisioning, transfer, execution, validation and review.

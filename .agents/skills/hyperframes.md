@@ -21,6 +21,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # HyperFrames
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 HyperFrames renders HTML to video by seeking a paused timeline frame by frame. Pin fonts, assets, browser and renderer versions, then compare decoded frames at matching timestamps across renders. The person edits the same files in the Studio preview. Use it unless another framework or a plain browser recording is asked for. Use the verified launcher for every `npx hyperframes <command>` example (`/hyperframes-cli`); at the start of a new video, `npx hyperframes usage --json` reports the person's remaining plan usage (say "unknown" when it is).
 
 `index.html` is the root composition: it declares the video's variables and mounts one scene per sub-composition from `compositions/`. Media and fonts live in `assets/`. A new project: `npx hyperframes init <dir> --skip-skills`. A website as the subject: `npx hyperframes capture <url> --json`.

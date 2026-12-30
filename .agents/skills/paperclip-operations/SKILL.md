@@ -13,6 +13,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Paperclip operations
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~3300 -->
 
 For Assistant MCP, managed connectors or company skill sync, use [Paperclip coordination](../../../skills/paperclip-coordination/SKILL.md) with the deployed agent contract. For supervised work on a verified Stably Orca host use [Orca coordination](../../../skills/orca-coordination/SKILL.md). If Orca is unavailable, retain Paperclip ownership and work through an authorized native team or serially. Reconcile any outstanding dispatch first.

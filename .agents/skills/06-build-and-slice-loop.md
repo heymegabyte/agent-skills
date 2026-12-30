@@ -15,6 +15,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 06 — Build and Slice Loop
 
+**Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
 <!-- budget: ~2300 -->
 
 Deliver a working user outcome through each affected layer. Start new sites at the homepage. Scope repairs to the affected journey.

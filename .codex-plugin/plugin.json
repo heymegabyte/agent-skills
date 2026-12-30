@@ -8,7 +8,7 @@
   },
   "name": "heymegabyte-skills",
   "skills": "./.agents/skills/",
-  "version": "7.2.1",
+  "version": "7.2.2",
   "instructions": "Load rules/ directory as standing instructions. Load skill files and their references on demand.",
   "files": [
     "rules/always.md",
