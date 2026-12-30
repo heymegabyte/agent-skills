@@ -17,7 +17,7 @@ const prompt = 'Build a SaaS application';
 
 test('an empty scaffold leaves every product verification outstanding', async (t) => {
   const checkout = project(t);
-  for (const dir of ['src/features/settings', 'src/plugins', 'e2e'])
+  for (const dir of ['src/features/settings', 'src/plugins', 'e2e', 'openspec'])
     mkdirSync(join(checkout, dir), { recursive: true });
   for (const file of [
     'theme.tools.json',
@@ -28,7 +28,7 @@ test('an empty scaffold leaves every product verification outstanding', async (t
     writeFileSync(join(checkout, file), '{}');
   const hydrated = await hydratePrompt({ checkout, prompt });
   const audit = hydrated.productAudit;
-  assert.equal(audit.scannedSurfaces.length, 6);
+  assert.equal(audit.scannedSurfaces.length, 9);
   assert.deepEqual(
     audit.missingOrIncompleteSurfaces.map((row) => row.surface),
     audit.scannedSurfaces,
@@ -107,4 +107,18 @@ test('marker changes affect planning identity without claiming content verificat
   assert.notEqual(after.hydrationId, before.hydrationId);
   assert.equal((await compile()).hydrationId, after.hydrationId);
   assert.equal(after.decisionReadiness.architectureReady, false);
+});
+
+test('product delivery includes observable outcomes on new and resumed work', async (t) => {
+  const checkout = project(t);
+  for (const prompt of ['Finish browse.company', 'Complete projectsites.dev', 'Build a SaaS application', 'Build a CRM app']) {
+    const hydrated = await hydratePrompt({ checkout, prompt });
+    const brief = formatHydratedBrief(hydrated);
+    for (const marker of ['fresh session', 'two consecutive', 'net-new', 'json-render', 'Svix', 'Nango', 'Activepieces'])
+      assert.ok(brief.includes(marker), prompt + ' missing ' + marker);
+  }
+  for (const prompt of ['Fix browse.company footer', 'Finish the README', 'Finish README.md', 'Improve the app footer', 'Build a headless SaaS API only']) {
+    const brief = formatHydratedBrief(await hydratePrompt({ checkout, prompt }));
+    assert.ok(!brief.includes('two consecutive visual'), prompt);
+  }
 });

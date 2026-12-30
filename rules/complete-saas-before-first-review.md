@@ -11,6 +11,8 @@ superseded_by: null
 
 # Complete SaaS Before First Review — Evidence-Complete Delivery & Release Verification
 
+Apply [product outcome checks](product-outcomes.md) to new and resumed products before accepting scope or release evidence.
+
 Deliver the COMPLETE intended SaaS before Brian's first manual review — autonomously through implement → test → small commits to main → prod deploy → verify → correct. "Complete" = every declared requirement has VALID EVIDENCE of its real user outcome. A coverage/pass percentage is an input, never proof; "tests passed" is never a substitute for proof of the required user outcome.
 
 This is the capstone contract over `[[intent-complete-delivery]]` (scope), `[[verification-loop]]` (deploy+prod-E2E mechanics), and `[[feature-expansion-mandate]]` (the feature floor) — it adds the EVIDENCE, COVERAGE, and RELEASE-INTEGRITY gates those don't spell out. Applies to new apps AND ongoing changes.
