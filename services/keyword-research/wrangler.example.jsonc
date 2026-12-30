@@ -1,0 +1,69 @@
+{
+  // Keyword-research service — Worker control-plane configuration.
+  //
+  // CONFIG ONLY. This file declares the SHAPE of every binding (D1, R2, Queue,
+  // vars) but carries NO real resource IDs and provisions NOTHING. The
+  // concrete database_id (and any account-scoped ids) are filled in at P7b when
+  // the resources are actually created; `<set-at-P7b>` marks every such slot.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keyword-research",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+
+  // --- D1: normalized opportunity store, jobs, ledger, history, meta. ---
+  // database_id is intentionally a placeholder — `wrangler d1 create
+  // keyword-research` at P7b yields the real id that replaces <set-at-P7b>.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "keyword-research",
+      "database_id": "<set-at-P7b>",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // --- R2: persisted research reports (markdown/json bytes). ---
+  "r2_buckets": [
+    {
+      "binding": "REPORTS",
+      "bucket_name": "keyword-research-reports",
+    },
+  ],
+
+  // --- Queues: research jobs (this Worker is BOTH producer and consumer). ---
+  "queues": {
+    "producers": [
+      {
+        "binding": "RESEARCH_QUEUE",
+        "queue": "keyword-research-jobs",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "keyword-research-jobs",
+        "max_batch_size": 10,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "dead_letter_queue": "keyword-research-jobs-dlq",
+      },
+    ],
+  },
+
+  // --- Migrations directory (top-level mirror of the per-D1 setting above). ---
+  "migrations_dir": "migrations",
+
+  // --- Vars (NON-SECRET). Access aud/team placeholders; the Access service
+  //     token + any provider creds are set via `wrangler secret put` at P7b,
+  //     NEVER committed here. ---
+  "vars": {
+    "ACCESS_AUD": "<set-at-P7b>",
+    "ACCESS_TEAM": "<set-at-P7b>",
+    "MONTHLY_BUDGET_USD": "20",
+  },
+}
