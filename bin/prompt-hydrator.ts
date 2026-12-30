@@ -451,8 +451,19 @@ const MATERIAL_DECISION_SIGNAL = /\b(add|architect|architecture|build|change|cre
 const PRODUCT_DECISION_SIGNAL = /\b(app|application|business|customer|feature|market|platform|product|saas|site|user|website)\b/i;
 const EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL = /^(?:(?:you are|you're|i (?:explicitly )?assign you as) (?:explicitly )?(?:assigned )?(?:the )?architect|architect role\s*:\s*assigned)(?:[.,!\n]|$)/i;
 const SENSITIVE_DECISION = /\b(security|vulnerabilit(?:y|ies)|auth(?:entication|orization)?|payments?|billing|financial|medical|legal|compliance|privacy|tenant isolation|credentials?|secrets?)\b/i;
+// Existing products need delivery evidence without a greenfield migration.
+function productDelivery(prompt: string): boolean {
+  if (/\b(product|saas|application) (gap |completeness )?audit\b/i.test(prompt)) return true;
+  const request = /\b(?:finish|complete|ship|launch|build|improve|polish|create|make)\s+(?:(?:the|my|our|a|an)\s+)?(.+)/i.exec(prompt);
+  if (!request) return false;
+  const target = request[1];
+  if (/^[\w.-]+\.(?:md|tsx?|jsx?|json|py|css|html|ya?ml)\b/i.test(target)) return false;
+  return /^[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?=\s*(?:$|[,!?.]|to production\b|and\b))/i.test(target)
+    || /^(?:[\w-]+\s+){0,3}(?:app|website|saas|platform|application|product)\b(?=\s*(?:$|[,!?.]|for\b|with\b|to\b|and\b))/i.test(target);
+}
+
 function material(prompt: string, route: HydrationRoute): boolean {
-  return route === 'greenfield-saas' || MATERIAL_DECISION_SIGNAL.test(prompt) || SENSITIVE_DECISION.test(prompt);
+  return route === 'greenfield-saas' || productDelivery(prompt) || MATERIAL_DECISION_SIGNAL.test(prompt) || SENSITIVE_DECISION.test(prompt);
 }
 
 const CAPABILITY_TEMPLATES: Array<[string, string, string[]]> = [
@@ -720,7 +731,7 @@ function buildDecisionReadiness(input: {
   researchReceipts: HydrationResearchReceipt[];
 }): DecisionReadinessGate {
   const materialDecision = material(input.prompt, input.route);
-  const productDecision = input.route === 'greenfield-saas' || PRODUCT_DECISION_SIGNAL.test(input.prompt);
+  const productDecision = input.route === 'greenfield-saas' || productDelivery(input.prompt) || PRODUCT_DECISION_SIGNAL.test(input.prompt);
   const requiresOperations = materialDecision && (input.hasCloudflareConfig
     || CLOUDFLARE_SURFACE.test(input.prompt)
     || Object.keys(input.dependencies).some((name) => /cloudflare|wrangler|hono/i.test(name)));
@@ -959,7 +970,7 @@ function selectResearchReceipts(
 
 export function auditProductGaps(checkout: string, prompt: string): ProductAuditReport {
   const broad = classify(prompt, detectReferenceProduct(prompt)) === 'greenfield-saas'
-    || /\b(product|saas|application) (gap |completeness )?audit\b/i.test(prompt);
+    || productDelivery(prompt);
   const settings = broad || /\b(settings|preferences)\b/i.test(prompt);
   const catalog = broad || /\bplugins?\b/i.test(prompt);
   const missingOrIncompleteSurfaces: ProductGapSurface[] = [];
@@ -977,6 +988,16 @@ export function auditProductGaps(checkout: string, prompt: string): ProductAudit
     });
   }
   const configs = (tool: string) => ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs'].map(ext => `${tool}.config.${ext}`);
+  if (broad) {
+    review('Product outcomes', ['openspec/', 'docs/'],
+      'Infer the complete user journey from prior requests, source and peers. Map promises to OpenSpec, prove durable effects in a fresh session and exercise failures. For data pipelines verify scheduled net-new ingestion separately from enrichment, reconcile displayed totals and coverage.', 'architect', true);
+    if (!/\b(headless|api[- ]only|no ui)\b/i.test(prompt)) {
+      review('Interaction and visual verification', ['e2e/', 'tests/e2e/'],
+        'Inventory every route and enabled control. Exercise real handlers from home, check denied and recovery states. Inspect screenshots at six breakpoints, fix and recapture until two consecutive visual reviews find no material improvement. Preserve before/after evidence.', 'qa-verification', true);
+    }
+    review('Shared capabilities', ['package.json'],
+      'Map applicable workflows to Cloudflare-native @theme.tools packages. Check json-render actions, Svix delivery, Nango sync and MCP tools, Activepieces automation and UI. Prove real effects in the deployed consumer and record exclusions. Follow rules/product-outcomes.md.', 'architect', true);
+  }
   if (settings) review('Settings & Preferences', [
     'src/features/settings/', 'src/pages/settings/', 'src/routes/settings/',
     'src/routes/settings.ts', 'src/routes/settings.tsx', 'src/components/Settings.tsx',
@@ -1014,7 +1035,7 @@ function sharedCapabilityText(prompt: string): string {
 function buildCoverageMatrix(
   prompt: string, isMaterial: boolean, evidenceIds: string[], ownership: SharedOwnershipDecision, route: HydrationRoute,
 ): CoverageDecision[] {
-  const impliedUi = route === 'greenfield-saas' && !/\b(headless|api[- ]only|no ui)\b/i.test(prompt);
+  const impliedUi = (route === 'greenfield-saas' || productDelivery(prompt)) && !/\b(headless|api[- ]only|no ui)\b/i.test(prompt);
   const hasUiSurface = impliedUi || /\b(ui|screens?|pages?|components?|menus?|hover|forms?|modals?|dashboards?|catalogs?|search|filters?|settings|preferences|panels?)\b/i.test(prompt.replace(/\bno ui\b/gi, ''));
   const hasDependencyChange = /\b(dependency|package|library|sdk|api|integration|provider|oauth|mcp)\b/i.test(prompt);
   const hasMigration = /\b(migrat(?:e|ion)|backfill|schema change|data conversion|breaking change)\b/i.test(prompt);

@@ -118,6 +118,7 @@ members:
   - rules/ideal-architecture-loop
   - rules/intent-complete-delivery
   - rules/complete-saas-before-first-review
+  - rules/product-outcomes
   - rules/context-hydration
   - rules/greenfield-saas-prompt-hydration
   - rules/theme-tools-skill-integration
