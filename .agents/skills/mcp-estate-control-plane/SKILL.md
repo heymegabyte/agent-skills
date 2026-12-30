@@ -46,7 +46,7 @@ Choose the endpoint by caller and risk. Verify deployment, membership and purpos
 - The primary portal uses [Code Mode](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#code-mode) by default (`default_on`). Check live policy before reconciling older registry or Terraform settings.
 - A bare `/mcp` URL inherits portal policy. Under `default_on`, `?codemode=off` opts out for that client. Verify the effective URL and tool discovery separately from profile labels. Preserve all access restrictions.
 - Keep Cloudflare API Code Mode direct. Avoid nesting it in portal Code Mode.
-- Use [LiteLLM](https://docs.litellm.ai/docs/proxy/access_management/mcp) for model routing and scoped application execution. Check `require_key_mcp_access_defined` and assign model-only keys the estate's `no-mcp-servers` group.
+- Use [LiteLLM](https://docs.litellm.ai/docs/proxy/access_management/mcp) for model routing and scoped application execution. Check `require_key_mcp_access_defined` and set `object_permission.mcp_servers` to `["no-mcp-servers"]` on model-only keys. Verify effective denial.
 - Preserve caller identity at both authorization decisions before combining planes. Managed app connectors need separate endpoint and scope qualification.
 - If supported, select by host class and client kind in `generated/profiles/index.json`. The `macos-human`, `ubuntu-human`, `macos-automation` and `ubuntu-automation` manifests are `canary-opt-in`.
 - The `canary-human`, `sandbox-human` and `ops-human` profiles are `explicit-only`. Reject selector or source digest drift. Keep machine Infisical projects and tokens separate.
