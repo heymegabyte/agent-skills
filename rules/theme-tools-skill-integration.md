@@ -11,6 +11,15 @@ alwaysApply: true
 
 Every skill applies this contract proportionally to its task. Read `config/theme-tools-skill-map.json` for the skill's preferred packages, consumer boundary, and contribution triggers.
 
+## Default ownership across skills
+
+- Use theme.tools as the design system and shared code home. Start nearly every new website and SaaS from `templates/master-site-template`. Preserve existing projects.
+- Compose `src/site.json` using the [json-render.dev workflow](theme-tools-json-render-site-flow.md). Prefer options, then shared templates, then new shared elements. Keep product shells thin.
+- Store reusable bootstrap, service definitions and custom system scripts in install.doctor. Record machine-specific setup, dependencies, restore instructions and approved configuration in private `<host>.megabyte.space`.
+- Use host IDs macos, legion, omen, zen, proxmox, coolify, pbs, opnsense and haos. Verify actual identity independently. Never infer the live hostname from a repository name.
+- Follow install.doctor `docs/REVIEWED-HOST-SNAPSHOTS.md`. Use one hourly scheduler per host and a dedicated Healthchecks check. Verify remote acknowledgement even on unchanged runs.
+- Send empty start, success or failure pings. Exclude secrets, logs, raw appliance exports and unreviewed files. Require current exports and a restore drill. Record missing pings separately from backup failure.
+
 ## Reuse and contribution sequence
 
 1. Search package exports, ui.theme.tools component/docs manifests, themes, templates, and tests before designing a local implementation.
@@ -33,7 +42,7 @@ For shared package artifact qualification and registry outages, use the
 
 ## Visual work
 
-- Search ui.theme.tools before creating or copying components. Preserve the UniversalSite/editorial authorities and package boundaries.
+- Search ui.theme.tools before creating or copying components. Preserve existing renderer contracts and package boundaries.
 - Review new or materially changed UI in a browser at representative desktop and mobile widths. Fix observed issues and recheck before release.
 - Implement the responsive UI with real theme.tools components and verify it with keyboard and browser checks.
 - Reusable UI must include applicable loading, empty, partial, error, denied, reconnect, responsive, keyboard, and reduced-motion states.

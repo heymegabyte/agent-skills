@@ -27,6 +27,8 @@ Use the [execution policy](https://docs.paperclip.ing/guides/power/execution-pol
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 For implementation work on reusable review workflows, follow `rules/theme-tools-skill-integration.md` and the `paperclip-stage-verdict` entry in `config/theme-tools-skill-map.json`. Keep deployment settings and decisions with their owners. This guidance grants no additional permissions.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

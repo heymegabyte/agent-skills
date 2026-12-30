@@ -155,6 +155,8 @@ Recheck the requested outcome after each change. Fix supported gaps within scope
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Use `config/theme-tools-skill-map.json` plus `rules/theme-tools-skill-integration.md`; those files own package routing and thin-consumer procedure.
 
 ## Periodic resource cleanup

@@ -41,3 +41,7 @@ Use `node bin/paperclip-links.mjs --config <private.json>` in the trusted skills
 Use [offline preflight checks](../../../skills/paperclip-coordination/references/preflight.md) for delivery, personal grants, billing, stalled work and Orca evidence. Pin each skill version and read until both text and file cursors finish. Use [30 prioritized checks](../../../skills/paperclip-coordination/references/controls.md) for a full audit.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

@@ -43,3 +43,7 @@ For setup or repair read [the ranked checks](../../../skills/google-portal/refer
 Before import, [check eligibility and available slots](../../../skills/google-portal/references/controls.md#account-and-capacity-checks). Remote Agent repository attachment and Marketplace OAuth require a personal account. Keep company tasks in the approved work account. Preserve existing Gemini activations and Drive permissions.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

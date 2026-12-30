@@ -38,3 +38,7 @@ For installation or client differences, select `codex-portal`, `claude-portal` o
 For a web rollout, use the [release and verification procedure](../../skills/swarmlink/references/web-release.md). Check the 58 skills, test selection with unlabelled prompts and verify each fresh client on its own route. A local score validates recorded observations only.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

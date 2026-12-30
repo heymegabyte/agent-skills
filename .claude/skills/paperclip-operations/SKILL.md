@@ -126,4 +126,6 @@ For continuous portfolio work or a UI handoff, use [rolling goals and UI deliver
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Follow `rules/theme-tools-skill-integration.md` and the `paperclip-operations` entry in `config/theme-tools-skill-map.json` for reusable workflows, integrations and telemetry. Keep company decisions, permissions and campaign leases in Paperclip.

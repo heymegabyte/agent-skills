@@ -114,3 +114,7 @@ Rules of thumb: **money, legal terms, identity (new account), and nameservers ar
 - `rules/secret-provisioning.md`, `rules/secret-auto-provisioning.md`, `rules/agent-provider-policy.md`
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

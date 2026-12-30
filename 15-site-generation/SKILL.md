@@ -56,20 +56,10 @@ Run the end-to-end AI website generation pipeline: research→media→Bolt artif
 - **Blog import** — preserve source facts, quotes and length. Validate typed blocks and deduplicate media. Consult the [editorial workflow](build-prompts.md).
 - **quality-gates** — check static files using `validate-assets.mjs`. Verify redirects and remote resources on the target release.
 
-## Dual-Template Architecture (TWO REPOS — NEVER CONFUSE)
+## Start from theme.tools
 
-- **Local Business**: `megabytespace/template.projectsites.dev` — Vite + React + Tailwind + @theme.tools/ui, shared local components and brand tokens. Use for: restaurant, salon, medical, legal, fitness, contractor, retail, etc.
-- **SaaS**: `megabytespace/saas-starter` — Hono + D1 + Better Auth + Stripe + Inngest + Amazon SES on CF Workers. Use for: SaaS products, APIs, dev tools, platforms.
-
-### Template selection (from `_form_data.json.category`)
-
-- `restaurant|cafe|salon|spa|medical|dental|legal|fitness|automotive|construction|photography|real_estate|education|financial|retail|pet_services|wedding|church|nonprofit|government` → `template.projectsites.dev`
-- `saas|api|platform|devtool|marketplace` → `saas-starter`
-- Unknown → check the requested workflows and document the selection
-
-### Auto-sync
-
-Contribute reusable improvements to the owning template within current authority. Verify the consumer against the tested revision.
+- Materialize `templates/master-site-template` for new business sites and SaaS products. Preserve existing deployments and content.
+- Use `rules/theme-tools-json-render-site-flow.md` for the JSON compiler, shared template contributions, service bindings and verification.
 
 ## Generation Protocol
 
@@ -166,6 +156,8 @@ Use only public values in `VITE_*`. Omit unconfigured optional widgets. If requi
 - **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
 
 Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
 

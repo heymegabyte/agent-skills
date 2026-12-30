@@ -19,7 +19,9 @@ Build each application from the shared theme.tools catalog. Keep routes, binding
 - Use shared buttons, forms, navigation, layouts and states. Extend missing capabilities upstream under [storage guidance](theme-tools-first-storage.md).
 - Import the verified UI stylesheet once and keep Worker-only code outside browser entry points.
 
-## Catalog rendering
+## Generic agent trees only
+
+Use [the master JSON site flow](theme-tools-json-render-site-flow.md) for website documents. The following validation applies only to the separate agent tree contract.
 
 - Use json-render for agent-generated and data-driven views. Version the catalog, renderer and schema together.
 - Bound payload size and node count before rendering. Validate the input shape, then call the installed `validateJsonRenderComponentTree(root, catalog, maxDepth)` helper where supported.
@@ -32,10 +34,6 @@ Build each application from the shared theme.tools catalog. Keep routes, binding
 3. Resolve actions against an allowlist. Validate URLs and action payloads and enforce current user and tenant permissions on the server.
 4. Test valid, oversized, unsupported, stale and unauthorized inputs. Confirm failed renders produce no side effects.
 5. Inspect imports and actual component behavior before treating any local wrapper as duplicate code.
-
-## Catalog renderer blocked by dot-scope packaging (nuclear.megabyte.space, 2026-12-23)
-
-The published `@theme-tools/ui` (hyphen) still imports unpublished `@theme.tools/*` (dot) peers, so `@theme-tools/ui/site-engine` (the `UniversalSite` json-render engine) and `/agent-ui` throw `ERR_MODULE_NOT_FOUND @theme.tools/auth`. Primitives + most of `/catalog`, `/c01`–`/c31`, `/editorial` tree-shake clear and work; the json-render ENGINE does not. Always `node -e "import('@theme-tools/ui/<subpath>')"` in the consumer before claiming a subpath is usable — an `exports` entry can still fail on a transitive unpublished peer. The full verified flow + the fix live in [[theme-tools-json-render-site-flow]].
 
 ## Reference incident (nuclear.megabyte.space, 2026-12-20)
 

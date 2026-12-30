@@ -38,3 +38,7 @@ When discovery accepts `session: {generate_id: true}`, use it for a new workflow
 Use [the offline checks](references/verification.md) to verify inherited grants, compare inner actions with exact decisions, reconcile each result and test saved-guide retrieval. Consult [30 operational checks](references/controls.md) for onboarding and incident review.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
