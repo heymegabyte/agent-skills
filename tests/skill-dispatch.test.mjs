@@ -11,7 +11,7 @@ test('every supported client starts with the same issue and workload constraints
   assert.equal(new Set(dirs).size, 58);
   assert.ok(contract.includes('[openspec:<repo>:<change>#<task>]'));
   assert.ok(contract.includes('local-only'));
-  for (const path of [...dirs.map(dir => dir + '/SKILL.md'), 'CLAUDE.md', 'GEMINI.md']) {
+  for (const path of [...dirs.map(dir => dir + '/SKILL.md'), 'CLAUDE.md', 'GEMINI.md', 'CODEX.md']) {
     const source = read(path);
     assert.equal(source.split(contract).length, 2, path);
     assert.ok(source.indexOf(contract) < 4000, path);
