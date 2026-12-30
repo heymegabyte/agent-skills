@@ -33,6 +33,6 @@ When discovery accepts `session: {generate_id: true}`, use it for a new workflow
 
 **Example.** For an authorized issue-to-document update, read the issue and current document revision, confirm both tenants, compute the minimal difference and apply one version-aware write. Reopen the document and compare the intended field. Record a sanitized permalink or version on the existing task. If a response times out, find that change in the provider before retrying. An unresolved write stays pending. Never replay through another connector.
 
-Consult [30 operational checks](references/controls.md) for onboarding and incident review.
+Use [the offline checks](references/verification.md) to verify inherited grants, compare inner actions with exact decisions, reconcile each result and test saved-guide retrieval. Consult [30 operational checks](references/controls.md) for onboarding and incident review.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

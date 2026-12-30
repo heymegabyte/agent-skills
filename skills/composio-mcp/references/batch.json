@@ -1,0 +1,170 @@
+{
+  "items": [
+    {
+      "request": {
+        "id": "item-0",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-0",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "exception": "neither_supported",
+      "gatewayVerified": true,
+      "enforced": true,
+      "decision": "allow",
+      "authorized": {
+        "id": "item-0",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-0",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "prior": {
+        "request": {
+          "id": "item-0",
+          "route": "composio",
+          "caller": "a",
+          "tenant": "demo",
+          "app": "notes",
+          "account": "private-a",
+          "resource": "doc-0",
+          "slug": "NOTES_GET",
+          "effect": "read",
+          "argumentsSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "status": "completed"
+      }
+    },
+    {
+      "request": {
+        "id": "item-1",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-1",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "exception": "neither_supported",
+      "gatewayVerified": true,
+      "enforced": true,
+      "decision": "deny",
+      "authorized": {
+        "id": "item-1",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-1",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "prior": {
+        "request": {
+          "id": "item-1",
+          "route": "composio",
+          "caller": "a",
+          "tenant": "demo",
+          "app": "notes",
+          "account": "private-a",
+          "resource": "doc-1",
+          "slug": "NOTES_GET",
+          "effect": "read",
+          "argumentsSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "status": "denied"
+      }
+    },
+    {
+      "request": {
+        "id": "item-2",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-2",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "exception": "neither_supported",
+      "gatewayVerified": true,
+      "enforced": true,
+      "decision": "allow",
+      "authorized": {
+        "id": "item-2",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-2",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "prior": {
+        "request": {
+          "id": "item-2",
+          "route": "composio",
+          "caller": "a",
+          "tenant": "demo",
+          "app": "notes",
+          "account": "private-a",
+          "resource": "doc-2",
+          "slug": "NOTES_GET",
+          "effect": "read",
+          "argumentsSha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "status": "timeout"
+      }
+    },
+    {
+      "request": {
+        "id": "item-3",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-3",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "exception": "neither_supported",
+      "gatewayVerified": true,
+      "enforced": true,
+      "decision": "allow",
+      "authorized": {
+        "id": "item-3",
+        "route": "composio",
+        "caller": "a",
+        "tenant": "demo",
+        "app": "notes",
+        "account": "private-a",
+        "resource": "doc-3",
+        "slug": "NOTES_GET",
+        "effect": "read",
+        "argumentsSha256": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "prior": null
+    }
+  ]
+}

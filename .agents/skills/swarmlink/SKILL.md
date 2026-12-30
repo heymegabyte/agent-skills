@@ -9,7 +9,7 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../skills/swarmlink/SKILL.md) · [examples.md](../../../skills/swarmlink/references/examples.md) · [native.md](../../../skills/swarmlink/references/native.md) · [planner.md](../../../skills/swarmlink/references/planner.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../skills/swarmlink/SKILL.md) · [examples.md](../../../skills/swarmlink/references/examples.md) · [native.md](../../../skills/swarmlink/references/native.md) · [planner.md](../../../skills/swarmlink/references/planner.md) · [web-release.md](../../../skills/swarmlink/references/web-release.md).
 
 <!-- budget: ~1100 -->
 
@@ -32,5 +32,7 @@ Start with the requested outcome, authorized scope and one observable acceptance
 | Browser, shell, filesystem or desktop | Use a session-bound tool on the intended host for a UI-only operation. Pause for private login. Do not export a local browser session to workers. |
 
 For installation or client differences, select `codex-portal`, `claude-portal` or `google-portal`. Read [worked examples](../../../skills/swarmlink/references/examples.md) before coordinating a multi-system change. The optional [offline planner](../../../skills/swarmlink/scripts/route.py) takes [verified facts](../../../skills/swarmlink/references/planner.md), never credentials. It does not authorize actions.
+
+For a web rollout, use the [release and verification procedure](../../../skills/swarmlink/references/web-release.md). Check the 58 skills, test selection with unlabelled prompts and verify each fresh client on its own route. A local score validates recorded observations only.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

@@ -38,4 +38,6 @@ In a new chat, ask “How would you transfer one skill from Claude to Gemini and
 
 For setup or repair read [the ranked checks](../../skills/google-portal/references/controls.md). Report the surface, account type, skill source, actual tools used, last successful read and any remaining handoff. Keep private identities and responses out of shared artifacts.
 
+Before import, [check eligibility and available slots](../../skills/google-portal/references/controls.md#account-and-capacity-checks). Remote Agent repository attachment and Marketplace OAuth require a personal account. Keep company tasks in the approved work account. Preserve existing Gemini activations and Drive permissions.
+
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

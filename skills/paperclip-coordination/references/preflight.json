@@ -1,0 +1,194 @@
+{
+  "runner": {
+    "provider": "native-codex",
+    "version": "2026.1221.0",
+    "homeMode": "preconfigured",
+    "skill": "paperclip-coordination",
+    "tool": "known-read",
+    "cold": {
+      "provider": "native-codex",
+      "version": "2026.1221.0",
+      "homeMode": "preconfigured",
+      "skills": [
+        "paperclip",
+        "paperclip-coordination"
+      ],
+      "tools": [
+        "known-read"
+      ],
+      "readVerified": true
+    },
+    "restart": {
+      "provider": "native-codex",
+      "version": "2026.1221.0",
+      "homeMode": "preconfigured",
+      "skills": [
+        "paperclip",
+        "paperclip-coordination"
+      ],
+      "tools": [
+        "known-read"
+      ],
+      "readVerified": true
+    }
+  },
+  "billing": {
+    "route": "subscription",
+    "usePaidAiCredits": false,
+    "quotaAvailable": true,
+    "paidCalls": 0
+  },
+  "evidence": {
+    "checkout": 200,
+    "ownsRun": true,
+    "issue": "EXAMPLE-1",
+    "resultIssue": "EXAMPLE-1",
+    "revision": "build1",
+    "testedRevision": "build1",
+    "requiredSuites": [
+      "unit",
+      "integration"
+    ],
+    "results": {
+      "unit": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      "integration": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "exitCode": 0
+      }
+    },
+    "coordinatorVerified": true,
+    "workerStatus": "success"
+  },
+  "assistant": {
+    "url": "https://swarml.ink/mcp/paperclip",
+    "auth": "human_oauth",
+    "expectedUser": "A",
+    "expectedCompany": "example",
+    "connection": {
+      "user": "A",
+      "company": "example",
+      "scopes": [
+        "paperclip:read"
+      ]
+    },
+    "accessUnchanged": true,
+    "knownReadMatched": true,
+    "revokedFixtureDenied": true
+  },
+  "operator": {
+    "interactive": true,
+    "operatorMember": true,
+    "server": "composio",
+    "gateway": "litellm",
+    "grant": "per_user",
+    "responsibleUser": "A",
+    "grantOwner": "A",
+    "sessionOwner": "A",
+    "connectedAccount": "account-a",
+    "expectedAccount": "account-a",
+    "actionAllowed": true
+  },
+  "policy": {
+    "materialized": true,
+    "revision": 4,
+    "sourceOwner": "owner-a",
+    "evaluatedAs": "owner-a",
+    "revokedFixture": {
+      "owner": "owner-a",
+      "locator": "source-a",
+      "action": "skills.update",
+      "allowed": false
+    },
+    "approved": {
+      "locator": "source-a",
+      "skills.import": {
+        "action": "skills.import",
+        "policyRevision": 4,
+        "allowed": true,
+        "reason": "explicit_rule"
+      },
+      "skills.edit": {
+        "action": "skills.edit",
+        "policyRevision": 4,
+        "allowed": true,
+        "reason": "explicit_rule"
+      },
+      "skills.update": {
+        "action": "skills.update",
+        "policyRevision": 4,
+        "allowed": true,
+        "reason": "explicit_rule"
+      }
+    },
+    "denied": {
+      "locator": "source-b",
+      "skills.import": {
+        "action": "skills.import",
+        "policyRevision": 4,
+        "allowed": false,
+        "reason": "explicit_rule"
+      },
+      "skills.edit": {
+        "action": "skills.edit",
+        "policyRevision": 4,
+        "allowed": false,
+        "reason": "explicit_rule"
+      },
+      "skills.update": {
+        "action": "skills.update",
+        "policyRevision": 4,
+        "allowed": false,
+        "reason": "explicit_rule"
+      }
+    }
+  },
+  "budget": {
+    "limitCents": 100,
+    "spentCents": 0,
+    "events": [
+      {
+        "action": "reserve",
+        "run": "a",
+        "estimateCents": 60
+      },
+      {
+        "action": "reserve",
+        "run": "b",
+        "estimateCents": 60
+      },
+      {
+        "action": "settle",
+        "run": "a",
+        "costCents": 15
+      },
+      {
+        "action": "reserve",
+        "run": "b",
+        "estimateCents": 60
+      }
+    ]
+  },
+  "wakes": {
+    "issue": "EXAMPLE-1",
+    "owner": "worker-a",
+    "events": [
+      {
+        "id": "1",
+        "issue": "EXAMPLE-1",
+        "kind": "no_progress"
+      },
+      {
+        "id": "2",
+        "issue": "EXAMPLE-1",
+        "kind": "no_progress"
+      }
+    ]
+  }
+}

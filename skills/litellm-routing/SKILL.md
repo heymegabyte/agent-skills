@@ -32,4 +32,6 @@ Check gateway readiness, then authorized client discovery, then a bounded synthe
 
 Report the operation, sanitized route and time, observed result, confirmation source and remaining gaps. Use [gateway setup and recovery](references/gateway.md), [30 ranked checks](references/controls.md) and the [offline reset check](scripts/check_reset.py). No live configuration is established by these files.
 
+For a billing discrepancy, failed continuation or routing pilot, use the [offline evidence checks](references/evidence.md). Compare provider and proxy reset windows separately. Keep uncertain charges and incomplete traces visible.
+
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

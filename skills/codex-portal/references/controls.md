@@ -46,3 +46,15 @@ Sources for 11–20 include [plugin access](https://learn.chatgpt.com/docs/plugi
 30. **Prove rollback.** Record previous plugin version, route and environment configuration before changes. Rehearse reverting a test revision in isolation, then confirm the previous skill resolves and its safe read succeeds.
 
 Sources for 21–30 include [Cloud credentials and lifecycle](https://learn.chatgpt.com/docs/environments/cloud-environments), [MCP client settings](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) and [plugin evaluations](https://developers.openai.com/plugins/deploy/connect-chatgpt). Handoff and recovery checks are operating procedures for this stack.
+
+## Cloud startup and local sign-in
+
+In [workspace plugin management](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github), import the reviewed skills-only marketplace. Review the saved sync report for individual errors, stale versions and removed sources. Set **Installed** for the approved pilot roles. Preserve role exceptions. Check each required app and its permissions separately.
+
+For an authorized [published environment](https://learn.chatgpt.com/docs/environments/cloud-environments), put this check in the Start skill alongside existing readiness instructions.
+
+> Report the available Swarmlink plugin version and the source of its coordination skill if visible. List the expected connector and its available read operation. Leave unavailable items unverified. Do not call tools, install anything or change settings.
+
+Republish only within scope. Compare a fresh Cloud task without a repository, an older task and an excluded test role. Verify the version in Plugins if absent from runtime metadata. Run the pinned read from the Swarmlink release procedure in a separate task. Excluded users should retain their prior access.
+
+For an expired [local MCP sign-in](https://developers.openai.com/codex/mcp), inspect the approved HTTPS resource and issuer in provider settings. Match the registered redirect to the exact callback advertised for this client, including any callback ID. A loopback redirect needs the listener on the login browser's machine. For an approved proxied callback check ingress and listener ports independently. Never expose a loopback listener publicly. Use the supported host login flow privately. Keep callback URLs containing parameters, codes and credentials out of reports. Restart the client, verify the account and make one scoped read. Test revocation only with an authorized disposable grant. Reopen the client and confirm the protected read requires sign-in.

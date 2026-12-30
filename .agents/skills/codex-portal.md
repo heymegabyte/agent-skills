@@ -42,4 +42,6 @@ Expect a named installed skill and a local handoff. A missing skill should be re
 
 Check the tool trace. Web search or an answer from memory does not verify MCP. Finish with the revision, host, skill source, verified read, any incomplete step and rollback location.
 
+For [organization distribution](https://developers.openai.com/codex/enterprise/plugin-management), assign **Installed** only to approved roles. Use the startup prompt and callback checks in [the ranked checks](../../skills/codex-portal/references/controls.md#cloud-startup-and-local-sign-in). Test without the source checkout. Keep the Cloud and CLI results separate.
+
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

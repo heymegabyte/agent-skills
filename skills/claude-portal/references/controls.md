@@ -46,3 +46,13 @@ Sources for 11–20 include [cloud environments](https://code.claude.com/docs/en
 30. **Verify rollback in a new thread.** Rehearse restoring the prior version or disabling only the test integration. Confirm the previous workflow still loads, the superseded tool is absent and no task or external write was duplicated.
 
 Sources for 21–30 include [MCP scope, search, cache and tasks](https://code.claude.com/docs/en/mcp), [cloud configuration coverage](https://code.claude.com/docs/en/cloud-environments), [cloud session recovery](https://code.claude.com/docs/en/claude-code-on-the-web) and [plugin installation](https://code.claude.com/docs/en/plugins/install). Ownership and rollback checks are procedures for this deployment.
+
+## Validate and sync an organization release
+
+Use the [Claude Enterprise Plugins API](https://platform.claude.com/docs/en/manage-claude/plugins-api) only on an eligible organization. With a scoped reader holding `read:plugins`, list the intended marketplace and record its plugin IDs and served versions privately. A 403 leaves status unknown. Resolve the organization and scope before retrying.
+
+After authorization to submit the reviewed artifact for validation, use `POST /v1/organizations/plugin_marketplaces/validate_archive` with a single multipart file named `archive` and the supported API version. A marketplace ZIP differs from an individual plugin upload. Keep credentials in the approved API client. Use the Swarmlink offline checker with `claude report.json`. Expect a valid manifest, one declared plugin and zero errors. Investigate every warning. Repeat the inventory read and verify validation created no plugin or served version.
+
+For [organization sync](https://claude.com/docs/plugins/org-sync), use a private or internal GitHub marketplace repository. Keep plugin files under a relative source such as `./plugins/swarmlink`. Exclude executable directories, local servers and hooks. An authorized owner can select Sync automatically and enable the GitHub webhook. Record the previous version. Test an approved version bump on the default branch. Check the served version, then invoke the namespaced skill in a fresh project thread without the source repository.
+
+Choose the intended account connector explicitly. Check the [cloud environment's connector policy](https://code.claude.com/docs/en/cloud-environments), especially allowed domains on restricted shared environments. Run the pinned read and confirm its tool trace. Keep manual uploads and Git sync separate. Recover a bad synced release by reverting its reviewed source and verifying a new thread.

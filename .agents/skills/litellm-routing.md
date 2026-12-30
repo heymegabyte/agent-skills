@@ -9,7 +9,7 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../skills/litellm-routing/SKILL.md) · [controls.md](../../skills/litellm-routing/references/controls.md) · [gateway.md](../../skills/litellm-routing/references/gateway.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../skills/litellm-routing/SKILL.md) · [controls.md](../../skills/litellm-routing/references/controls.md) · [evidence.md](../../skills/litellm-routing/references/evidence.md) · [gateway.md](../../skills/litellm-routing/references/gateway.md).
 
 <!-- budget: ~1100 -->
 
@@ -38,5 +38,7 @@ Follow the active repository's `rules/agent-provider-policy.md`, the LiteLLM gat
 Check gateway readiness, then authorized client discovery, then a bounded synthetic inference only with spend authority. Verify the actual provider deployment and billable usage. For MCP verify server scope, tool schema, user, account and one benign read independently. Never replay a pending or uncertain mutation through another client.
 
 Report the operation, sanitized route and time, observed result, confirmation source and remaining gaps. Use [gateway setup and recovery](../../skills/litellm-routing/references/gateway.md), [30 ranked checks](../../skills/litellm-routing/references/controls.md) and the [offline reset check](../../skills/litellm-routing/scripts/check_reset.py). No live configuration is established by these files.
+
+For a billing discrepancy, failed continuation or routing pilot, use the [offline evidence checks](../../skills/litellm-routing/references/evidence.md). Compare provider and proxy reset windows separately. Keep uncertain charges and incomplete traces visible.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

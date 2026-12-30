@@ -46,6 +46,14 @@ Orca's **Copy from** copies definitions without credentials. **Move to Orca** ed
 
 For [bots](https://orca.dev/docs/bots/security), restrict requesters and tool grants individually. **Your MCP servers** is off by default and can expose broad host access if enabled. Keep bot-specific connectors separate. A [direct Composio key for an Orca bot](https://orca.dev/docs/bots/connectors) creates a separate route. Keep Composio behind the approved LiteLLM path here. Review chat permission mode, bot scopes and connector identity before accepting requests.
 
+## Host isolation and client checks
+
+For a Paperclip-owned workflow, review **Use worker agents** and **Track tasks and questions** globally and on each bot. Both default on in [Orca 1.4.327](https://github.com/stablyai/orca/releases/tag/v1.4.327). Keep them off on a bot that must not delegate or duplicate task ownership. Leave **Your MCP servers** off and exclude new workspaces by default for personal grants. [Claude accounts](https://orca.dev/docs/agents/claude-code) share a sign-in for Orca-managed MCP servers. Keep personal Composio access on an isolated human client through the approved LiteLLM route. Never assume that switching Claude accounts changes a host-managed sign-in.
+
+On an authorized isolated test host, verify the intended operator can read a harmless private fixture. In separate sessions switch to a second account, inspect the test bot and a separately provisioned child with the same restricted scope. Check both tool visibility and the fixture's authorized access controls. The other account, bot and child must lack the personal grant. Do not enable production delegation for a test. Record an untested child as unknown. Stop on any unexpected access and review assignments. Repeat on account or scope changes and after automatic Claude or Codex updates. [Record the actual results](verification.md).
+
+[Structured chat](https://orca.dev/docs/agents/native-chat) requires supported local macOS, Linux or native Windows, a managed SSH server or a compatible paired server. Direct SSH and WSL without that support require terminal sessions. Gemini structured chat needs Gemini CLI 0.68.0 or newer. Antigravity needs `agy` and this workflow restricts supervision to a verified local host. [Codex WSL accounts](https://orca.dev/docs/agents/codex) mirror only `config.toml` and `AGENTS.md`. Check installed skills independently in each distro. A projectless thread, a snoozed thread or **Mark as done** in Threads V2 cannot prove repository placement or task completion.
+
 ## Keep schedules independent
 
 List existing jobs with `ORCA automations list --json` and compare them with Paperclip routines. When an explicitly requested job belongs in Orca, start with a [disabled definition](https://orca.dev/docs/cli/automations). This illustrative command saves a schedule and therefore requires an authorized target.

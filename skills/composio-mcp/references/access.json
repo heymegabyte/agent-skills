@@ -1,0 +1,133 @@
+{
+  "gateway": "litellm",
+  "server": "composio",
+  "allowAllKeys": false,
+  "perUserOAuth": true,
+  "probes": {
+    "a": {
+      "caller": "a",
+      "operatorMember": true,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": true,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": true,
+      "invoked": true,
+      "consentOwner": "a",
+      "markers": [
+        "a"
+      ],
+      "gatewayEvent": "event-a"
+    },
+    "b": {
+      "caller": "b",
+      "operatorMember": true,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": true,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": true,
+      "invoked": true,
+      "consentOwner": "b",
+      "markers": [
+        "b"
+      ],
+      "gatewayEvent": "event-b"
+    },
+    "model": {
+      "caller": "model",
+      "operatorMember": false,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": false,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": false,
+      "invoked": false,
+      "consentOwner": null,
+      "markers": [],
+      "gatewayEvent": null
+    },
+    "unassigned": {
+      "caller": "unassigned",
+      "operatorMember": false,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": false,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": false,
+      "invoked": false,
+      "consentOwner": null,
+      "markers": [],
+      "gatewayEvent": null
+    },
+    "worker": {
+      "caller": "worker",
+      "operatorMember": false,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": false,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": false,
+      "invoked": false,
+      "consentOwner": null,
+      "markers": [],
+      "gatewayEvent": null
+    },
+    "revokedA": {
+      "caller": "a",
+      "operatorMember": true,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": true,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": true,
+      "invoked": false,
+      "consentOwner": null,
+      "markers": [],
+      "gatewayEvent": null
+    },
+    "retainedB": {
+      "caller": "b",
+      "operatorMember": true,
+      "sources": {
+        "key": false,
+        "team": false,
+        "group": true,
+        "toolset": false,
+        "serverTools": false,
+        "other": false
+      },
+      "discovered": true,
+      "invoked": true,
+      "consentOwner": "b",
+      "markers": [
+        "b"
+      ],
+      "gatewayEvent": "event-retainedB"
+    }
+  }
+}

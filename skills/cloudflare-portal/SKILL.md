@@ -19,7 +19,7 @@ For approved interactive work use **`https://mcp.megabyte.space/mcp`** over Stre
 | Cloudflare product reference | Prefer the portal's [Cloudflare Docs MCP](https://github.com/cloudflare/mcp-server-cloudflare/tree/main/apps/docs-ai-search) if present. Public documentation cannot confirm a tenant setting. |
 | Application outside the portal | Use an approved native connector for narrower grants or necessary fidelity, otherwise use Composio through the authorized LiteLLM MCP route. Discover its current names, scopes and connected account. Never use a second route to evade a denial or replay an uncertain write. |
 | Model routing | Keep the existing LiteLLM model and budget policy. [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) serves only separately configured customer workloads here. Keep internal inference on LiteLLM. It does not grant MCP access. |
-| Browser, desktop, files and shell | Keep these on the authorized execution host. Use Browser MCP or computer use for UI-only steps. Confirm account and state before and after the action. |
+| Browser, desktop, files and shell | Keep these on the authorized execution host. Use the requested interactive provider, such as browse.tools MCP, for UI-only steps. Check its actual tools first. Confirm account and state before and after the action. |
 
 ## Connect and execute
 
@@ -31,5 +31,7 @@ For approved interactive work use **`https://mcp.megabyte.space/mcp`** over Stre
 6. If access is missing, continue independent work and preserve a private draft of blocked actions. Report the specific client, stage and next owner. For an unconfirmed outcome reconcile the existing operation first.
 
 For managed changes use the canonical registry and the `mcp-estate-control-plane` skill when available. Check [30 ranked controls](references/controls.md) against the actual deployment. Keep configuration evidence separate from a successful call by the intended user.
+
+Use [change review](references/change-review.md) to preserve existing permissions while restricting new tools. Compare [Code Mode performance](references/benchmark.md) with matched read-only cases.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

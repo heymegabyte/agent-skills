@@ -9,7 +9,7 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../skills/composio-mcp/SKILL.md) · [connection.md](../../../skills/composio-mcp/references/connection.md) · [controls.md](../../../skills/composio-mcp/references/controls.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../skills/composio-mcp/SKILL.md) · [connection.md](../../../skills/composio-mcp/references/connection.md) · [controls.md](../../../skills/composio-mcp/references/controls.md) · [verification.md](../../../skills/composio-mcp/references/verification.md).
 
 <!-- budget: ~1200 -->
 
@@ -40,6 +40,6 @@ When discovery accepts `session: {generate_id: true}`, use it for a new workflow
 
 **Example.** For an authorized issue-to-document update, read the issue and current document revision, confirm both tenants, compute the minimal difference and apply one version-aware write. Reopen the document and compare the intended field. Record a sanitized permalink or version on the existing task. If a response times out, find that change in the provider before retrying. An unresolved write stays pending. Never replay through another connector.
 
-Consult [30 operational checks](../../../skills/composio-mcp/references/controls.md) for onboarding and incident review.
+Use [the offline checks](../../../skills/composio-mcp/references/verification.md) to verify inherited grants, compare inner actions with exact decisions, reconcile each result and test saved-guide retrieval. Consult [30 operational checks](../../../skills/composio-mcp/references/controls.md) for onboarding and incident review.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

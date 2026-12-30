@@ -26,4 +26,6 @@ Start with the requested outcome, authorized scope and one observable acceptance
 
 For installation or client differences, select `codex-portal`, `claude-portal` or `google-portal`. Read [worked examples](references/examples.md) before coordinating a multi-system change. The optional [offline planner](scripts/route.py) takes [verified facts](references/planner.md), never credentials. It does not authorize actions.
 
+For a web rollout, use the [release and verification procedure](references/web-release.md). Check the 58 skills, test selection with unlabelled prompts and verify each fresh client on its own route. A local score validates recorded observations only.
+
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

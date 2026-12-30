@@ -9,7 +9,7 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../skills/paperclip-coordination/SKILL.md) · [controls.md](../../skills/paperclip-coordination/references/controls.md) · [heartbeat.md](../../skills/paperclip-coordination/references/heartbeat.md) · [setup.md](../../skills/paperclip-coordination/references/setup.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../skills/paperclip-coordination/SKILL.md) · [controls.md](../../skills/paperclip-coordination/references/controls.md) · [heartbeat.md](../../skills/paperclip-coordination/references/heartbeat.md) · [preflight.md](../../skills/paperclip-coordination/references/preflight.md) · [setup.md](../../skills/paperclip-coordination/references/setup.md).
 
 <!-- budget: ~1100 -->
 
@@ -34,6 +34,6 @@ Use Paperclip for durable assignments, decisions and evidence. Apply this integr
 - **Install or update skills.** Read the installed `paperclip` skill's company-skills reference when present, then follow [the rollout procedure](../../skills/paperclip-coordination/references/setup.md). Verify the company library, per-agent selection and runtime discovery separately. Preserve prior assignments.
 - **Close the loop.** Check the actual provider result, saved artifact or document revision and resulting task state. Record a concise outcome with a company-prefixed task link, evidence and the next owner or decision. Honor review, budget, cancellation and pause conditions.
 
-Use [30 prioritized checks](../../skills/paperclip-coordination/references/controls.md) when auditing an installation. These checks describe how to verify it. They do not attest to any live settings.
+Use [offline preflight checks](../../skills/paperclip-coordination/references/preflight.md) for delivery, personal grants, billing, stalled work and Orca evidence. Pin each skill version and read until both text and file cursors finish. Use [30 prioritized checks](../../skills/paperclip-coordination/references/controls.md) for a full audit.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

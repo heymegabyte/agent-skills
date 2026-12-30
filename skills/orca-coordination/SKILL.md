@@ -29,7 +29,7 @@ For an optional local diagnostic with Python 3.9 or later, run this from the pro
 python3 -B /path/to/orca-coordination/scripts/inspect_orca.py --cli /path/to/orca-ide
 ```
 
-The [probe](scripts/inspect_orca.py) reads metadata only and returns selected booleans, counts and known agent IDs. Without a CLI path it returns fallback guidance and executes nothing. Unknown counts are null. It deliberately skips ambiguous Linux `orca` names. Check identity, host selection and settings before acting. A successful probe proves neither authorization nor connector health.
+The [probe](scripts/inspect_orca.py) reads metadata only and returns selected booleans, counts and known agent IDs. Without a CLI path it executes nothing. Missing caller data requires verification. Explicit refusal stops that action. A projectless thread requires selecting and verifying a repository before edits. Unknown counts are null. It deliberately skips ambiguous Linux `orca` names. Check identity, host selection and settings before acting. A successful probe proves neither authorization nor connector health.
 
 ## Route the work
 
@@ -37,9 +37,12 @@ The [probe](scripts/inspect_orca.py) reads metadata only and returns selected bo
 |---|---|
 | Live authorized Orca supervisor | Follow [the run procedure](references/run.md). Cross-check results before updating Paperclip. |
 | Orca is reachable but supervision unavailable | Keep its workspace, browser or review features where supported. Use ordinary task execution, with one owner and explicit result collection. |
-| Orca absent, offline before launch, or no shell | Keep the same acceptance tests. Use already authorized native workers with isolated scope or do the steps sequentially. Use Paperclip children only for separately assigned deliverables. Label the actual execution method. If the user requires Orca exclusively, keep that dispatch pending. |
+| Explicit caller refusal or checkout conflict | Stop this action. Preserve the original ownership and do not change providers to retry. |
+| Orca absent, offline before launch, or no shell | First verify independent authority and no unresolved dispatch, cancellation or pending write. Keep the same acceptance tests. Use already authorized native workers with isolated scope or do the steps sequentially. Use Paperclip children only for separately assigned deliverables. Label the actual execution method. If the user requires Orca exclusively, keep that dispatch pending. |
 | An existing worker or write may still be active | Inspect the original dispatch and target state. Preserve the last receipt. Continue independent work only. Never repeat pending work through another provider. |
 | Paperclip unavailable | Work locally within existing authority. Retain a private evidence draft. Reconcile issue state and check for duplicates on reconnect. A conflict, pause or denial still applies. |
+
+Use [verification procedures](references/verification.md) for the [local dispatch journal](scripts/dispatch.py) and [client readiness report](scripts/readiness.py). Pin the intended host and base before editing. Capture evidence before release. A worker's successful report alone cannot authorize Paperclip closure or promotion.
 
 For Cloudflare, native integrations and Composio behind LiteLLM, follow [host configuration](references/hosts.md). Use [30 ranked checks](references/controls.md) to audit the setup. Record what was actually observed and what remains unverified.
 

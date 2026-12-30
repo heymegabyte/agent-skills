@@ -53,6 +53,8 @@ Run this [offline check](../scripts/check_reset.py) with three consecutive **sch
 python3 -B scripts/check_reset.py 2027-01-31T00:00:00Z 2027-03-02T00:00:00Z 2027-04-01T00:00:00Z
 ```
 
+Use [the evidence checks](evidence.md) to distinguish fixed periods from calendar boundaries, reconcile settled charges and evaluate recovery in a controlled fixture.
+
 ## Rollout and recovery
 
 Exercise a two-turn Paperclip wake with a synthetic tool result in an isolated fixture. If the selected model requires `reasoning_content` from the prior turn, verify that the deployed adapter supports continuation. For a custom auto-router such as `paperclip/auto`, inspect the explicit group entry in `router_settings.fallbacks`. The global `default_fallbacks` setting alone has failed on this path. Test a compatible approved non-thinking destination within the same budget. Confirm one completed task, no duplicate tool effect, the intended model and the actual cost. Keep private reasoning out of receipts. If the fallback is unqualified, pause the failing route and preserve the task for reconciliation.
