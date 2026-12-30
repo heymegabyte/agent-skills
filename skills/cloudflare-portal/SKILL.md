@@ -37,3 +37,7 @@ For managed changes use the canonical registry and the `mcp-estate-control-plane
 Use [change review](references/change-review.md) to preserve existing permissions while restricting new tools. Compare [Code Mode performance](references/benchmark.md) with matched read-only cases.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

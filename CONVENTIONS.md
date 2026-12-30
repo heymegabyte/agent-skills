@@ -29,7 +29,7 @@ Use the brand section of the [standards kernel](_kernel/standards.md). Sora is t
 
 ### Repos
 
-- **Template** — `megabytespace/saas-starter`
+- **Template** — `heymegabyte/theme.tools/templates/master-site-template`
 - **Infra configs** — `ProfessorManhattan/proxmox-configs`, `coolify-configs`
 
 Dark theme FIRST. Purple for cosmic/space only.

@@ -58,3 +58,7 @@ Use [verification procedures](../../skills/orca-coordination/references/verifica
 For Cloudflare, native integrations and Composio behind LiteLLM, follow [host configuration](../../skills/orca-coordination/references/hosts.md). Use [30 ranked checks](../../skills/orca-coordination/references/controls.md) to audit the setup. Record what was actually observed and what remains unverified.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

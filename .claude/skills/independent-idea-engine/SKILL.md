@@ -103,6 +103,8 @@ Use the current `coverageMatrix`, evidence IDs and `assumptionLedger`. Refresh c
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Use this skill's catalog/SDK mapping in `config/theme-tools-skill-map.json`; canonical reusable-advisor procedure remains in `rules/theme-tools-skill-integration.md`.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

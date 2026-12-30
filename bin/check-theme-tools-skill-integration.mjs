@@ -99,6 +99,11 @@ function main() {
     for (const pattern of stalePatterns) if (pattern.test(body)) failures.push(`${relative}: stale observability policy matches ${pattern}`);
   }
 
+  for (const { dir, body } of discoverSkills(root)) {
+    for (const term of [contractPath, "src/site.json", "json-render.dev", "install.doctor"]) {
+      if (!body.includes(term)) failures.push(dir + ": missing product and host guidance " + term);
+    }
+  }
   const contract = readFileSync(join(root, contractPath), "utf8");
   for (const term of ["@theme.tools/telemetry", "Sentry", "PostHog", "GA4", "GTM", "Langfuse", "ui.theme.tools", "thin configuration", "browser at representative desktop and mobile widths", "Fix observed issues and recheck before release"]) {
     if (!contract.includes(term)) failures.push(`shared contract: missing ${term}`);

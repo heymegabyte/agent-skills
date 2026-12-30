@@ -43,3 +43,7 @@ Then perform one authorized read, such as Cloudflare documentation lookup or Pap
 For organization distribution, validate the reviewed marketplace with a reader before release. Verify the served version and one connector read in a fresh project thread using [the sync procedure](../../../skills/claude-portal/references/controls.md#validate-and-sync-an-organization-release).
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

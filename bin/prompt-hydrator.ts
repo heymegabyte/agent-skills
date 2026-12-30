@@ -1162,7 +1162,10 @@ function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds
     { kind: 'library', pattern: /\b(?:librar(?:y|ies)|shared packages?|theme\.tools)\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
   ];
   const sharedText = sharedCapabilityText(prompt);
-  const matched = signals.filter(signal => signal.pattern.test(sharedText));
+  const webProduct = !/\b(?:headless|api[- ]only|no ui)\b/i.test(sharedText)
+    && (productDelivery(sharedText) || classify(sharedText, detectReferenceProduct(sharedText)) === 'greenfield-saas'
+      || /\b(?:json-render|site\.json|markdown blog|landing page|web app|website|dashboard)\b/i.test(sharedText));
+  const matched = signals.filter(signal => signal.pattern.test(sharedText) || (webProduct && signal.kind === 'template'));
   const capabilityKinds = [...new Set(matched.map((signal) => signal.kind))];
   const routeSkillIds = [...new Set(matched.flatMap((signal) => signal.routes))];
   const routes = routeSkillIds.map(skillId => mapping.skills[skillId]);
@@ -1617,6 +1620,12 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     ...(hydrated.inferredRequirements.length ? hydrated.inferredRequirements.map((item) => `- [${item.id}] ${item.text}`) : ['- None; preserve the focused scope.']),
     '',
+    ...(hydrated.sharedOwnership.routeSkillIds.includes('15-site-generation') ? [
+      'Use theme.tools as the design system. Start new sites from templates/master-site-template. Preserve existing projects. Compose src/site.json for json-render.dev. Try catalog options first, then add reusable elements, templates and services in theme.tools. Validate and preview every route. Follow rules/theme-tools-json-render-site-flow.md.',
+    ] : []),
+    ...(/\b(?:host setup|system bootstrap|host configuration|git backups?|healthchecks|install\.doctor)\b/i.test(hydrated.originalRequest) ? [
+      'Keep reusable system scripts in install.doctor. Record reviewed setup in the private <host>.megabyte.space repository. Verify hourly Git snapshots and Healthchecks against the remote. Follow rules/theme-tools-skill-integration.md.',
+    ] : []),
     '## Product & Architecture Gap Audit (Advisory Discovery)',
     '',
     ...(hydrated.productAudit.missingOrIncompleteSurfaces.length

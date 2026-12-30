@@ -143,6 +143,8 @@ Build only owned work traced from the stage-1 artifact and its accepted OpenSpec
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Use this skill's `config/theme-tools-skill-map.json` packages before local implementation; canonical reuse and contribution procedure remains in `rules/theme-tools-skill-integration.md`.
 
 ## Temporary workspace closeout

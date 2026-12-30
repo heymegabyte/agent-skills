@@ -122,6 +122,8 @@ Architecture starts from the stage-1 `intendedOutcome`, applicable `coverageMatr
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Use this skill's `config/theme-tools-skill-map.json` packages before choosing local boundaries; canonical procedure remains in `rules/theme-tools-skill-integration.md`.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

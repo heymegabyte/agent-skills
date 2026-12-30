@@ -44,3 +44,7 @@ Report the operation, sanitized route and time, observed result, confirmation so
 For a billing discrepancy, failed continuation or routing pilot, use the [offline evidence checks](references/evidence.md). Compare provider and proxy reset windows separately. Keep uncertain charges and incomplete traces visible.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

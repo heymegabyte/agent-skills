@@ -17,3 +17,7 @@ Load [Paperclip operations](../../paperclip-operations/SKILL.md) before coordina
 If the shared procedure cannot be loaded, stop before dispatch and report the missing path. For formal stage decisions, follow [Paperclip stage verdict](../../paperclip-stage-verdict/SKILL.md) only when assigned.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

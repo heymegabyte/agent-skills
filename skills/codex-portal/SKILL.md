@@ -40,3 +40,7 @@ Check the tool trace. Web search or an answer from memory does not verify MCP. F
 For [organization distribution](https://developers.openai.com/codex/enterprise/plugin-management), assign **Installed** only to approved roles. Use the startup prompt and callback checks in [the ranked checks](references/controls.md#cloud-startup-and-local-sign-in). Test without the source checkout. Keep the Cloud and CLI results separate.
 
 For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
+
+## Shared product and host ownership
+
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.

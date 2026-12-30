@@ -104,6 +104,8 @@ Consume the stage-1 artifact from `bin/prompt-hydrator.ts`; do not reimplement h
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 Resolve shared ownership through this skill's entry in `config/theme-tools-skill-map.json`; detailed procedure remains canonical in `rules/theme-tools-skill-integration.md`.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

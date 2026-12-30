@@ -91,4 +91,6 @@ Choose the endpoint by caller and risk. Verify deployment, membership and purpos
 
 ## Theme.tools ecosystem contract (required)
 
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+
 For implementation work on reusable MCP integrations, follow `rules/theme-tools-skill-integration.md` and the `mcp-estate-control-plane` entry in `config/theme-tools-skill-map.json`. Keep deployment settings and decisions with their owners. This guidance grants no additional permissions.

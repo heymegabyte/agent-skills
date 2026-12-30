@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { hydrationModules } from '../bin/lib/hydration-modules.mjs';
 import test, { type TestContext } from 'node:test';
 
-import { hydratePrompt } from '../bin/prompt-hydrator.ts';
+import { formatHydratedBrief, hydratePrompt } from '../bin/prompt-hydrator.ts';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -157,4 +157,17 @@ test('the running hydrator rejects missing routes and invalid package ownership'
   invalid.skills['10-experience-and-design-system'].packages = ['@theme.tools/ui'];
   writeFileSync(path, JSON.stringify(invalid));
   await assert.rejects(run(input), /Invalid theme.tools skill map/);
+});
+
+test('short web briefs plan shared templates without broadening host or copy work', async t => {
+  const path = checkout(t);
+  for (const prompt of ['Build a SaaS', 'Build a website', 'Finish browse.company', 'Create a Markdown blog page', 'Build a json-render dashboard']) {
+    const result = await hydratePrompt({ prompt, checkout: path });
+    assert.ok(result.sharedOwnership.routeSkillIds.includes('15-site-generation'), prompt);
+    assert.match(formatHydratedBrief(result), /templates\/master-site-template/);
+  }
+  for (const prompt of ['Update product copy', 'Build a headless API', 'Configure hourly git backups on macos']) {
+    const result = await hydratePrompt({ prompt, checkout: path });
+    assert.ok(!result.sharedOwnership.routeSkillIds.includes('15-site-generation'), prompt);
+  }
 });
