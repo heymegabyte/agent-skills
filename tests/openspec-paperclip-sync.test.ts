@@ -169,6 +169,8 @@ test('offline remote transport stops at ambiguous reads and confirms a single mu
  }else{
    if(written)process.exit(3);
    const row={...state.previous,id:verb==='create'?'row-1':id,title:opt('title'),description:opt('description'),status:process.argv.includes('--status')?opt('status'):state.previous.status,updatedAt:'today',verb};
+   if(process.argv.includes('--goal-id'))row.goalId=opt('goal-id');
+   if(state.truncate)row.description=row.description.slice(0,16);
    fs.writeFileSync(file('written'),JSON.stringify(row));
    reply(state.invalid?{nested:{id:'bad'}}:row);
  }`,
@@ -222,6 +224,21 @@ test('offline remote transport stops at ambiguous reads and confirms a single mu
     assert.ok(after.description.endsWith('<!-- HUMAN_NOTES_START -->\nmy note  \n'));
     assert.equal(go([], { invalid: true }).synced, false);
     assert.equal(go([], { mismatch: true }).synced, false);
+    assert.equal(go([], { truncate: true }).synced, false);
+    assert.equal(go([initial], { previous: { ...initial, hiddenAt: 'today' } }).synced, false);
+    assert.equal(existsSync(file), false);
+    const mapping = CANONICAL_PROJECT_MAP[name]!;
+    const saved = mapping.goalId;
+    try {
+      mapping.goalId = 'goal-1';
+      assert.equal(go([]).action, 'created');
+      assert.equal(JSON.parse(readFileSync(file, 'utf8')).goalId, 'goal-1');
+      assert.equal(go([initial], { previous: { ...initial, goalId: 'goal-2' } }).synced, false);
+      assert.equal(existsSync(file), false);
+    } finally {
+      if (saved === undefined) delete mapping.goalId;
+      else mapping.goalId = saved;
+    }
   } finally {
     process.env.PATH = prior;
   }

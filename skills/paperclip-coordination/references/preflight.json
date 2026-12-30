@@ -9,26 +9,16 @@
       "provider": "native-codex",
       "version": "2026.1221.0",
       "homeMode": "preconfigured",
-      "skills": [
-        "paperclip",
-        "paperclip-coordination"
-      ],
-      "tools": [
-        "known-read"
-      ],
+      "skills": ["paperclip", "paperclip-coordination"],
+      "tools": ["known-read"],
       "readVerified": true
     },
     "restart": {
       "provider": "native-codex",
       "version": "2026.1221.0",
       "homeMode": "preconfigured",
-      "skills": [
-        "paperclip",
-        "paperclip-coordination"
-      ],
-      "tools": [
-        "known-read"
-      ],
+      "skills": ["paperclip", "paperclip-coordination"],
+      "tools": ["known-read"],
       "readVerified": true
     }
   },
@@ -45,10 +35,7 @@
     "resultIssue": "EXAMPLE-1",
     "revision": "build1",
     "testedRevision": "build1",
-    "requiredSuites": [
-      "unit",
-      "integration"
-    ],
+    "requiredSuites": ["unit", "integration"],
     "results": {
       "unit": {
         "passed": 5,
@@ -74,9 +61,7 @@
     "connection": {
       "user": "A",
       "company": "example",
-      "scopes": [
-        "paperclip:read"
-      ]
+      "scopes": ["paperclip:read"]
     },
     "accessUnchanged": true,
     "knownReadMatched": true,

@@ -1,0 +1,1 @@
+Use one rule referenced from fleet and skill entry points. Keep browser selection in its existing rule. Separate provider-native login from the task gateway. Verify links, negative cases and mirror parity. Revert these guidance files together if dispatch regresses.
