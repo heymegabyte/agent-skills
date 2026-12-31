@@ -15,6 +15,8 @@ triggers:
 
 # Intent-Complete Delivery
 
+**Staged work remains open.** Keep each planned item active through authorized activation, connection to its real consumer and verification of the live result. Improve the app beyond the first working path by closing material workflow gaps and testing failure and recovery. If blocked, pursue safe alternatives and finish independent work. Report the exact blocker, evidence and next action. Preserve access, rollout and safety limits.
+
 Verify both the explicit request and the intended user workflow. Treat exclusions, review-only requests, pauses and stops as binding.
 
 ## The contract
@@ -52,3 +54,11 @@ A status question calls for measured progress, pending scope and the last verifi
 - **Literal-pass/outcome-fail:** rendering a page editor while sharing, persistence after reload or trash restoration is broken does not complete a Notion-class product request.
 
 Cross-links: `[[context-hydration]]` · `[[predictive-completeness]]` · `[[openspec-operating-contract]]` · `[[verification-loop]]`.
+
+## Verify the whole plan
+
+- Track each promised capability from implementation to activation and observed user outcome. Keep staged, disconnected, disabled or unverified items on the active checklist.
+- Exercise the real workflow from entry through saved result and repeat use. Fix missing connections, empty states and failed retries that materially limit the result.
+- After each fix, try the next useful action a user would take. Continue while evidence supports a meaningful improvement within the approved goal.
+- Before requesting manual intervention, check enrolled automation, current credentials and supported recovery paths. Respect user-only sign-in, explicit holds and production rollout gates.
+- When a dependency blocks one item, continue the others. Resume the blocked item as soon as the dependency clears. Identify any remaining partial delivery explicitly.
