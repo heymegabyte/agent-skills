@@ -13,7 +13,7 @@
 - **Description** → add a **10–14-word** sentence ending in punctuation to `src/catalog-descriptions.json` for every listed host (the test suite enforces word count + presence for every item).
 - **Un-retire / retire** → remove from (or add to) `src/catalog-policy.json` `excludedHosts` / `excludedHostPrefixes`, and keep the `retired` array + exclusion cases in `src/catalog.test.ts` consistent.
 - **Access + admin** → SSO-gated host goes in `src/access-policy.json` `ssoProtectedHosts`; a VERIFIED login/console path goes in `catalogOverrides` in `worker/index.ts` (never link a doomed ADMIN button to a 404).
-- **Brand icon (optional)** → `src/branded-icons.json` key + a real asset in `public/icons/`; otherwise the `Globe2` fallback renders.
+- **App icon (REQUIRED — never leave a known service on the `Globe2` fallback)** → add a `src/branded-icons.json` entry for every listed host. Prefer the site's own `apple-touch-icon.png` / `favicon.svg` downloaded into `public/icons/<host>.{png,svg}` (integrated into source); for an unreachable or SSO-gated host (its favicon is just the Cloudflare Access logo), author a clean estate-palette SVG (`#060610` / `#00E5FF` / `#7C3AED`); a SimpleIcons slug is fine for third-party brands. Verify every `/icons/*` value resolves (the test enforces it) AND renders in the UI with a real-browser screenshot — a 200 on the asset is not proof it shows.
 - **Cache bust** → bump `catalogCacheKey` in `worker/index.ts` so the 24h KV-cached catalog rebuilds immediately on deploy.
 
 ## Verify
