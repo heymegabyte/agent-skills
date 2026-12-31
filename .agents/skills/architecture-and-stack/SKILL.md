@@ -1,6 +1,6 @@
 ---
 name: "architecture-and-stack"
-description: "Use when selecting a Cloudflare architecture, data store, auth boundary or background job. Compares Workers, D1, R2, KV, Durable Objects, Queues, Workflows and Vectorize against workload constraints."
+description: "Use when choosing frontend, backend, data or Cloudflare architecture."
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:

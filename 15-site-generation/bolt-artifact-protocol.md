@@ -98,4 +98,4 @@ Use approved provider routing and current prices. Include input, output, cache c
 - `~/.agentskills/15-site-generation/template-system.md` — template clone semantics
 - `~/.agentskills/15-site-generation/quality-gates.md` — post-build validators
 - `~/.agentskills/15-site-generation/validate-assets.mjs` — asset existence gate
-- `github.com/megabytespace/template.projectsites.dev` — template source
+- `heymegabyte/theme.tools/templates/master-site-template` — template source

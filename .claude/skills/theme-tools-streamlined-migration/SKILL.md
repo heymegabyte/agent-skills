@@ -1,6 +1,6 @@
 ---
 name: "theme-tools-streamlined-migration"
-description: "Use when migrating a repository to a theme.tools consumer, extracting shared React components, aligning Vite and Cloudflare Workers configuration or checking telemetry and edge hardening."
+description: "Use when migrating existing sites to theme.tools shared packages."
 metadata:
   source: "skills/theme-tools-streamlined-migration/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -46,13 +46,9 @@ node bin/fleet-55-repo-multi-axis-converger.ts --root "${REVIEW_ROOT:?}" --prese
 - For an authorized rehearsal, remove the preservation option only in that isolated copy. Review new files and tracked diffs, then repeat to detect duplicate edits.
 - Verify published package exports, frozen-lockfile installation, type checks, production build and a representative consumer journey. Record rollback versions and restore points before promotion.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
 
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
 
 ## Shared product and host ownership
 

@@ -1,6 +1,6 @@
 ---
 name: "motion-and-interaction-system"
-description: "Use when designing animations, page transitions or interaction feedback. Covers CSS scroll timelines, View Transitions, state changes and reduced-motion alternatives."
+description: "Use when designing motion, transitions or interactive feedback."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"
@@ -166,13 +166,11 @@ Reject scroll hijacking, hidden content awaiting JS, blocking transitions, autop
 
 Read [build-breaking-rules.md](build-breaking-rules.md) for release checks. Apply the single-owner contract below across independently scoped changes.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Standardize `0.333s` (`cubic-bezier(0.22, 1, 0.36, 1)`) choreography and reduced-motion fallbacks in shared `@theme.tools/ui` primitives, offloading per-route transition wiring and INP (`<=100ms`) regression specs to parallel `opencode` (DeepSeek) workers.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

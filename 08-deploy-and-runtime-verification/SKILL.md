@@ -1,6 +1,6 @@
 ---
 name: "deploy-and-runtime-verification"
-description: "Use when releasing a Worker, verifying a live route or recovering from a failed deployment. Covers Wrangler, cache purge, production smoke tests, D1 recovery and rollback."
+description: "Use when deploying, rolling back or verifying live releases."
 metadata:
   version: "2.1.0"
   updated: "2026-12-14"

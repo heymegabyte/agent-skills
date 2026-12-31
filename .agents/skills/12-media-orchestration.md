@@ -1,6 +1,6 @@
 ---
 name: "media-orchestration"
-description: "Use when planning visual assets, producing logos and social cards or preparing video for a page. Covers sourcing, generation, review, compression and delivery budgets."
+description: "Use when planning image, audio or video asset production."
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
@@ -80,13 +80,11 @@ Require a working asset and recorded topic relevance at or above the slot floor 
 - Budget ≤500KB per page for images, ≤200KB each and ≤150KB for a hero. Measure transferred bytes and inspect the selected source.
 - Expose the LCP image in initial HTML with `fetchpriority="high"`. Preload only when discovery is late. Match responsive candidates and confirm a single request. Lazy-load offscreen images.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Fan out bespoke SVG technical diagram generation, AVIF/WebP asset optimization, dynamic OG card endpoints, and HyperFrames/Remotion scene composition across parallel `opencode` (DeepSeek) and free-tier media worker swarms.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

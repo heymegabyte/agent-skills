@@ -52,7 +52,7 @@ Save the research, brand, assets, confirmations and citations JSON files per `15
 
 ## Phase 1 — Template First, Template Always
 
-- Start new builds from `github.com/HeyMegabyte/template.projectsites.dev`. Preserve existing project work on rebuilds.
+- Start new builds from `heymegabyte/theme.tools/templates/master-site-template`. Preserve existing project work on rebuilds.
 - Fetch raw HTML for every route. Require unique server titles, descriptions and route canonicals with `validate-ssr-head` and `validate-route-metadata` per `[[build-validators-manifest]]`.
 - Repair shared metadata with prerendering or edge `HTMLRewriter` backed by `getMeta(pathname)` in `src/seo/routes.ts`. Google can render JavaScript, but initial HTML must work for crawlers without it.
 - Verify every referenced icon resolves. Generate missing icons from `_brand.json` or commit defaults.

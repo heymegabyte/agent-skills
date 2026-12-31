@@ -1,6 +1,6 @@
 ---
 name: mcp-estate-control-plane
-description: "Use when checking the MCP inventory or routing and migrating MCP servers, client configurations, Cloudflare portals or LiteLLM access profiles through mcp.megabyte.space. For OpenClaw worker diagnostics use openclaw-integration."
+description: "Use when auditing MCP servers, tool access and client configuration."
 priority: 3
 triggers:
   - MCP estate
@@ -79,13 +79,9 @@ Choose the endpoint by caller and risk. Verify deployment, membership and purpos
 7. Prove the Cloudflare-native baseline with home Internet, LAN origins, their tunnels, Coolify, Proxmox and workstation sessions unavailable. Repeat readiness, discovery, allowed read and denial checks.
 8. Keep the predecessor until every named live consumer has a [cutover receipt](references/architecture.md#required-evidence) with the manifest digest, endpoint, protocol, authorization outcomes and tested rollback.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
 
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 ## Theme.tools ecosystem contract (required)
 

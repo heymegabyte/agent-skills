@@ -1,6 +1,6 @@
 ---
 name: paperclip
-description: "Use when a request names the paperclip skill for company operations, issue coordination or agent handoffs. Follow the shared paperclip-operations procedure."
+description: "Use when entering Paperclip workflows or choosing a specialist."
 version: "2.2.0"
 ---
 

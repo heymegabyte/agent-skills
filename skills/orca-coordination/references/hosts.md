@@ -67,3 +67,11 @@ Inspect `ORCA automations show {automation-id} --json` for the intended host, pr
 ## Verify a rollout
 
 In a trusted test workspace, have one authorized agent read a harmless project fact. Record the execution host, client type, scope, expected route and redacted result. Check a second, excluded workspace against the permission display. Confirm the same skills are discoverable on each intended client. If access is too broad, undo only the affected assignment, refresh the appropriate session and verify again. Never widen grants to cure a missing capability.
+
+## Diagnose skill discovery pressure
+
+- Record the exact host, worker, model, version, warning and active roots. Separate discovery metadata from injected prompts and tool output. Never log private prompts.
+- Run `node bin/compact-skill-profile.mjs` from agent-skills to measure the catalog. The 6 KiB regression target is local. Worker accounting may include tools, paths and inherited plugins.
+- If the worker supports isolated discovery, run `node bin/compact-skill-profile.mjs --create NEW_DIRECTORY` on its host. Use that directory as the only agent-skills source in the worker. Keep built-in safety instructions.
+- Start a fresh worker. Resolve a named specialist and route an implicit request. Verify the warning is gone and both tasks work. Restore earlier roots on regression. Rebuild in a fresh directory when the checkout moves.
+- Avoid scanning global, project and plugin copies of one catalog in the same worker. Do not remove user skills or silently enlarge the provider context window.

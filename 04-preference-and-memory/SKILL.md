@@ -1,6 +1,6 @@
 ---
 name: "preference-and-memory"
-description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
+description: "Use when recording corrections, preferences or scoped lessons."
 metadata:
   version: "2.2.1"
   updated: "2026-12-22"

@@ -1,7 +1,7 @@
 ---
 name: orca-coordination
-description: Coordinate Stably Orca ADE workers across Claude Code, Codex, Antigravity and Gemini. Use for Orca discovery, isolated worktrees, task dependencies, dispatch recovery, MCP sharing, Paperclip handoffs, or safe operation without Orca.
-triggers: ["Orca ADE", "Orca Multi-Agent", "Orca orchestration", "Orca workers", "Orca dispatch", "Orca worktree"]
+description: "Use when coordinating Orca workers, skill budgets and isolated worktrees."
+triggers: ["skill context budget in Orca", "Orca skill budget", "Orca ADE", "Orca Multi-Agent", "Orca orchestration", "Orca workers", "Orca dispatch", "Orca worktree"]
 ---
 
 <!-- budget: ~1500 -->

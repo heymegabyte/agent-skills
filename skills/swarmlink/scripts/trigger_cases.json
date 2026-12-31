@@ -1,60 +1,252 @@
 {
-  "app-foundation": ["Map sessions, notifications and payments for a new membership app.", "Suggest three membership tier names."],
-  "architecture-and-stack": ["Choose a persistence layer for an edge app that needs consistent tenant reads.", "Explain a stack trace to a nontechnical editor."],
-  "autonomous-service-provisioning": ["Plan how to provision a vendor account without duplicating a pending resource.", "Review the wording on a vendor invoice."],
-  "bitwarden": ["Check which Bitwarden organization API can manage groups and how it authenticates.", "Suggest a password manager training title."],
-  "blog-publishing": ["Plan a research-backed article through editorial review and publication.", "Correct the punctuation in a blog comment."],
-  "brand-and-content-system": ["Derive a brand voice and interface copy rules from an existing brochure.", "Find the number of paragraphs in a brochure."],
-  "build-and-slice-loop": ["Break a booking form into one working end-to-end slice and define its acceptance check.", "Explain the syntax of an array slice."],
-  "cf-integrations-reference": ["Map cached settings, uploads and ordered coordination to Cloudflare services and bindings.", "What does the acronym CDN stand for?"],
-  "cinematic-website-prime-directive": ["Plan a cinematic launch site with scene changes, accessible navigation and an offline shell.", "Suggest a title for a short film."],
-  "claude-portal": ["How can a Claude Code web project thread find an account connector?", "Improve a Python function pasted from Claude.", "A Claude cloud thread ignores repository MCP settings. What should I inspect?", "My Claude terminal theme is too dark. Suggest a color scheme."],
-  "cloudflare-edge-hardening": ["Review edge cache exceptions for authenticated APIs and rate limits on a Cloudflare zone.", "Describe where Cloudflare stores uploaded images."],
-  "cloudflare-portal": ["How do I check which upstream tools a Cloudflare MCP portal exposes?", "Explain the lifecycle of a Workers request.", "How can I tell if the shared tool gateway uses Code Mode?", "Choose between a Cloudflare queue and database for background jobs."],
-  "codex-portal": ["Why do my local skills disappear when I open a Codex Cloud task?", "Explain the tests Codex generated for this parser.", "How can a team install a plugin by default in ChatGPT for Codex?", "Describe what the term codex means in book history."],
-  "composio-mcp": ["How should I discover a Composio action through LiteLLM without executing it?", "Explain a native Gmail filter.", "Which Composio connected account should a gateway task verify before a read?", "How do I edit a contact manually in Google Contacts?"],
-  "content-seo": ["Audit canonical URLs and structured data for a location landing page.", "Translate a location label into French."],
-  "deploy-and-runtime-verification": ["Plan checks that prove a deployed Worker serves the intended revision and old assets still load.", "Draft a release announcement for a Worker change."],
-  "emdash-skills": ["Which Emdash workflow should handle a product brief and how do I resolve a skill alias?", "Explain how to punctuate an em dash."],
-  "experience-and-design-system": ["Define typography tokens and component states for a responsive design system.", "Proofread a design meeting agenda."],
-  "functional": ["Specify validation, duplicate submission handling and saved state for an order form.", "Name three common functional programming languages."],
-  "github": ["Describe the GitHub REST fields needed to update one file at its current revision.", "Explain how to rename an unpushed local Git branch."],
-  "goal-and-brief": ["Turn a vague storefront idea into a project brief with measurable acceptance criteria.", "Shorten the title of an existing project brief."],
-  "google-portal": ["How should I import a skill into Gemini Apps and confirm it activates?", "Draft a concise Google Docs outline.", "Which Antigravity remote account can attach a GitHub repository?", "Summarize a science article about antigravity."],
-  "hyperframes": ["Design an editable HyperFrames scene with a seekable timeline.", "Write a caption for a still photo."],
-  "hyperframes-cli": ["Which HyperFrames commands detect layout failures and capture boundary frames?", "Explain the frame rate of a video recording."],
-  "hyperframes-registry": ["How can I find and adapt a transition in the HyperFrames registry?", "Explain the Windows registry in plain English."],
-  "independent-idea-engine": ["Rank original product improvements by user value and propose a bounded experiment.", "Sort these product names alphabetically."],
-  "litellm-routing": ["How do I distinguish a LiteLLM model key from an MCP grant?", "Explain how text tokens are counted.", "What should I verify when the inference proxy works but tool discovery fails?", "Compare the wording of two model descriptions."],
-  "mcp-estate-control-plane": ["Plan a review of duplicate portal registrations and caller-specific grants across an MCP estate.", "Pick the best existing tool for a single document lookup."],
-  "media-orchestration": ["Plan image placements and crop checks for a website with a hero and product cards.", "Rewrite a product image caption in ten words."],
-  "media-use": ["How do I verify usage rights and resolve footage for a HyperFrames timeline?", "Describe the plot of a documentary."],
-  "motion-and-interaction-system": ["Plan reduced motion and interruption behavior for an animated navigation drawer.", "Proofread a motion for a board meeting."],
-  "observability-and-growth": ["Map an onboarding funnel to analytics events, privacy controls and failure alerts.", "Rename the onboarding button."],
-  "openai": ["Which OpenAI API response handling should I use for streamed text and binary downloads?", "Summarize a news headline about OpenAI."],
-  "openclaw-integration": ["How can I verify the selected OpenClaw agent and its workspace before dispatch?", "Suggest an animal mascot with a claw."],
-  "operating-system": ["Resolve conflicting task instructions and define the evidence required to declare the work complete.", "Describe three features of a desktop operating system."],
-  "orca-coordination": ["How should I reconcile an interrupted Stably Orca worker before starting another?", "Explain how orcas hunt.", "Plan parallel review when the Stably coordinator is unavailable.", "Compare two summaries of an Orca Security product announcement."],
-  "paperclip": ["Which installed Paperclip procedures must I load before allocating a funded cloud workspace?", "Explain how to attach a file using the paperclip icon."],
-  "paperclip-coordination": ["How do I connect an external assistant to Paperclip and verify company scope?", "Draft a generic project management glossary.", "Outline how to roll out a skill to one Paperclip company without replacing agent assignments.", "Compare stationery brands for paper clips."],
-  "paperclip-operations": ["How do I trace a Paperclip wake to the correct assignee, outcome and linked GitHub issue?", "Draft an internal issue title about office supplies."],
-  "paperclip-stage-verdict": ["An assigned Paperclip reviewer timed out submitting a verdict. What should they check?", "Outline how to prepare a document for peer review."],
-  "platform-delivery": ["Map the approved branch, hosting bindings and rollback plan for shipping an app.", "Write a shipping address label for a parcel."],
-  "posthog": ["Distinguish PostHog capture endpoints from private project queries for an EU project.", "Name three general analytics metrics."],
-  "preference-and-memory": ["How do I separate a one-off correction from a durable preference before saving it?", "Explain browser memory allocation."],
-  "quality-and-verification": ["Create a release test matrix covering unit, browser, visual and production checks.", "Proofread a quality assurance job title."],
-  "quality-performance": ["Evaluate mobile field vitals at the 75th percentile and plan keyboard accessibility checks.", "Summarize an employee performance review."],
-  "remotion-to-hyperframes": ["Plan a Remotion import into HyperFrames while preserving editable clips and exact timing.", "Describe the difference between an image and a video."],
-  "resend": ["How should I check delivery and idempotency after an uncertain Resend API call?", "Rewrite a polite request to resend a document."],
-  "site-generation": ["Plan the site generator pipeline from business research and template choice through stored artifact checks.", "Suggest an event name for a construction site."],
-  "square": ["What does the Square API need to distinguish sandbox seller locations?", "Calculate the area of a square."],
-  "stripe": ["How do I check for an existing Stripe account before onboarding an independent legal entity?", "Describe a striped shirt pattern."],
-  "swarmlink": ["Select one owner, host and write route across Orca, Paperclip and Cloudflare MCP.", "Format a list of five software product names.", "Plan a cross-client handoff after a gateway action timed out and the worker went offline.", "Explain how a biological swarm communicates."],
-  "tdd-and-verification": ["Choose the smallest failing regression test and when to widen selective CI coverage.", "Expand the abbreviation TDD."],
-  "theme-tools-streamlined-migration": ["Plan a theme.tools consumer migration while protecting unrelated repositories.", "Pick a theme color for a slide deck."],
-  "tri-harness-deepseek-ollama-routing": ["Verify a local-only Ollama route before delegating implementation to OpenCode.", "Explain what an IDE does."],
-  "trust-compliance": ["Map personal data retention, tenant isolation and safe logging for an app privacy review.", "Explain what a trust fund is."],
-  "twilio": ["Which Twilio messaging fields and delivery status should I check before retrying an SMS?", "Proofread a sample text message."],
-  "visual-experience": ["Review logo treatment, visual hierarchy and mobile hero contrast for a landing page.", "Describe the difference between sight and hearing."],
-  "voicekit-orchestration": ["How do I distinguish a VoiceKit request preview from confirmed narration delivery?", "Suggest a podcast episode title."]
+  "app-foundation": [
+    "Map sessions, notifications and payments for a new membership app.",
+    "Suggest three membership tier names."
+  ],
+  "architecture-and-stack": [
+    "Choose a persistence layer for an edge app that needs consistent tenant reads.",
+    "Explain a stack trace to a nontechnical editor."
+  ],
+  "autonomous-service-provisioning": [
+    "Plan how to provision a vendor account without duplicating a pending resource.",
+    "Review the wording on a vendor invoice."
+  ],
+  "bitwarden": [
+    "Check which Bitwarden organization API can manage groups and how it authenticates.",
+    "Suggest a password manager training title."
+  ],
+  "blog-publishing": [
+    "Plan a research-backed article through editorial review and publication.",
+    "Correct the punctuation in a blog comment."
+  ],
+  "brand-and-content-system": [
+    "Derive a brand voice and interface copy rules from an existing brochure.",
+    "Find the number of paragraphs in a brochure."
+  ],
+  "build-and-slice-loop": [
+    "Break a booking form into one working end-to-end slice and define its acceptance check.",
+    "Explain the syntax of an array slice."
+  ],
+  "cf-integrations-reference": [
+    "Map cached settings, uploads and ordered coordination to Cloudflare services and bindings.",
+    "What does the acronym CDN stand for?"
+  ],
+  "cinematic-website-prime-directive": [
+    "Plan a cinematic launch site with scene changes, accessible navigation and an offline shell.",
+    "Suggest a title for a short film."
+  ],
+  "claude-portal": [
+    "How can a Claude Code web project thread find an account connector?",
+    "Improve a Python function pasted from Claude.",
+    "A Claude cloud thread ignores repository MCP settings. What should I inspect?",
+    "My Claude terminal theme is too dark. Suggest a color scheme."
+  ],
+  "cloudflare-edge-hardening": [
+    "Review edge cache exceptions for authenticated APIs and rate limits on a Cloudflare zone.",
+    "Describe where Cloudflare stores uploaded images."
+  ],
+  "cloudflare-portal": [
+    "How do I check which upstream tools a Cloudflare MCP portal exposes?",
+    "Explain the lifecycle of a Workers request.",
+    "How can I tell if the shared tool gateway uses Code Mode?",
+    "Choose between a Cloudflare queue and database for background jobs."
+  ],
+  "codex-portal": [
+    "Why do my local skills disappear when I open a Codex Cloud task?",
+    "Explain the tests Codex generated for this parser.",
+    "How can a team install a plugin by default in ChatGPT for Codex?",
+    "Describe what the term codex means in book history."
+  ],
+  "composio-mcp": [
+    "How should I discover a Composio action through LiteLLM without executing it?",
+    "Explain a native Gmail filter.",
+    "Which Composio connected account should a gateway task verify before a read?",
+    "How do I edit a contact manually in Google Contacts?"
+  ],
+  "content-seo": [
+    "Audit canonical URLs and structured data for a location landing page.",
+    "Translate a location label into French."
+  ],
+  "deploy-and-runtime-verification": [
+    "Plan checks that prove a deployed Worker serves the intended revision and old assets still load.",
+    "Draft a release announcement for a Worker change."
+  ],
+  "emdash-skills": [
+    "Which Emdash workflow should handle a product brief and how do I resolve a skill alias?",
+    "Explain how to punctuate an em dash."
+  ],
+  "experience-and-design-system": [
+    "Define typography tokens and component states for a responsive design system.",
+    "Proofread a design meeting agenda."
+  ],
+  "functional": [
+    "Specify validation, duplicate submission handling and saved state for an order form.",
+    "Name three common functional programming languages."
+  ],
+  "github": [
+    "Describe the GitHub REST fields needed to update one file at its current revision.",
+    "Explain how to rename an unpushed local Git branch."
+  ],
+  "goal-and-brief": [
+    "Turn a vague storefront idea into a project brief with measurable acceptance criteria.",
+    "Shorten the title of an existing project brief."
+  ],
+  "google-portal": [
+    "How should I import a skill into Gemini Apps and confirm it activates?",
+    "Draft a concise Google Docs outline.",
+    "Which Antigravity remote account can attach a GitHub repository?",
+    "Summarize a science article about antigravity."
+  ],
+  "hyperframes": [
+    "Design an editable HyperFrames scene with a seekable timeline.",
+    "Write a caption for a still photo."
+  ],
+  "hyperframes-cli": [
+    "Which HyperFrames commands detect layout failures and capture boundary frames?",
+    "Explain the frame rate of a video recording."
+  ],
+  "hyperframes-registry": [
+    "How can I find and adapt a transition in the HyperFrames registry?",
+    "Explain the Windows registry in plain English."
+  ],
+  "independent-idea-engine": [
+    "Rank original product improvements by user value and propose a bounded experiment.",
+    "Sort these product names alphabetically."
+  ],
+  "litellm-routing": [
+    "How do I distinguish a LiteLLM model key from an MCP grant?",
+    "Explain how text tokens are counted.",
+    "What should I verify when the inference proxy works but tool discovery fails?",
+    "Compare the wording of two model descriptions."
+  ],
+  "mcp-estate-control-plane": [
+    "Plan a review of duplicate portal registrations and caller-specific grants across an MCP estate.",
+    "Pick the best existing tool for a single document lookup."
+  ],
+  "media-orchestration": [
+    "Plan image placements and crop checks for a website with a hero and product cards.",
+    "Rewrite a product image caption in ten words."
+  ],
+  "media-use": [
+    "How do I verify usage rights and resolve footage for a HyperFrames timeline?",
+    "Describe the plot of a documentary."
+  ],
+  "motion-and-interaction-system": [
+    "Plan reduced motion and interruption behavior for an animated navigation drawer.",
+    "Proofread a motion for a board meeting."
+  ],
+  "observability-and-growth": [
+    "Map an onboarding funnel to analytics events, privacy controls and failure alerts.",
+    "Rename the onboarding button."
+  ],
+  "openai": [
+    "Which OpenAI API response handling should I use for streamed text and binary downloads?",
+    "Summarize a news headline about OpenAI."
+  ],
+  "openclaw-integration": [
+    "How can I verify the selected OpenClaw agent and its workspace before dispatch?",
+    "Suggest an animal mascot with a claw."
+  ],
+  "operating-system": [
+    "Resolve conflicting task instructions and define the evidence required to declare the work complete.",
+    "Describe three features of a desktop operating system."
+  ],
+  "orca-coordination": [
+    "How should I reconcile an interrupted Stably Orca worker before starting another?",
+    "Explain how orcas hunt.",
+    "Plan parallel review when the Stably coordinator is unavailable.",
+    "Compare two summaries of an Orca Security product announcement."
+  ],
+  "paperclip": [
+    "Which installed Paperclip procedures must I load before allocating a funded cloud workspace?",
+    "Explain how to attach a file using the paperclip icon."
+  ],
+  "paperclip-coordination": [
+    "How do I connect an external assistant to Paperclip and verify company scope?",
+    "Draft a generic project management glossary.",
+    "Outline how to roll out a skill to one Paperclip company without replacing agent assignments.",
+    "Compare stationery brands for paper clips."
+  ],
+  "paperclip-operations": [
+    "How do I trace a Paperclip wake to the correct assignee, outcome and linked GitHub issue?",
+    "Draft an internal issue title about office supplies."
+  ],
+  "paperclip-stage-verdict": [
+    "An assigned Paperclip reviewer timed out submitting a verdict. What should they check?",
+    "Outline how to prepare a document for peer review."
+  ],
+  "platform-delivery": [
+    "Map the approved branch, hosting bindings and rollback plan for shipping an app.",
+    "Write a shipping address label for a parcel."
+  ],
+  "posthog": [
+    "Distinguish PostHog capture endpoints from private project queries for an EU project.",
+    "Name three general analytics metrics."
+  ],
+  "preference-and-memory": [
+    "How do I separate a one-off correction from a durable preference before saving it?",
+    "Explain browser memory allocation."
+  ],
+  "quality-and-verification": [
+    "Create a release test matrix covering unit, browser, visual and production checks.",
+    "Proofread a quality assurance job title."
+  ],
+  "quality-performance": [
+    "Evaluate mobile field vitals at the 75th percentile and plan keyboard accessibility checks.",
+    "Summarize an employee performance review."
+  ],
+  "remotion-to-hyperframes": [
+    "Plan a Remotion import into HyperFrames while preserving editable clips and exact timing.",
+    "Describe the difference between an image and a video."
+  ],
+  "resend": [
+    "How should I check delivery and idempotency after an uncertain Resend API call?",
+    "Rewrite a polite request to resend a document."
+  ],
+  "site-generation": [
+    "Plan the site generator pipeline from business research and template choice through stored artifact checks.",
+    "Suggest an event name for a construction site."
+  ],
+  "square": [
+    "What does the Square API need to distinguish sandbox seller locations?",
+    "Calculate the area of a square."
+  ],
+  "stripe": [
+    "How do I check for an existing Stripe account before onboarding an independent legal entity?",
+    "Describe a striped shirt pattern."
+  ],
+  "swarmlink": [
+    "Select one owner, host and write route across Orca, Paperclip and Cloudflare MCP.",
+    "Format a list of five software product names.",
+    "Plan a cross-client handoff after a gateway action timed out and the worker went offline.",
+    "Explain how a biological swarm communicates."
+  ],
+  "tdd-and-verification": [
+    "Choose the smallest failing regression test and when to widen selective CI coverage.",
+    "Expand the abbreviation TDD."
+  ],
+  "theme-tools-streamlined-migration": [
+    "Plan a theme.tools consumer migration while protecting unrelated repositories.",
+    "Pick a theme color for a slide deck."
+  ],
+  "tri-harness-deepseek-ollama-routing": [
+    "Verify a local-only Ollama route before delegating implementation to OpenCode.",
+    "Explain what an IDE does."
+  ],
+  "trust-compliance": [
+    "Map personal data retention, tenant isolation and safe logging for an app privacy review.",
+    "Explain what a trust fund is."
+  ],
+  "twilio": [
+    "Which Twilio messaging fields and delivery status should I check before retrying an SMS?",
+    "Proofread a sample text message."
+  ],
+  "visual-experience": [
+    "Review logo treatment, visual hierarchy and mobile hero contrast for a landing page.",
+    "Describe the difference between sight and hearing."
+  ],
+  "voicekit-orchestration": [
+    "How do I distinguish a VoiceKit request preview from confirmed narration delivery?",
+    "Suggest a podcast episode title."
+  ]
 }

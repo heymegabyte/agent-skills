@@ -1,6 +1,6 @@
 ---
 name: "goal-and-brief"
-description: "Use when turning a domain, README or one-line idea into PROJECT_BRIEF.md. Identifies the audience, user need, business model and evidence gaps before implementation."
+description: "Use when turning an idea, domain or README into a product brief."
 metadata:
   version: "2.1.0"
   updated: "2026-12-14"

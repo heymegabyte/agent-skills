@@ -1,6 +1,6 @@
 ---
 name: "architecture-and-stack"
-description: "Use when selecting a Cloudflare architecture, data store, auth boundary or background job. Compares Workers, D1, R2, KV, Durable Objects, Queues, Workflows and Vectorize against workload constraints."
+description: "Use when choosing frontend, backend, data or Cloudflare architecture."
 metadata:
   version: "2.1.0"
   updated: "2026-12-14"

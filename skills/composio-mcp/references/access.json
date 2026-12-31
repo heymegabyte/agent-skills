@@ -18,9 +18,7 @@
       "discovered": true,
       "invoked": true,
       "consentOwner": "a",
-      "markers": [
-        "a"
-      ],
+      "markers": ["a"],
       "gatewayEvent": "event-a"
     },
     "b": {
@@ -37,9 +35,7 @@
       "discovered": true,
       "invoked": true,
       "consentOwner": "b",
-      "markers": [
-        "b"
-      ],
+      "markers": ["b"],
       "gatewayEvent": "event-b"
     },
     "model": {
@@ -124,9 +120,7 @@
       "discovered": true,
       "invoked": true,
       "consentOwner": "b",
-      "markers": [
-        "b"
-      ],
+      "markers": ["b"],
       "gatewayEvent": "event-retainedB"
     }
   }

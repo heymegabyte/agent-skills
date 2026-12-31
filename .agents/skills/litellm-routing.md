@@ -1,6 +1,6 @@
 ---
 name: "litellm-routing"
-description: "Route internal model requests and scoped Composio MCP calls through LiteLLM. Use for proxy selection, provider credit checks, per-key usage, budget resets, fallback decisions and gateway upgrades."
+description: "Use when routing LiteLLM models, workload keys, budgets and fallbacks."
 metadata:
   source: "skills/litellm-routing/SKILL.md (heymegabyte/agent-skills)"
 ---

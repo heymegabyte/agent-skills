@@ -4,6 +4,12 @@ Start with `01-operating-system/SKILL.md` and the active provider's instructions
 
 A category number such as `05` means the numbered directory's `SKILL.md`. A route such as `05/api-design-and-documentation` resolves to `05-architecture-and-stack/api-design-and-documentation.md` in the shared repository. Read references only as needed. For a portable install, use the skill ID reported by the client and follow its source link. Report missing resources instead of assuming an unavailable plugin, command or permission.
 
+## Load by outcome
+
+- Resolve an explicit skill first. Otherwise run `python3 bin/skill-router.py route --prompt-stdin --cwd PROJECT --offline` with the checkout and select the smallest useful match.
+- Start product work with the user journey. Load frontend, backend, SEO or release guidance when it affects the next decision. Add specialists such as MCP administration, payments or social publishing only for their specific service.
+- For constrained workers use the [Orca discovery check](skills/orca-coordination/references/hosts.md#diagnose-skill-discovery-pressure). Preserve mandatory controls and defer supporting material.
+
 ## Category Map
 
 Each row lists reference filenames without the Markdown extension. Entry only means the category has no separate top-level reference document.

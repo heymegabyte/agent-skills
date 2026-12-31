@@ -1,6 +1,6 @@
 ---
 name: "build-and-slice-loop"
-description: "Use when implementing a vertical slice, streaming OnePrompt previews or patching a generated site. Connects UI, typed data, Zod validation and real user flows."
+description: "Use when implementing a vertical slice or iterating on a feature."
 metadata:
   version: "2.2.0"
   updated: "2026-12-29"

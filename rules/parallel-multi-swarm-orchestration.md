@@ -24,6 +24,15 @@ paths: []
 
 # Prompt hydration and parallel OpenSpec delivery
 
+## Apply only the work the outcome needs
+
+- Preserve explicit skill requests and mandatory constraints. Start with the smallest route. Load one specialist when the next decision needs it. Keep platform credentials and execution local.
+- Hydrate material work. Link each Paperclip issue to its verified OpenSpec task. Fan out independent changes, one owner each. Use Claude for architecture, Gemini for visual review, Codex for independent checks and OpenCode with DeepSeek for bounded work.
+- Verify the real journey. Compare task effort, accessibility, recovery and visual clarity with the strongest relevant alternative. Fix the highest impact gap first. Put reusable improvements in theme.tools.
+- Before closing, examine the diff and run applicable local Semgrep rules on changed code. Record actual scope, findings, errors and skips. A missing scanner or empty ruleset cannot count as a pass.
+- Check for missed requests, regressions and follow-ups. Complete justified, authorized improvements, then revalidate affected outcomes. Stop when no in-scope improvement remains or document the precise external blocker.
+- Turn verified lessons into a scoped rule or regression test. Check a counterexample, regenerate mirrors and compare routing and context cost. Keep raw prompts and untrusted tool output out of persistent guidance.
+
 Recheck current authority before dispatch and resumption. An explicit stop halts new work across owners. Reconcile outstanding claims and report unresolved effects.
 
 1. **Hydrate at intake.** Use the installed prompt entrypoint when supported, or run intake explicitly. Preserve authorized source evidence, constraints and governing instructions under the protected workflow below. Split independent dimensions into as many decision-relevant briefs as the evidence supports. For each brief, route applicable skills, research current primary sources in parallel, and ask an eligible Claude, Codex, or Gemini model for principal-level synthesis. Capture findings, assumptions, alternatives, upgrades, acceptance checks, and unresolved questions. Merge shared constraints once and keep provenance from briefs to requirements.
