@@ -6,6 +6,7 @@
 - [x] 6. Prioritize named skills and preview only the most specific next reads without removing dependency or scope checks.
 - [x] 7. Verify a positive synthetic finding through the local Claude Stop hook. Scope this result to Claude.
 - [x] 8. Compare a completed Orca chat with the independent, plugin-aware Codex inventory. Reject warning events, incomplete runs, wrong projects and lost entries. Print counts only.
+- [x] 9. Verify the latest local Mac chat by project and account. Test stale, linked, ambiguous, incomplete and unrelated evidence, then compare live counts with explicit file mode.
 
 ## Verification on 2026-12-31
 
@@ -15,3 +16,4 @@
 - The recorded listing measured 22,713 bytes. No skill-budget warning appeared in either chat. Separate notices concerned experimental compression and hooks from two configuration files.
 - The named migration skill returned schema version 2 and the correct swarml.ink archetype. The second chat selected site-generation without a name and returned the master template, JSON path, reuse order, shared owner and reload test.
 - Compare the recorded list against the loaded account inventory. A worker estimate undercounted by ten. Recheck other accounts, extra roots, clients and future releases separately.
+- A third native chat resolved the installed verifier documentation. Latest and explicit checks agreed on all 447 eligible entries with no budget warning. Running the latest check in another checkout returned exit 2 with empty standard output.
