@@ -1,7 +1,7 @@
 ---
 name: repo-freshness-before-work
-description: "Use when starting or resuming repository work. Compare HEAD with origin/main and preserve local work before updating a stale checkout."
-last_reviewed: 2026-12-26
+description: "Use when starting or resuming repository work. Verify the intended branch and remote freshness without overwriting local work."
+last_reviewed: 2026-12-31
 priority: 1
 pack: core
 triggers:
@@ -14,22 +14,27 @@ triggers:
 paths: ["*"]
 ---
 
-# Repo Freshness Before Work
+# Check repository freshness before work
 
-Always load the latest `origin/main` BEFORE starting material work. A local checkout silently drifts behind a hyperactive shared repo; authoring on a stale base duplicates landed work, produces non-fast-forward pushes, and reverts fleet changes. Check freshness first, every time.
+Establish the requested base before material edits or on resume. Preserve all unpublished and unrelated work, including staged, untracked and generated files.
 
-## The pre-work check (run it first)
+## Respect the requested scope
 
-- `git fetch origin main` then `git rev-list --count HEAD..origin/main` (behind) and `--count origin/main..HEAD` (ahead). Behind `0` = current; proceed.
-- **Behind > 0 → do NOT author yet.** Either fast-forward the clean checkout (`git reset --hard origin/main` once local-only work is reconciled) OR author in a fresh worktree off `origin/main` (`git worktree add --detach <path> origin/main`). Never edit on the stale base.
-- Dirty + behind: triage the working tree before resetting. Distinguish genuinely-unique human commits (combine via cherry-pick/rebase onto `origin/main`, skipping superseded ones) from stale regenerated/scratch drift (discard — resurrecting it reverts fleet work).
-- Re-check at resume, after compaction, and before every push — a push `✅` can be stale on a hyperactive main ([[verify-against-source-of-truth]] § stale-push). Re-verify durable landing from a fresh read.
+- For offline work use local evidence only. Label cached refs with their limitations and do not claim remote freshness.
+- For review-only work inspect the requested revision without changing refs, index, checkout or worktrees. Query remote metadata only when authorized. Report missing evidence.
+- For a pinned revision or explicit branch, honor it. Never silently redirect work to the default branch.
 
-## Why (the standing lesson)
+## Verify the base
 
-- Reference incident (agent-skills, 2026-12-26): a local clone was **2,557 commits behind** `origin/main` with 6 stale-ahead commits + 547 dirty generated files. Work had to be authored in a fresh worktree off `origin/main`; the stale base was unusable and its dirty tree would have reverted thousands of fleet commits.
-- Freshness is a determinism concern, not a nicety — make it a reflex before work, like checking `git status`.
+- Check `git branch --show-current` (empty means detached), `git status --porcelain --untracked-files=all` with optional locks disabled, and `git worktree list`. Check for in-progress operations and active owners.
+- Confirm the intended remote identity without logging credentials. When online, read the advertised default branch with `git ls-remote --symref "$remote" HEAD`. Never assume a branch name.
+- Select the authorized target or verified remote default. Validate the branch with `git check-ref-format --branch "$target"` and confirm its exact advertised ref and SHA.
+- For authorized integration, run `git fetch --no-tags "$remote" "refs/heads/$target"`. Confirm the fetched commit equals the advertised SHA and use that verified target SHA as `$base`.
+- Compare `git rev-list --left-right --count "HEAD...$base"` (ahead, behind). Resolve missing history, uncertain identity or a moving target before integrating. Continue independent work.
 
-## Verify
+## Choose a safe path
 
-- Before material edits: did you fetch and confirm behind-count `0`, or move to a fresh `origin/main` worktree? If you edited a behind-N checkout, that's the defect this rule exists to prevent.
+- If both counts are zero on the correct clean branch, continue. If strictly behind, use `git merge --ff-only "$base"` only on that clean, idle, authorized target branch after rechecking its state.
+- For a dirty, busy, detached, wrong-branch, ahead or diverged checkout, leave the original intact. Preserve local commits and edits even when they look generated or obsolete.
+- For authorized integration use a fresh clone or `git worktree add --detach "$path" "$base"` within the workspace budget. Apply only reviewed, approved changes and verify the resulting diff and behavior.
+- Before an authorized push recheck the target SHA. If it moved, integrate again in isolation. Push without force and verify the intended result on the remote.

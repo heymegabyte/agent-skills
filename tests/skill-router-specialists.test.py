@@ -41,6 +41,25 @@ class SpecialistRoutes(unittest.TestCase):
         self.assertEqual(router.match_triggers("Connect the Cloudflare MCP portal", self.db), ["portal"])
         self.assertEqual(router.match_triggers("Use the Cloudflare API MCP", self.db), ["cloudflare-code-mode-mcp"])
 
+    def test_freshness_preserves_work_and_respects_scope(self):
+        text = (ROOT / "rules/repo-freshness-before-work.md").read_text()
+        self.assertNotRegex(text, r"origin/main|git (?:reset|clean|restore|rebase|stash)\b|discard")
+        for term in (
+            "git branch --show-current",
+            "git ls-remote --symref",
+            "git status --porcelain",
+            "git merge --ff-only",
+            "git worktree add --detach",
+            "generated",
+            "unpublished",
+            "offline",
+            "review-only",
+            "diverged",
+            "verified target",
+        ):
+            self.assertIn(term, text)
+        self.assertLess(text.index("review-only"), text.index("git fetch"))
+
     def test_specialists(self):
         for name, (positive, negative) in CASES.items():
             with self.subTest(rule=name):

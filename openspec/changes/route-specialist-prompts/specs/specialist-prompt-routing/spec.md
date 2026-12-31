@@ -38,3 +38,22 @@ The router SHALL preserve the shared Cloudflare Code Mode phrase while different
 
 - **WHEN** a prompt specifies only the Cloudflare MCP portal or only the Cloudflare API MCP
 - **THEN** only the corresponding member of that pair matches
+
+### Requirement: Preserve local work during repository checks
+
+Freshness guidance SHALL distinguish the checked-out branch, the verified remote default and the authorized target. It SHALL preserve unrelated and unpublished changes, including generated files.
+
+#### Scenario: A clean checkout trails a non-main default
+
+- **WHEN** the remote advertises another default branch and the clean local target branch is strictly behind it
+- **THEN** guidance permits only an authorized fast-forward to the verified target
+
+#### Scenario: The original checkout is unsafe to update
+
+- **WHEN** the checkout is dirty, detached, on another branch, ahead or diverged
+- **THEN** the original checkout remains intact and any authorized integration starts separately from the verified target with only approved changes
+
+#### Scenario: Network or write access is outside scope
+
+- **WHEN** the request is offline or review-only
+- **THEN** the agent respects the network and mutation limits and reports which freshness evidence remains unavailable
