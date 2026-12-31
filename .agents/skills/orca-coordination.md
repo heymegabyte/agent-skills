@@ -1,6 +1,6 @@
 ---
 name: "orca-coordination"
-description: "Coordinate Stably Orca ADE workers across Claude Code, Codex, Antigravity and Gemini. Use for Orca discovery, isolated worktrees, task dependencies, dispatch recovery, MCP sharing, Paperclip handoffs, or safe operation without Orca."
+description: "Use when coordinating Orca workers, skill budgets and isolated worktrees."
 metadata:
   source: "skills/orca-coordination/SKILL.md (heymegabyte/agent-skills)"
 ---

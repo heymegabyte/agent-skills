@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-portal"
-description: "Use when connecting an interactive agent to the primary Cloudflare One MCP portal, locating tools or skills in Code Mode, choosing a native route, or reviewing Access, Gateway and upstream authorization. Skip routine coding tasks."
+description: "Use when connecting agents to the Cloudflare One MCP portal."
 metadata:
   source: "skills/cloudflare-portal/SKILL.md (heymegabyte/agent-skills)"
 ---

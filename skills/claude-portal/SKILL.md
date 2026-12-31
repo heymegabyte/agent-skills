@@ -1,6 +1,6 @@
 ---
 name: claude-portal
-description: Sets up and checks Claude Code web sessions, project threads, synchronized skills, native connectors and MCP routing. Use for cloud onboarding, missing skills, or handoffs to Paperclip and Orca. Skip routine code edits.
+description: "Use when setting up Claude Code web sessions, skills and connectors."
 triggers: ["Claude Code web", "Claude Code on the web", "Claude connectors"]
 ---
 

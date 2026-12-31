@@ -1,6 +1,6 @@
 ---
 name: "brand-and-content-system"
-description: "Use when defining a brand, rebuilding an existing site or writing copy, calls to action and trust pages. Connects brand evidence, DESIGN.md, voice, structured data and page content."
+description: "Use when defining brand, voice, positioning or page copy."
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
@@ -151,14 +151,11 @@ Rewrite generic promises as verifiable outcomes. Preserve exact product names, a
 
 Use the frontmatter list to locate the corresponding audit, publishing and metadata workflows.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Parallelize independent research, copy and documentation changes after agreeing on brand voice and source requirements.
-
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

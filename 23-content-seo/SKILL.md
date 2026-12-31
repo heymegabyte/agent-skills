@@ -1,6 +1,6 @@
 ---
 name: "content-seo"
-description: "Use when planning page copy, auditing SEO or preparing structured data for search. Covers metadata, discoverability, content quality and search presentation."
+description: "Use when improving SEO, structured data and search visibility."
 triggers:
   - "content audit"
   - "page copy"
@@ -76,13 +76,11 @@ Use the project targets below for editorial review. Search engines decide whethe
 
 - Verify footer links to /privacy, /terms, /accessibility and About or Team. Check the actual practices, known limitations, responsible contacts and bios.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Parallelize independent metadata, discovery and editorial changes. Verify shared route data after integration.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

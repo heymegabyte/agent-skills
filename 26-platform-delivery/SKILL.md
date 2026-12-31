@@ -1,6 +1,6 @@
 ---
 name: "platform-delivery"
-description: "Use when planning hosting, production delivery or rollback for a Cloudflare app. Defines platform requirements, deployment boundaries and live verification."
+description: "Use when delivering platform capabilities and operational readiness."
 triggers:
   - "production deployment"
   - "cloudflare hosting"
@@ -45,13 +45,11 @@ Keep `main` deployable. Isolate independent changes in worktrees and respect req
 - Confirm the recovery version works with current state. Worker rollback leaves data in place.
 - D1 restoration needs separate authorization. Recover R2 assets from verified retained copies. Follow [release recovery](../08-deploy-and-runtime-verification/SKILL.md#rollback-procedures).
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive** Coordinate provisioning and deployment through the change owner. Check automatic triggers to avoid a duplicate release.
-- **Whole-change dispatch** Assign each change one owner through verification under `rules/openspec-change-ownership.md`.
-- **Architecture and verification** Follow `rules/evidence-gated-autonomous-orchestration.md` for material decisions and independent review.
-- **Reuse review** Capture reusable app, host and agent work in OpenSpec under `control-plane/RUNTIME.md`.
-- **Concurrent End-of-Prompt Delivery Closure** Reconcile documentation, upstream contributions and generated outputs. Revalidate the exact final tree. Follow `rules/production-delivery-closure.md` for authorization, publication, recovery and live evidence.
 
 ## Theme.tools ecosystem contract (required)
 

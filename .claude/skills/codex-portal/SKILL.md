@@ -1,6 +1,6 @@
 ---
 name: "codex-portal"
-description: "Configures and verifies Codex Cloud repository skills, web plugins, native app choices, and MCP access. Use for Codex onboarding, cross-agent handoffs, or missing tools. Skip ordinary coding requests."
+description: "Use when configuring Codex Cloud skills, apps and plugins."
 metadata:
   source: "skills/codex-portal/SKILL.md (heymegabyte/agent-skills)"
 ---

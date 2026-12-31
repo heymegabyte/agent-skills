@@ -1,6 +1,6 @@
 ---
 name: "autonomous-service-provisioning"
-description: "Use when provisioning a third-party service — API key, project, DNS record, webhook, database, or payment object — idempotently (check → create → secret store → live verify → evidence receipt → cost cap), including an explicit autonomous-vs-approval boundary."
+description: "Use when provisioning accounts, services or scoped credentials."
 metadata:
   source: "skills/autonomous-service-provisioning/SKILL.md (heymegabyte/agent-skills)"
 ---

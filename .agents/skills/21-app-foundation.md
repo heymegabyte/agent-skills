@@ -1,6 +1,6 @@
 ---
 name: "app-foundation"
-description: "Use when starting an app or website, establishing the business requirements or selecting shared infrastructure. Defines Cloudflare, React, authentication, payments and brand defaults."
+description: "Use when setting up SaaS identity, tenancy, billing and app foundations."
 metadata:
   source: "21-app-foundation/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -59,13 +59,11 @@ Map the product brief to its required pages, data stores, identity, payments and
 - Embarrassingly easy for a busy non-technical owner: succeeds first try, no manual. Target ≤3 steps for routine tasks. Preserve required confirmations · one primary CTA per screen · empty states become first-action launchpads · instant feedback + undo.
 - AI is foundational to every surface, never optional.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Audit and scaffold foundational SaaS pillars (Auth/RBAC, multi-tab Settings, Workspaces, Plugin Registry, `@theme.tools/*` thin-shell config) on pass 1 by fanning out independent foundation modules to parallel `opencode` (DeepSeek) workers.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

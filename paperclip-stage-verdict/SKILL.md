@@ -1,6 +1,6 @@
 ---
 name: paperclip-stage-verdict
-description: "Use when verifying a formal Paperclip stage verdict or recording a review or approval decision. Only the active, assigned reviewer or approver may submit the decision."
+description: "Use when judging Paperclip stage evidence and completion gates."
 priority: 3
 triggers:
   - Paperclip stage verdict

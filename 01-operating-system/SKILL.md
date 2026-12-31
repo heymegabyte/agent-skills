@@ -1,6 +1,6 @@
 ---
 name: "operating-system"
-description: "Use when starting a task, resolving conflicting instructions, or deciding which skills, permissions and completion criteria apply. Establishes the operating rules for every request."
+description: "Use when routing work, resolving policy or choosing a delivery path."
 metadata:
   version: "2.2.0"
   updated: "2026-12-29"

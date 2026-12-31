@@ -1,6 +1,6 @@
 ---
 name: google-portal
-description: Sets up and checks Antigravity Web, Remote Agents, Gemini Apps skills and Connected Apps, and compatible local CLI configurations. Use for missing tools, skill transfers or Google agent handoffs. Skip ordinary Workspace edits.
+description: "Use when configuring Antigravity Web, Remote Agents and Gemini Apps."
 triggers: ["Antigravity Web", "Antigravity Remote Agents", "Gemini Apps skills", "Gemini web app"]
 ---
 

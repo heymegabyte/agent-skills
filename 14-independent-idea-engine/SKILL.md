@@ -1,6 +1,6 @@
 ---
 name: "independent-idea-engine"
-description: "Use when evaluating an improvement, comparing competing ideas or prioritizing research findings. Tests proposals against the user goal, evidence, cost and authorized scope."
+description: "Use when finding and evaluating new product opportunities."
 metadata:
   version: "2.1.0"
   updated: "2026-12-14"

@@ -1,6 +1,6 @@
 ---
 name: "paperclip-coordination"
-description: "Coordinate work at swarml.ink through Paperclip. Use for Assistant MCP, agent heartbeats, checkout, skill sync, managed connectors, approvals, task evidence, routines, and Orca handoffs."
+description: "Use when claiming Paperclip issues, coordinating handoffs and approvals."
 metadata:
   source: "skills/paperclip-coordination/SKILL.md (heymegabyte/agent-skills)"
 ---

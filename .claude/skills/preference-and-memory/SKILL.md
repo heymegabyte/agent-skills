@@ -1,6 +1,6 @@
 ---
 name: "preference-and-memory"
-description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
+description: "Use when recording corrections, preferences or scoped lessons."
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: composio-mcp
-description: Use for app discovery, per-user connection setup, governed execution, approval or recovery with Composio Connect hosted by LiteLLM MCP. Applies to Paperclip and interactive Codex, Claude Code, Antigravity and Gemini clients.
+description: "Use when discovering Composio apps, connecting users or approving tools."
 triggers: ["Composio MCP", "Composio Connect", "Composio tools", "Composio on LiteLLM"]
 ---
 

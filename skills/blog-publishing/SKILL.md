@@ -1,6 +1,6 @@
 ---
 name: "blog-publishing"
-description: "Use when researching, citing, illustrating, editing or scheduling long-form articles for Megabyte Labs and Cloudflare Workers sites using DataForSEO, Plate, Slate or the theme.tools blog package."
+description: "Use when writing, scheduling or publishing blog posts."
 triggers:
   - "blog-publishing"
   - "research blog"
@@ -84,13 +84,9 @@ Load only the reference file needed for your active stage:
 - Check contrast and component states in the [design guide](../../10-experience-and-design-system/SKILL.md).
 - Follow [site generation](../../15-site-generation/SKILL.md) and the [content engine guide](../../06-build-and-slice-loop/blog-and-content-engine.md).
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
 
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
 
 ## Shared product and host ownership
 

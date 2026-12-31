@@ -1,6 +1,6 @@
 ---
 name: "quality-and-verification"
-description: "Use when verifying a change, diagnosing a failing test or preparing release evidence. Covers TypeScript, Playwright journeys, accessibility checks, visual review and post-deploy verification."
+description: "Use when checking correctness, security, accessibility or real user journeys."
 metadata:
   version: "2.2.0"
   updated: "2026-12-29"

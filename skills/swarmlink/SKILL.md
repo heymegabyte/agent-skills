@@ -1,6 +1,6 @@
 ---
 name: swarmlink
-description: Choose an execution host, task owner and one authorized tool route across Cloudflare MCP, LiteLLM, Composio, Paperclip and Orca. Use for cross-agent work, missing integrations, duplicate connectors or interrupted dispatches in Codex, Claude Code and Google agent portals.
+description: "Use when coordinating cross-client agents, tools and handoffs."
 triggers: ["swarmlink", "cross-client orchestration", "multi-agent tool routing", "Orca and Paperclip"]
 ---
 

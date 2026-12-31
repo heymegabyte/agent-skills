@@ -1,6 +1,6 @@
 ---
 name: "cf-integrations-reference"
-description: "Use when looking up Cloudflare integrations, AI services, payments, telemetry or site generation. Maps provider capabilities to shared platform patterns and supporting references."
+description: "Use when selecting Cloudflare bindings, storage and edge integrations."
 metadata:
   source: "28-cf-integrations-reference/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -82,13 +82,11 @@ Match each product requirement to a Cloudflare service or approved vendor, then 
 - Owner UX: non-technical-owner onboarding (zero-code edits); small-business rebuild mode.
 - Export/template: bolt-artifact XML envelope; template system = React 19 + Vite + @theme.tools/ui + Tailwind v4 per app-foundation.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Provision Cloudflare Workers, D1, KV, R2, Queues, Workflows, AI, and Browser Rendering (`[browser]` / `@cloudflare/playwright`) bindings in parallel worktrees with deterministic local port leasing.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
 
 ## Theme.tools ecosystem contract (required)
 

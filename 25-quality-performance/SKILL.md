@@ -1,6 +1,6 @@
 ---
 name: "quality-performance"
-description: "Use when setting performance budgets, testing accessibility or deciding whether to ship. Distinguishes Core Web Vitals, WCAG 2.2 AA, automated checks and browser evidence."
+description: "Use when optimizing web performance, accessibility and quality gates."
 triggers:
   - "performance"
   - "accessibility"
@@ -48,13 +48,11 @@ Use field metrics, accessibility checks and repeatable browser journeys to decid
 
 Fixtures prove local behavior. Require live browser evidence for release claims. Skipped outcomes stay unverified.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Include applicable performance budgets and responsive browser coverage in each change contract. The implementation owner runs those checks.
-- **Whole-change dispatch** Assign each change one owner through verification under `rules/openspec-change-ownership.md`.
-- **Architecture and verification** Follow `rules/evidence-gated-autonomous-orchestration.md` for material decisions and independent review.
-- **Reuse review** Capture reusable app, host and agent work in OpenSpec under `control-plane/RUNTIME.md`.
-- **Concurrent End-of-Prompt Delivery Closure** Reconcile documentation, upstream contributions and generated outputs. Revalidate the exact final tree. Follow `rules/production-delivery-closure.md` for authorization, publication, recovery and live evidence.
 
 ## Theme.tools ecosystem contract (required)
 

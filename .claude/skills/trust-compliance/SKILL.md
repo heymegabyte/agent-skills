@@ -1,6 +1,6 @@
 ---
 name: "trust-compliance"
-description: "Use when reviewing privacy, data deletion, legal pages, email delivery or API error contracts. Covers user-facing problem details, validation and trust requirements."
+description: "Use when assessing privacy, consent, trust or compliance."
 metadata:
   source: "27-trust-compliance/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -51,13 +51,11 @@ Check how the app collects data, enforces tenant boundaries and handles errors a
 - For bulk and marketing mail use [RFC 8058 One-Click Unsubscribe](https://www.rfc-editor.org/rfc/rfc8058.html). Provide an HTTPS URL in `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. DKIM must cover both headers.
 - Inspect original headers in an authorized test inbox. Test repeated unsubscribe POSTs and confirm suppression before another campaign. Keep GET requests free of subscription changes.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
 
 - **Domain Swarm Directive**: Verify RBAC, tenant isolation, CSP Level 3, Trusted Types, GDPR/CCPA data export/deletion in Settings, and secret hygiene via adversarial `codex` security review over `opencode` (DeepSeek) implementation shards.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)
 

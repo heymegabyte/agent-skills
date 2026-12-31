@@ -1,6 +1,6 @@
 ---
 name: "independent-idea-engine"
-description: "Use when evaluating an improvement, comparing competing ideas or prioritizing research findings. Tests proposals against the user goal, evidence, cost and authorized scope."
+description: "Use when finding and evaluating new product opportunities."
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:

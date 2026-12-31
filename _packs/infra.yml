@@ -18,6 +18,7 @@ members:
   - rules/cloudflare-native-provisioning
   - rules/cloudflare-code-mode-mcp
   - rules/uptimeflare-per-domain-monitoring
+  - rules/services-portal-architecture-sync
   - rules/machine-recovery-repo
   - rules/automated-alert-hygiene-and-hysteresis
   - rules/workstation-shared-provisioning-policy

@@ -1,6 +1,6 @@
 ---
 name: "voicekit-orchestration"
-description: "Use when planning VoiceKit speech synthesis, podcast conversations or voice agents, checking usage evidence or distinguishing local request previews from confirmed delivery."
+description: "Use when orchestrating VoiceKit speech, audio and voice workflows."
 metadata:
   source: "skills/voicekit-orchestration/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -48,13 +48,9 @@ The `voicekit-mcp` tools in `paperclip-mcp-stdio-runner.mjs` return request prev
 - For hosted output, retain the provider receipt and verify final status. Play the resulting audio, check the transcript and confirm publication separately. For agents, verify deployed configuration and an authorized test interaction.
 - For local speech, record the engine and voice versions, rights review and playback result. Label the output as local. Keep preview, generated, deployed and published states distinct.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
 
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).
 
 ## Shared product and host ownership
 

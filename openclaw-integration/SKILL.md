@@ -1,6 +1,6 @@
 ---
 name: openclaw-integration
-description: "Use when diagnosing the persistent OpenClaw fleet, native CLI routing, skill loading, run evidence or context recovery. For product implementation load the relevant product skills."
+description: "Use when connecting OpenClaw agents, channels and runtimes."
 metadata:
   version: "1.0.0"
 priority: 3
@@ -45,12 +45,11 @@ For a governed issue, read the active participant, stage and review evidence bef
 
 If the update is denied, preserve the stage, reviewer, evidence and review counters. Record the failing operation and actual authority boundary. Use the operation, stage, reviewer, failure code and authority boundary to identify repeated failures. After a repeated failure, wait for a changed method or authorized recovery. Board-owned recovery ends unattended retries for that stage. Never override the stage or impersonate a reviewer to advance it.
 
-## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
+## Delivery
+
+For material work, follow [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md).
 
 - **OpenClaw execution.** Use [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md) with the supported wrapper and Paperclip coordination. Route bounded changes to OpenCode with DeepSeek through LiteLLM when suitable and use frontier capacity for architecture and independent review.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **End-of-Round Parallel Meaning & Preference Triad Extraction (`bin/triad-end-of-turn-sync.ts`)**: At the end of every prompt round (running in parallel with final verification, deployment, and reporting), extract any possible meaning, preference, architectural lesson, reusable site code, or system configuration from the current agent window and store it concurrently into **`heymegabyte/agent-skills`** (for AI skills/rules/prompts), **`heymegabyte/theme.tools`** (for reusable site/app code across the 28 canonical `@theme.tools/*` libraries), and **`heymegabyte/install.doctor`** (for reusable system/host code).
 
 ## Verify the fleet control plane
 
