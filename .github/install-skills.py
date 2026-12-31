@@ -9,6 +9,12 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
 CONFIGS = {"codex": "AGENTS.md", "cursor": ".cursorrules", "copilot": ".github/copilot-instructions.md"}
+POLICIES = (
+    "operational-prompt-hydration.md",
+    "shared-product.md",
+    "ceo-maturity.md",
+    "paperclip-theme-tools-product-review.md",
+)
 SHARED = (
     "agents",
     "templates",
@@ -19,6 +25,7 @@ SHARED = (
     "_packs",
     "_kernel",
     "reference",
+    "policies",
     "output-styles",
     "CONVENTIONS.md",
     "_router.md",
@@ -63,7 +70,16 @@ def stage_catalog(stage, roots):
         source = SOURCE / name
         if source.is_symlink():
             raise ValueError("Unexpected linked source root")
-        if source.is_dir():
+        if name == "policies":
+            if not source.is_dir() or any(
+                (source / policy).is_symlink() or not (source / policy).is_file()
+                for policy in POLICIES
+            ):
+                raise ValueError("Missing or linked policy")
+            (stage / name).mkdir()
+            for policy in POLICIES:
+                shutil.copy2(source / policy, stage / name / policy)
+        elif source.is_dir():
             shutil.copytree(source, stage / name, symlinks=True, ignore=ignored)
         else:
             shutil.copy2(source, stage / name)

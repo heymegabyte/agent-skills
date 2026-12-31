@@ -23,3 +23,11 @@ The owner expects an early prototype to be sufficient for a CEO to drive sustain
 ## Impact
 
 Update the existing fleet renderer and its portable archive. Preserve every existing capability and role. Do not grant permissions or perform fleet synchronization.
+
+## Company reference
+
+Operators need to reproduce the reviewed product checklist without changing agent roles or installing a global skill. Preserve the exact Markdown with the shared ownership rule in the package and keep company receipts in their own boundary. The reviewed reference supplements mandatory instructions.
+
+## Installer dependency gap
+
+A fresh composite installation reported success for 58 skills. Calling its installed role renderer failed while opening the shared policy. Deliver the exact instruction dependencies with the existing scripts. Keep unrelated files and private rollout state out of the installer.

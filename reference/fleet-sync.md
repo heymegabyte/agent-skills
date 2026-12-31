@@ -78,3 +78,12 @@ To withdraw an unchanged projection, use `withdrawProductInstructions` only afte
 New projections carry the role in a final comment. Validate the designated CEO against the root, runtime ID and canonical profile. Check the owner's current profile, runtime entry and other managed files on every read. Reject ambiguous, truncated, duplicated and wrong-role blocks, even during approval. A project-only target keeps the instruction in `IDENTITY.md`.
 
 Earlier native entries can contain the shared paragraph and CEO procedure without the role comment. The full renderer will stop on those entries. Keep their original owner, role and revision receipts. To audit or withdraw one, re-read its native company, agent, role, revision and activity receipt. Match the exact previously recorded content and suffix hashes, detach only that suffix in memory and verify the original hash. A mismatch requires owner review. Only the native owner can submit the checked revision with a fresh base. Do not turn an adoption check into a full roster sync.
+
+## Review a company’s product checklist
+
+The [product checklist](../policies/paperclip-theme-tools-product-review.md) is optional. The required shared rule travels with each managed role. Keep the checklist outside global skill discovery and shared runtime homes. A company catalog entry proves availability in that company. Verify assignment, loading in a fresh session, action and product results separately.
+
+- Read the approved Markdown as UTF-8 with its final newline. Check SHA-256 `6438f4950f863617abb513ae75d0e82e324b8d18ebdd481079d1c25d84a65eed` and the linked policy revision.
+- Confirm company identity, owner, current authority and holds immediately before writing. Use the native company library with company scope, Markdown only and no executable assets. Check for an existing entry. Never replace one silently.
+- Keep the original creation receipt private to the company. Recheck the owner, company, skill ID, version ID, digest, trust, scope and attachments after saving. Preserve existing assignments and role instructions.
+- For authorized withdrawal, require a native guarded operation against the same unchanged entry with zero attachments. Stop on any drift, missing receipt, pause or missing concurrency guard. Preserve unrelated files and prior entries.
