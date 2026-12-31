@@ -119,6 +119,12 @@ if command -v trufflehog >/dev/null 2>&1; then
   trufflehog git file://. --no-verification --fail --fail-on-scan-errors --no-update >/dev/null 2>&1 &
   TH_PID=$!
 fi
+TV_PID=""
+if command -v trivy >/dev/null 2>&1; then
+  # SCA + secret + IaC misconfig. --exit-code 1 => a HIGH/CRITICAL finding fails the gate.
+  trivy fs --scanners vuln,secret,misconfig --format json --exit-code 1 --severity HIGH,CRITICAL --no-progress . >/dev/null 2>&1 &
+  TV_PID=$!
+fi
 scannerResult() {
   local status=skip
   if [[ -z "$2" ]]; then
@@ -136,6 +142,44 @@ scannerResult() {
 }
 scannerResult gitleaks "$GL_PID"
 scannerResult trufflehog "$TH_PID"
+
+# trivy/snyk report a finding via exit 1 (not the gitleaks 183 convention).
+findingResult() {
+  local status=skip
+  if [[ -z "$2" ]]; then
+    MISSING=1
+    if [[ "$STRICT" == 1 ]]; then status=fail; fi
+    recordCheck "$1" "$status" "not installed"
+    return
+  fi
+  wait "$2"
+  case $? in
+    0) recordCheck "$1" pass "no reported findings" ;;
+    1) recordCheck "$1" fail "vulnerability or misconfiguration finding" ;;
+    *) recordCheck "$1" fail "scanner error" ;;
+  esac
+}
+findingResult trivy "$TV_PID"
+
+# Snyk (commercial SCA): only an npm project, and only when authenticated.
+# No token => clean skip (never a hard fail on a missing credential).
+if [[ ! -e package.json && ! -L package.json ]]; then
+  recordCheck snyk skip "no npm metadata"
+elif ! command -v snyk >/dev/null 2>&1; then
+  MISSING=1
+  SNYK_STATUS=skip
+  if [[ "$STRICT" == 1 ]]; then SNYK_STATUS=fail; fi
+  recordCheck snyk "$SNYK_STATUS" "not installed"
+elif [[ -z "${SNYK_TOKEN:-}" && ! -f "$HOME/.config/configstore/snyk.json" ]]; then
+  recordCheck snyk skip "unauthenticated (set SNYK_TOKEN)"
+else
+  snyk test --severity-threshold=high --json >/dev/null 2>&1
+  case $? in
+    0) recordCheck snyk pass "no reported findings" ;;
+    1) recordCheck snyk fail "vulnerability finding" ;;
+    *) recordCheck snyk fail "scanner error" ;;
+  esac
+fi
 
 if [[ "$PROJECT" != "$SKILLS_ROOT" ]]; then
   recordCheck validate-packs skip "outside trusted skills checkout"
