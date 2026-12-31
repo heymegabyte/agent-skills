@@ -5,6 +5,8 @@ pack: "core"
 description: Use when building a website from JSON via theme.tools + json-render — the master starter, generated spec, registered templates and private services.
 triggers:
   - "json-render"
+  - "theme.tools and json-render"
+  - "compact json-render spec"
   - "build a site from JSON"
   - "build a website from JSON"
   - "generate a website from JSON"

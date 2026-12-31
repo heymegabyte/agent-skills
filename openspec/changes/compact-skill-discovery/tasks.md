@@ -9,7 +9,7 @@
 
 ## Verification on 2026-12-31
 
-- Local discovery fell from 12,084 to 5,101 bytes for 58 entries. The optional single-entry profile uses 95 bytes. These figures exclude provider overhead.
+- Local discovery fell from 12,084 to 5,101 bytes in the first compact revision. The integrated catalog measures 5,283 bytes for 58 entries. The optional single-entry profile uses 95 bytes. These figures exclude provider overhead.
 - Standalone Codex 0.179.0 retained 226 entries at 2,500 tokens with path compression. Disabling compression in that diagnostic reduced the count to 127.
 - Two fresh Orca 1.4.328 Mac chats used the system Codex account and path compression with a 10,000-token ceiling. Both displayed all 447 eligible names and resolved paths, including 58 project skills. Another 24 of 471 enabled skills require explicit invocation.
 - The recorded listing measured 22,713 bytes. No skill-budget warning appeared in either chat. Separate notices concerned experimental compression and hooks from two configuration files.

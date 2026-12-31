@@ -1447,12 +1447,13 @@ def _route_snapshot(
     explicit = list(dict.fromkeys(sid for sid in named if sid in final_set))
     candidates = [sid for sid in final if sid in direct and sid not in explicit]
 
-    def preview_rank(sid: str) -> tuple[bool, bool, int]:
+    def preview_rank(sid: str) -> tuple[bool, int, bool]:
         words, _ = phrase_specificity(phrases.get(sid, []), "")
         # Keep a specific checkout policy visible beside general site suggestions.
         # Only selected, directly triggered rules compete for unclaimed positions.
         checkout = sid == "rules/payments" and words > 1
-        return not checkout, sid.startswith("rules/"), -words
+        # A concrete workflow outranks generic words such as "UI" or "verify".
+        return not checkout, -words, sid.startswith("rules/")
 
     candidates.sort(key=preview_rank)
     prompt_routes = explicit + candidates[:max(0, 3 - len(explicit))]

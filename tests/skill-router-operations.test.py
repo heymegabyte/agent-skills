@@ -51,6 +51,35 @@ class OperationsRouting(unittest.TestCase):
             self.assertTrue(set(preview) <= {s["id"] for s in result["selected"]})
             self.assertEqual(len(preview), len(set(preview)))
 
+    def test_outcomes_survive_incidental_terms_in_the_preview(self):
+        sites = "rules/theme-tools-json-render-site-flow"
+        cases = [
+            ("Exceeded skill context budget.", "skills/orca-coordination"),
+            ("Set up an hourly Git backup with Healthchecks for macos.megabyte.space", "rules/theme-tools-skill-integration"),
+            ("Verify the OpenSpec links on Paperclip issues", "skills/paperclip-coordination"),
+            ("Check data freshness and inspect the UI visually", "rules/product-outcomes"),
+            ("Fix unwired buttons in projectsites.dev", "rules/product-outcomes"),
+            ("Build a SaaS using theme.tools and json-render with a Markdown blog", sites),
+            ("Create a compact json-render spec with a contact form and newsletter signup", sites),
+        ]
+        for prompt, expected in cases:
+            with self.subTest(prompt=prompt):
+                result = self.router.cmd_route(prompt, self.project, offline=True)
+                preview = result["prompt_routes"]
+                self.assertIn(expected, preview)
+                self.assertLessEqual(len(preview), 3)
+                if expected.startswith("skills/"):
+                    self.assertEqual(preview[0], expected)
+                self.assertTrue(set(preview) <= {row["id"] for row in result["selected"]})
+
+    def test_operational_near_misses_stay_narrow(self):
+        result = self.router.cmd_route(
+            "Edit the backup copy, label a paperclip icon and compact a JSON log", self.project, offline=True,
+        )
+        for route in ("rules/theme-tools-skill-integration", "skills/paperclip-coordination",
+                      "rules/theme-tools-json-render-site-flow", "rules/product-outcomes"):
+            self.assertNotIn(route, result["prompt_routes"])
+
     def test_overlapping_website_and_mandatory_triggers(self):
         for budget in (54000, 200000):
             self.router.DEFAULT_BUDGET_TOKENS = budget

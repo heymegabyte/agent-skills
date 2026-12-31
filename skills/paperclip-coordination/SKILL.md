@@ -1,7 +1,7 @@
 ---
 name: paperclip-coordination
 description: "Use when claiming Paperclip issues, coordinating handoffs and approvals."
-triggers: ["Paperclip Assistant MCP", "Paperclip skill sync", "Paperclip checkout", "Paperclip heartbeat", "Paperclip delegation"]
+triggers: ["Paperclip Assistant MCP", "Paperclip skill sync", "Paperclip checkout", "Paperclip heartbeat", "Paperclip delegation", "Paperclip issue", "Paperclip issues", "Paperclip handoff", "Paperclip approval", "Paperclip task", "Paperclip tasks"]
 ---
 
 <!-- budget: ~1100 -->
