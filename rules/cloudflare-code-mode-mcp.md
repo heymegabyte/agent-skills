@@ -2,7 +2,7 @@
 pack: "infra"
 name: "cloudflare-code-mode-mcp"
 priority: 3
-triggers: []
+triggers: ["Cloudflare Code Mode", "Cloudflare API MCP", "Cloudflare API via MCP"]
 ---
 
 # Cloudflare Code Mode MCP — the agent's primary lever on our primary provider

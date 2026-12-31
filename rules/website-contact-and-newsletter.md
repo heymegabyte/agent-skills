@@ -2,7 +2,7 @@
 pack: "website-build"
 name: "website-contact-and-newsletter"
 priority: 3
-triggers: []
+triggers: ["contact form", "newsletter signup", "newsletter sign-up", "newsletter capture", "email signup form"]
 ---
 
 # Website Contact Form & Newsletter Capture (every build)

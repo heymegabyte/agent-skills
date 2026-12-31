@@ -2,7 +2,7 @@
 pack: "core"
 name: "semgrep-continuous-custom-rules"
 priority: 3
-triggers: []
+triggers: ["Semgrep rule", "Semgrep rules", "Semgrep scan", "run Semgrep", "custom Semgrep"]
 ---
 
 # Semgrep — Continuous Custom Rules + the Bug→Rule Loop

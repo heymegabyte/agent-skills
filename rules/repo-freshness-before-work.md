@@ -1,6 +1,6 @@
 ---
 name: repo-freshness-before-work
-description: "Use before ANY material work in a git repo — always load the latest origin/main first. Fetch and check the behind-count; if behind, update or author in a fresh worktree off origin/main. Never build on a stale base."
+description: "Use when starting or resuming repository work. Compare HEAD with origin/main and preserve local work before updating a stale checkout."
 last_reviewed: 2026-12-26
 priority: 1
 pack: core

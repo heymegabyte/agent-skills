@@ -7,6 +7,7 @@ triggers:
   - "json-render"
   - "build a site from JSON"
   - "build a website from JSON"
+  - "generate a website from JSON"
   - "theme.tools site"
   - "site.json"
   - "UniversalSite"
@@ -18,6 +19,8 @@ triggers:
 ---
 
 # Generate a website from one JSON document
+
+Compile public routes into one validated site.json, then verify the rendered site and its private service bindings separately.
 
 ## Start with the current compiler
 

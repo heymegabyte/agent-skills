@@ -2,7 +2,7 @@
 pack: "core"
 name: "theme-tools-compact-json"
 priority: 3
-triggers: []
+triggers: ["compact json-render", "minimal json-render", "compact site.json", "compress site.json"]
 ---
 
 # Compact theme.tools composition

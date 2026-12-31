@@ -24,6 +24,8 @@ paths: []
 
 # Prompt hydration and parallel OpenSpec delivery
 
+For material work, turn the request and evidence into independently owned OpenSpec changes. Dispatch ready changes in parallel and verify the combined result.
+
 ## Apply only the work the outcome needs
 
 - Preserve explicit skill requests and mandatory constraints. Start with the smallest route. Load one specialist when the next decision needs it. Keep platform credentials and execution local.
