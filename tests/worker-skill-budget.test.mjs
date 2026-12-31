@@ -189,3 +189,20 @@ test('latest mode reads only a unique, recent native chat with the indexed ident
   symlinkSync(dir, alias);
   assert.throws(() => read([{ ...row, path: path.replace(dir, alias) }]));
 });
+
+test('plugin refresh and repeated identities retain exact missing and unexpected counts', () => {
+  const file = '/example/.codex/plugins/cache/account/tool/2/skills/guide/SKILL.md';
+  const changed = { name: 'guide', path: file, enabled: true };
+  const rows = [changed, { ...changed, name: 'extra' }, inventory[0], inventory[0]];
+  const session = { entries: [
+    JSON.stringify(['guide', file.replace('/2/', '/1/')]),
+    JSON.stringify(['a', inventory[0].path]),
+  ], warning: false, bytes: 100 };
+  const mismatch = compareInventory(session, rows, () => false, path => path);
+  assert.deepEqual(mismatch, {
+    visible: 2, eligible: 4, explicitOnly: 0, bytes: 100, warning: false, matches: false,
+    missing: 3, unexpected: 1, missingFromPluginCache: 2,
+  });
+  const ok = compare(log);
+  assert.equal(ok.missing + ok.unexpected + ok.missingFromPluginCache, 0);
+});

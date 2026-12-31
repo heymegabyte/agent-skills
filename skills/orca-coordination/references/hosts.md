@@ -87,8 +87,9 @@ In a trusted test workspace, have one authorized agent read a harmless project f
 ### Check a native Mac chat
 
 1. Confirm the local project, trusted Codex account and normal approvals. On a new install, review Yolo mode and per-agent overrides before launch.
-2. In two fresh single-turn Codex chats, request a named specialist and an unnamed task. Verify the answers against source and inspect both chat headers for budget warnings.
-3. In the original project, check the newest chat. Use a trusted script path.
+2. For a plugin-dependent task after a restart or catalog change, open a blank chat. Look for an expected account skill in the `/` menu before submitting. Clear the menu query. A visible menu item is a readiness signal. Verify the resulting chat independently.
+3. In two fresh single-turn Codex chats, request a named specialist and an unnamed task. Verify the answers against source and inspect both chat headers for budget warnings.
+4. In the original project, check the newest chat. Use a trusted script path.
 
 ```sh
 bun ~/.agentskills/bin/worker-skill-budget.mjs --latest-orca
@@ -104,5 +105,7 @@ bun ~/.agentskills/bin/worker-skill-budget.mjs --orca-session /absolute/path/to/
 
 - The check reads one file locally and uses the subscription launcher for a temporary Codex app server. It adds the installed Mac chat skill root to that process only.
 - After account and plugin discovery, it requires two stable inventories. It compares names and resolved files, preserves same-name routes and counts explicit-only policies separately. It prints counts and flags. Keep paths, account data and raw chat logs private.
+- Compare `missing` and `unexpected` with `missingFromPluginCache`. A versioned path change can contribute to both totals. A plugin refresh can change the first list without a budget warning.
+- If the missing pairs are all cached plugins and no warning appeared, verify the active account, let plugin discovery settle and retest in a new chat. Reconcile completed work before retrying any action with side effects.
 - Exit 0 means the eligible inventory matches with no recorded budget warning. Exit 1 signals a warning or mismatch. Exit 2 means unavailable evidence. Check the account, project, version and extra roots.
 - This check covers default macOS Chat UI with system Codex and the standard Orca app location. Inspect the actual client for startup notices, which can be absent from the rollout. Recheck after provider or catalog changes.

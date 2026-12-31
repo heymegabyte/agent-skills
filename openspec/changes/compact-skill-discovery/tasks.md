@@ -7,6 +7,7 @@
 - [x] 7. Verify a positive synthetic finding through the local Claude Stop hook. Scope this result to Claude.
 - [x] 8. Compare a completed Orca chat with the independent, plugin-aware Codex inventory. Reject warning events, incomplete runs, wrong projects and lost entries. Print counts only.
 - [x] 9. Verify the latest local Mac chat by project and account. Test stale, linked, ambiguous, incomplete and unrelated evidence, then compare live counts with explicit file mode.
+- [x] 10. Distinguish plugin inventory changes from recorded budget warnings. Compare an early session to a fresh one with a known account plugin visible before the first message.
 
 ## Verification on 2026-12-31
 
@@ -17,3 +18,11 @@
 - The named migration skill returned schema version 2 and the correct swarml.ink archetype. The second chat selected site-generation without a name and returned the master template, JSON path, reuse order, shared owner and reload test.
 - Compare the recorded list against the loaded account inventory. A worker estimate undercounted by ten. Recheck other accounts, extra roots, clients and future releases separately.
 - A third native chat resolved the installed verifier documentation. Latest and explicit checks agreed on all 447 eligible entries with no budget warning. Running the latest check in another checkout returned exit 2 with empty standard output.
+
+### After restoring nine missing portable skill links
+
+- The shared Mac installation exposed all 58 skills. Standalone Codex retained 235 at 2,500 tokens. The uncompressed control retained 128.
+- Standalone checks in browse.company, projectsites.dev, theme.tools and install.doctor matched their own full references at 2,500 tokens.
+- One native chat had 236 of 456 entries without a budget warning. The verifier returned 1 with 221 missing plugin pairs and one unexpected pair. One plugin version had changed.
+- The next two chats matched 456 eligible entries at 23,086 bytes, with 24 explicit-only skills. A fresh chat identified both an account plugin and the local Orca skill after the plugin appeared in the command menu.
+- All six Mac chat headers were inspected. Recheck the current inventory after account, version or plugin changes. The historical counts are observations for this host.

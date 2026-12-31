@@ -69,6 +69,7 @@ export function compareInventory(session, skills, manual = explicitOnly, real = 
   // Resolve only provider inventory paths and known portable aliases. A transcript
   // may name arbitrary files or network mounts, even when it looks like a chat.
   const expected = [];
+  const plugins = new Set();
   const known = new Map();
   const visible = new Set(session.entries);
   let explicitOnlyCount = 0;
@@ -82,6 +83,7 @@ export function compareInventory(session, skills, manual = explicitOnly, real = 
     }
     const key = JSON.stringify([name, real(path)]);
     expected.push(key);
+    if (path.includes('/plugins/cache/')) plugins.add(key);
     known.set(JSON.stringify([name, path]), key);
     const slug = name.split(':').at(-1);
     if (!/^[\w-][\w.-]*$/.test(slug)) continue;
@@ -89,10 +91,26 @@ export function compareInventory(session, skills, manual = explicitOnly, real = 
     const entry = JSON.stringify([name, alias]);
     if (visible.has(entry)) known.set(entry, JSON.stringify([name, real(alias)]));
   }
-  const actual = session.entries.map(entry => known.get(entry) ?? entry).sort();
-  const matches = !session.warning && expected.length > 0 && isDeepStrictEqual(actual, expected.sort());
-  return { visible: actual.length, eligible: expected.length, explicitOnly: explicitOnlyCount,
-    bytes: session.bytes, warning: session.warning, matches };
+  // Keep a multiset. A path change loses an expected pair and adds an unexpected one,
+  // even when the total and every displayed name are unchanged.
+  const available = new Map();
+  for (const entry of session.entries) {
+    const key = known.get(entry) ?? entry;
+    available.set(key, (available.get(key) ?? 0) + 1);
+  }
+  let missing = 0, missingFromPluginCache = 0;
+  for (const key of expected) {
+    const count = available.get(key);
+    if (count) available.set(key, count - 1);
+    else {
+      missing++;
+      if (plugins.has(key)) missingFromPluginCache++;
+    }
+  }
+  const unexpected = session.entries.length - (expected.length - missing);
+  const matches = !session.warning && expected.length > 0 && missing === 0 && unexpected === 0;
+  return { visible: session.entries.length, eligible: expected.length, explicitOnly: explicitOnlyCount,
+    bytes: session.bytes, warning: session.warning, matches, missing, unexpected, missingFromPluginCache };
 }
 
 const wrapper = join(homedir(), '.agentskills/bin/with-subscription-cli.sh');

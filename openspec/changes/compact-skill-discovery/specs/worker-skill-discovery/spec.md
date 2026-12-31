@@ -31,3 +31,12 @@ The optional latest-chat diagnostic SHALL use a scoped, read-only index query fo
 
 - **WHEN** the latest matching result is tied, stale, incomplete, outside the session tree, linked or inconsistent with the index
 - **THEN** return unavailable evidence without exposing paths or conversations and without substituting an older success
+
+### Requirement: Distinguish a recorded budget warning from a changed plugin inventory
+
+The diagnostic SHALL report missing and unexpected name and file pairs, including the number of missing pairs from the plugin cache. It SHALL count duplicate instances separately, avoid printing identities and fail any mismatch regardless of its suspected cause.
+
+#### Scenario: A plugin refresh changes the first list
+
+- **WHEN** a previously seen plugin is now installed under a different path and another plugin is newly available
+- **THEN** the check reports two missing plugin pairs and one unexpected pair without inventing a budget warning or skipping the mismatch
