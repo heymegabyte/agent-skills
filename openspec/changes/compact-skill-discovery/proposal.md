@@ -1,6 +1,6 @@
 # Goal — reliable, compact skill discovery
 
-Rebuild the published skill catalog around user outcomes. Preserve explicit skill names and provider permissions. Minimize discovery and repeated instructions, defer specialist detail, and measure routing against real prompts. Prove that the affected Orca worker can start and select the right skill without budget warnings. Treat the worker check as pending until that runtime is available.
+Rebuild the published skill catalog around user outcomes. Preserve explicit skill names and provider permissions. Minimize discovery and repeated instructions, defer specialist detail, and measure routing against real prompts. Prove that the affected Orca worker can start and select the right skill without budget warnings. Keep the worker check open until the target runtime passes.
 
 ## Reusable improvement prompt
 
@@ -17,3 +17,7 @@ Before closing, inspect real outcomes, check applicable Semgrep rules, reconcile
 3. Compare the actual worker's rendered names and resolved paths, including plugins, with a known inventory. Test constrained and normal budgets. Require a fresh start without omissions and a working specialist.
 4. Verify the target user's journey, recovery and accessibility. Prioritize fewer steps, clearer feedback and faster completion over feature count. Make reusable improvements available to a second consumer.
 5. Run closeout on the intended client. Keep Semgrep results advisory until reviewed. Document skips, test accepted lessons against negative cases, and keep staged changes open through activation.
+
+## Native Orca verification
+
+The first Codex skills response can arrive before account plugins. A standalone render also lacks Orca's chat skill. These differences can hide a regression or suggest a false omission. Verify fresh native chats against the loaded Codex inventory for the same project, account and approved roots. Compare names and resolved files, respect explicit-only invocation policies and test a missing entry. Keep prompts, session IDs, paths and account data local.

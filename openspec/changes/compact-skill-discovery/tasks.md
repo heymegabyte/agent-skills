@@ -1,12 +1,17 @@
 - [x] 1. Bound discovery for all published names and preserve specialist access.
 - [x] 2. Remove repeated delivery prose and fix starter conflicts. Check generated mirrors and routing.
 - [x] 3. Verify budget diagnostics and positive and negative routing cases.
-- [ ] 4. Confirm the affected Orca worker starts cleanly, resolves a specialist and completes a task.
-
-The 58-name catalog costs 5,101 bytes in the local listing format, down from 12,084. The opt-in worker profile uses 95 bytes and retains a map to all 58 entries. These measurements exclude provider overhead. The Orca runtime was unavailable on the inspected host.
-
+- [x] 4. Confirm the affected Orca worker starts cleanly, resolves a specialist and completes a task.
 - [x] 5. Compare Codex names and paths at normal and constrained budgets. Verify that a reduced budget can drop entries when compression is off.
 - [x] 6. Prioritize named skills and preview only the most specific next reads without removing dependency or scope checks.
 - [x] 7. Verify a positive synthetic finding through the local Claude Stop hook. Scope this result to Claude.
+- [x] 8. Compare a completed Orca chat with the independent, plugin-aware Codex inventory. Reject warning events, incomplete runs, wrong projects and lost entries. Print counts only.
 
-Step 4 remains open. The tested Mac had Codex 0.179.0 but no Orca runtime. Local Codex retained 226 entries at 2,500 tokens with compression and 127 without it. Recheck on the actual worker because account homes and plugin inventories differ.
+## Verification on 2026-12-31
+
+- Local discovery fell from 12,084 to 5,101 bytes for 58 entries. The optional single-entry profile uses 95 bytes. These figures exclude provider overhead.
+- Standalone Codex 0.179.0 retained 226 entries at 2,500 tokens with path compression. Disabling compression in that diagnostic reduced the count to 127.
+- Two fresh Orca 1.4.328 Mac chats used the system Codex account and path compression with a 10,000-token ceiling. Both displayed all 447 eligible names and resolved paths, including 58 project skills. Another 24 of 471 enabled skills require explicit invocation.
+- The recorded listing measured 22,713 bytes. No skill-budget warning appeared in either chat. Separate notices concerned experimental compression and hooks from two configuration files.
+- The named migration skill returned schema version 2 and the correct swarml.ink archetype. The second chat selected site-generation without a name and returned the master template, JSON path, reuse order, shared owner and reload test.
+- Compare the recorded list against the loaded account inventory. A worker estimate undercounted by ten. Recheck other accounts, extra roots, clients and future releases separately.

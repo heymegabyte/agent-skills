@@ -78,8 +78,23 @@ In a trusted test workspace, have one authorized agent read a harmless project f
 
 ## Verify a Codex worker
 
-- Run `node bin/worker-skill-budget.mjs` from the affected project using the trusted script location and the worker's actual account home. It renders local prompts and prints counts only.
+- Run `node bin/worker-skill-budget.mjs` from the affected project using the trusted script location and the worker's actual account home. This local CLI check excludes some account plugins and Orca’s native chat skill.
 - Compare active name and path pairs with compressed discovery at 10,000 tokens and a stress run at 2,500. The uncompressed stress run is a control. A small catalog can pass both.
 - Codex 0.179.0 [caps configured metadata at 10,000 tokens](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/render.rs). Whole omitted entries trigger the warning.
 - Where supported, test `features.compress_skill_paths = true` with the active configuration. It is experimental. Revert if any name or resolved path changes. Never hide the warning or disable discovery.
-- The reference itself can omit entries. Check expected plugin and project inventories separately. Require a fresh Orca session, a specialist invocation and a real outcome before closing the incident.
+- Treat the standalone reference as a control. The first Codex response can precede account plugin discovery. Measure the completed chat on its own host.
+
+### Check a native Mac chat
+
+1. Confirm the local project, trusted Codex account and normal approvals. On a new install, review Yolo mode and per-agent overrides before launch.
+2. In two fresh single-turn Codex chats, request a named specialist and an unnamed task. Verify the answers against source and inspect both chat headers for budget warnings.
+3. From the original project, run the following command for each corresponding trusted local rollout under the active Codex home’s `sessions/` directory. Use a trusted absolute script path.
+
+```sh
+bun ~/.agentskills/bin/worker-skill-budget.mjs --orca-session /absolute/path/to/rollout.jsonl
+```
+
+- The check reads one file locally and uses the subscription launcher for a temporary Codex app server. It adds the installed Mac chat skill root to that process only.
+- After account and plugin discovery, it requires two stable inventories. It compares names and resolved files, preserves same-name routes and counts explicit-only policies separately. It prints counts and flags. Keep paths, account data and raw chat logs private.
+- Exit 0 means the eligible inventory matches with no recorded budget warning. Exit 1 signals a warning or mismatch. Exit 2 means unavailable evidence. Check the account, project, version and extra roots.
+- This check covers default macOS Chat UI with system Codex and the standard Orca app location. Inspect the actual client for startup notices, which can be absent from the rollout. Recheck after provider or catalog changes.
