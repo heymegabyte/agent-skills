@@ -31,7 +31,6 @@ Read [Daytona delegation](../../../paperclip-operations/references/daytona.md) b
 - Test native Responses, Messages and Gemini requests and authenticated MCP initialization through the relay. Reject redirects and missing aliases. Keep browser work on browse.tools.
 - Refresh agent-skills from main at boot. In authorized development checkouts, commit reviewed files early, scan for secrets, rebase on main and push normally. Resolve conflicts explicitly and verify remote ancestry. Never force-push.
 
-
 For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](../../../paperclip-operations/references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 
 ## 1. Verify the destination before assigning work

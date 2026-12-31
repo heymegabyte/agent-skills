@@ -38,6 +38,19 @@ class OperationsRouting(unittest.TestCase):
         self.router = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.router)
 
+    def test_prompt_preview_keeps_explicit_skills_and_limits_incidental_routes(self):
+        for prompt, first in [
+            ("Use $stripe and $content-seo to build a website", ["skills/stripe", "23-content-seo"]),
+            ("Exceeded skills context budget in Orca", ["skills/orca-coordination"]),
+            ("Build a SaaS with theme.tools and json-render", ["15-site-generation"]),
+        ]:
+            result = self.router.cmd_route(prompt, self.project, offline=True)
+            preview = result["prompt_routes"]
+            self.assertEqual(preview[:len(first)], first)
+            self.assertLessEqual(len(preview), 3)
+            self.assertTrue(set(preview) <= {s["id"] for s in result["selected"]})
+            self.assertEqual(len(preview), len(set(preview)))
+
     def test_overlapping_website_and_mandatory_triggers(self):
         for budget in (54000, 200000):
             self.router.DEFAULT_BUDGET_TOKENS = budget

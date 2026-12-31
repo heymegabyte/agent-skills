@@ -1443,6 +1443,15 @@ def _route_snapshot(
     final_set = set(final)
     dropped = [sid for sid in selected if sid not in final_set]
 
+    # The hook previews next reads only. The complete dependency and policy plan stays intact.
+    explicit = list(dict.fromkeys(sid for sid in named if sid in final_set))
+    candidates = [sid for sid in final if sid in direct and sid not in explicit]
+    candidates.sort(key=lambda sid: (
+        sid.startswith("rules/"),
+        -phrase_specificity(phrases.get(sid, []), "")[0],
+    ))
+    prompt_routes = explicit + candidates[:max(0, 3 - len(explicit))]
+
     # Expose specific references separately. A deferred ID is never loaded evidence.
     named_rank = {sid: i for i, sid in enumerate(named)}
     deferred = []
@@ -1482,6 +1491,7 @@ def _route_snapshot(
             {"id": sid, "reason": selected[sid], "evidence_ids": evidence_for_skill(sid, artifact)} for sid in final
         ],
         "shortlist": shortlist,
+        "prompt_routes": prompt_routes,
         "dropped_for_budget": dropped,
         "deferred_references": [sid for _, _, sid in sorted(deferred)],
         "fingerprint": fp,
