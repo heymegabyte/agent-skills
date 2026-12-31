@@ -92,14 +92,12 @@ try {
     const parsed = JSON.parse(routerRaw);
     const routed = Array.isArray(parsed.selected) ? parsed.selected : [];
     const byId = new Map(routed.map(entry => [entry.id, entry]));
-    const selected = Array.isArray(parsed.shortlist)
-      ? parsed.shortlist.slice(0, 15).map(id => byId.get(id)).filter(Boolean)
-      : [
-          ...routed.filter(({ reason }) => reason === 'trigger-match'),
-          ...routed.filter(({ reason }) => reason !== 'trigger-match'),
-        ].slice(0, 15);
+    const routes = Array.isArray(parsed.prompt_routes)
+      ? parsed.prompt_routes
+      : (parsed.shortlist ?? []).slice(0, 3);
+    const selected = routes.map(id => byId.get(id)).filter(Boolean);
     if (selected.length > 0) {
-      routerSection = `\n## Skill router — top matches for this prompt\n(Token use: ${Number(parsed.total_tokens || 0).toLocaleString()} / ${Number(parsed.budget || 0).toLocaleString()} budget)\n\n${selected.map((entry) => `- \`${entry.id}\` — ${entry.reason}`).join('\n')}\n`;
+      routerSection = `\n## Skill router — suggested next reads\n(Full plan estimate: ${Number(parsed.total_tokens || 0).toLocaleString()} / ${Number(parsed.budget || 0).toLocaleString()} budget)\n\n${selected.map((entry) => `- \`${entry.id}\` — ${entry.reason}`).join('\n')}\n`;
     }
     if (Array.isArray(parsed.deferred_references) && Array.isArray(parsed.dropped_for_budget)) {
       const dropped = new Set(parsed.dropped_for_budget);

@@ -75,3 +75,11 @@ In a trusted test workspace, have one authorized agent read a harmless project f
 - If the worker supports isolated discovery, run `node bin/compact-skill-profile.mjs --create NEW_DIRECTORY` on its host. Use that directory as the only agent-skills source in the worker. Keep built-in safety instructions.
 - Start a fresh worker. Resolve a named specialist and route an implicit request. Verify the warning is gone and both tasks work. Restore earlier roots on regression. Rebuild in a fresh directory when the checkout moves.
 - Avoid scanning global, project and plugin copies of one catalog in the same worker. Do not remove user skills or silently enlarge the provider context window.
+
+## Verify a Codex worker
+
+- Run `node bin/worker-skill-budget.mjs` from the affected project using the trusted script location and the worker's actual account home. It renders local prompts and prints counts only.
+- Compare active name and path pairs with compressed discovery at 10,000 tokens and a stress run at 2,500. The uncompressed stress run is a control. A small catalog can pass both.
+- Codex 0.179.0 [caps configured metadata at 10,000 tokens](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/ext/skills/src/render.rs). Whole omitted entries trigger the warning.
+- Where supported, test `features.compress_skill_paths = true` with the active configuration. It is experimental. Revert if any name or resolved path changes. Never hide the warning or disable discovery.
+- The reference itself can omit entries. Check expected plugin and project inventories separately. Require a fresh Orca session, a specialist invocation and a real outcome before closing the incident.
