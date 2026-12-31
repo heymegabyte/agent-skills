@@ -31,31 +31,67 @@ test('the checkout routes both profiles with a real temporary index', () => {
   assert.match(result.stdout, /default.*7\/7/);
 });
 
-function siteHookSection(t, prompt, model) {
+function promptPreview(t, prompt, model) {
   const dir = mkdtempSync(join(tmpdir(), 'site-hook-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const env = {
+    PATH: process.env.PATH, HOME: process.env.HOME, ANTHROPIC_MODEL: model,
+    AGENT_SKILLS_ROOT: root, AGENT_SKILLS_STATE_ROOT: dir, AGENT_SKILLS_DISABLE_EMBEDDINGS: '1',
+  };
   const result = spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
     cwd: root, encoding: 'utf8', timeout: 20000,
-    input: JSON.stringify({ prompt, cwd: dir }),
-    env: {
-      PATH: process.env.PATH, HOME: process.env.HOME, ANTHROPIC_MODEL: model,
-      AGENT_SKILLS_ROOT: root, AGENT_SKILLS_STATE_ROOT: dir, AGENT_SKILLS_DISABLE_EMBEDDINGS: '1',
-    },
+    input: JSON.stringify({ prompt, cwd: dir }), env,
   });
   assert.equal(result.status, 0, result.stderr);
   const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
   const section = context.split('## Skill router')[1].split('## Hydration entry support')[0];
   const entries = [...section.matchAll(/^- `([^`]+)`/gm)].map(match => match[1]);
-  assert.ok(entries.length <= 15);
+  const full = spawnSync('python3', [
+    'bin/skill-router.py', 'route', '--prompt-stdin', '--cwd', dir, '--pass', 'initial', '--offline',
+  ], { cwd: root, env, encoding: 'utf8', timeout: 20000, input: prompt });
+  assert.equal(full.status, 0, full.stderr);
+  const plan = JSON.parse(full.stdout);
+  assert.ok(entries.length > 0 && entries.length <= 3);
+  assert.deepEqual(entries, plan.prompt_routes);
+  assert.equal(new Set(entries).size, entries.length);
+  for (const id of entries) assert.ok(plan.selected.some(row => row.id === id), id);
+  return { section, entries, plan };
+}
+
+function siteHookSection(t, prompt, model) {
+  const { section, plan } = promptPreview(t, prompt, model);
+  assert.ok(plan.shortlist.length <= 15);
   for (const id of ['rules/website-build-manifest', '02-goal-and-brief',
     '16-cinematic-website-prime-directive', 'rules/website-build-doctrine',
     'rules/competitor-research', 'rules/verification-loop', 'rules/projectsites-cloudflare-first']) {
-    assert.ok(entries.includes(id), id);
+    assert.ok(plan.shortlist.includes(id), id);
+    assert.ok(plan.selected.some(row => row.id === id), id);
   }
   return section;
 }
 
-test('the prompt hook exposes all recovery entries inside the lean shortlist', t => {
+for (const model of ['', 'deepseek']) {
+  test(`Paperclip CEO can discover product guidance on ${model || 'default'}`, t => {
+    const { entries } = promptPreview(t,
+      'Paperclip CEO visual inspection of all products via theme.tools', model);
+    assert.ok(entries.includes('paperclip-operations'));
+  });
+
+  test(`named specialists take priority over checkout suggestions on ${model || 'default'}`, t => {
+    const { entries } = promptPreview(t,
+      'Use $paperclip-operations, $content-seo and $stripe for Stripe checkout', model);
+    assert.deepEqual(entries, ['paperclip-operations', '23-content-seo', 'skills/stripe']);
+  });
+}
+
+test('a general billing mention preserves the CEO review priority', t => {
+  const { entries, plan } = promptPreview(t,
+    "Paperclip CEO visual inspection of a product's billing and homepage with Stripe", '');
+  assert.equal(entries[0], 'paperclip-operations');
+  assert.ok(plan.selected.some(row => row.id === 'rules/payments'));
+});
+
+test('the compact hook retains the complete lean website recovery plan', t => {
   siteHookSection(t, 'build a website for acme dental in newark nj', 'deepseek');
 });
 

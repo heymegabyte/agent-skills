@@ -30,7 +30,7 @@ Its three exports must enforce the site's native authorization and conditional u
 3. `authorize(change,digest)` must check the native approval for the exact target and proposed
    change. Return its id, matching digest and approved boolean. A digest alone grants no authority.
 4. `compareAndApply(change,{digest,approvalId})` must recheck scope, approval and revision while
-   holding the target lock. Apply only the managed fields in `change.desired` through the host.
+   holding the target lock. Recompute `beforeDigest` from the same managed profile fields, runtime, pins and desired skills under that lock. Abort on drift even if the revision did not change. Treat native role and owner annotations as read-only. Apply only the managed fields in `change.desired` through the host.
    Use native instruction history, validate workspace ownership and reject unsupported operations.
    The exported `syncAgentSkills(request,agentId,desiredSkills)` accepts a bound JSON transport
    with method, API path and optional body. It checks current assignments and reads back installation.
@@ -64,3 +64,17 @@ Its three exports must enforce the site's native authorization and conditional u
 
 See [Paperclip skill sync](https://docs.paperclip.ing/reference/skills/) and
 [OpenClaw workspace boundaries](https://docs.openclaw.ai/concepts/agent-workspace).
+
+## Product ownership during projection
+
+The offline fleet renderer adds [shared application ownership](../policies/shared-product.md) once per role. Project-only runtimes receive it in their existing identity file. Only a profile with the CEO role receives [the product review procedure](../policies/ceo-maturity.md). Existing aliases use their canonical profile.
+
+Check each role and runtime with `node --test tests/product-instructions.test.mjs`. Compare two generated plans. Inspect the package in an isolated consumer before using it on a host. The renderer neither grants access nor enables a runtime.
+
+For an existing Paperclip agent, compare the effective entry, base revision and native owner. Preserve custom paths, unresolved edits and holds. Use the existing entry editor with the current revision, save the exact role suffix, then retrieve the file again. Check the bytes, writer and activity record. The response and a subsequent historical read can use different identifiers. Do not replay a save after an uncertain result. A later authorized run must prove adoption.
+
+To withdraw an unchanged projection, use `withdrawProductInstructions` only after verifying the original and current hashes and role. Re-read the entry before saving the inverse. Escalate any intervening change to its owner.
+
+New projections carry the role in a final comment. Validate the designated CEO against the root, runtime ID and canonical profile. Check the owner's current profile, runtime entry and other managed files on every read. Reject ambiguous, truncated, duplicated and wrong-role blocks, even during approval. A project-only target keeps the instruction in `IDENTITY.md`.
+
+Earlier native entries can contain the shared paragraph and CEO procedure without the role comment. The full renderer will stop on those entries. Keep their original owner, role and revision receipts. To audit or withdraw one, re-read its native company, agent, role, revision and activity receipt. Match the exact previously recorded content and suffix hashes, detach only that suffix in memory and verify the original hash. A mismatch requires owner review. Only the native owner can submit the checked revision with a fresh base. Do not turn an adoption check into a full roster sync.

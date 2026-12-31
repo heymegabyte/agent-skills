@@ -1,6 +1,6 @@
 ---
 name: "paperclip-operations"
-description: "Use when operating Paperclip companies, agents, budgets and runtimes."
+description: "Use when managing Paperclip company routing, CEO goals, shared code ownership, agents, budgets and runtimes or routing a stage verdict."
 metadata:
   source: "paperclip-operations/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -52,6 +52,14 @@ For continuous portfolio work or a UI handoff, use [rolling goals and UI deliver
 - Treat `waitingForSignal` as a separate wait. Successful verification can release deferred work. Keep raw test errors and provider output private.
 - Check the installed version before interpreting failure reasons. A generic failed test alone cannot identify an authentication problem. Record the evidence, owner and retry condition.
 - Do not pause, resume or retry an agent as a diagnostic. These actions can wake work or cancel runs. Preserve existing pauses and require separate authority for changes.
+
+### Verify a CEO actually moved the product forward
+
+- For every newly assigned project, check the original brief, full issue history, customer journey and current source. Treat incomplete information as a hypothesis to test. Preserve holds and existing owners.
+- Keep a stable mission with distinct child goals. Select a next outcome, measure and reason to reconsider. Link a verified OpenSpec task and read the full issue detail. A list preview can omit its final marker.
+- A routine can finish before an agent starts. Compare the creation, checkout, start and completion timestamps. Verify the acting agent, delivered work and customer result separately.
+- Inspect mobile and desktop screenshots from the same live journey. Record how to recover from its first failure. Review the result after reload, keyboard use, contrast, motion and layout before closing the issue.
+- Check instructions on the actual managed entry, role template and effective adapter. An installed skill or a saved revision alone cannot demonstrate use. Do not start a held worker to test adoption.
 
 ## 2. Assign and sequence the work
 
@@ -130,6 +138,6 @@ For material work, follow [the parallel delivery workflow](../../rules/parallel-
 
 ## Theme.tools ecosystem contract (required)
 
-For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Share reusable code in theme.tools and system bootstrap in install.doctor.
+For product or host work, follow `rules/theme-tools-skill-integration.md`. Compose `src/site.json` with theme.tools and json-render.dev. Put all potentially reusable application code in `heymegabyte/theme.tools`. Keep only product-specific content, configuration, data, policy and unique composition local. Test the packed change in a real consumer. Put reusable system bootstrap in install.doctor.
 
 Follow `rules/theme-tools-skill-integration.md` and the `paperclip-operations` entry in `config/theme-tools-skill-map.json` for reusable workflows, integrations and telemetry. Keep company decisions, permissions and campaign leases in Paperclip.

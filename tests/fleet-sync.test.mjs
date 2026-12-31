@@ -398,6 +398,7 @@ test('installed fleet import loads bundled policy without running reconciliation
     'manage-policy-blocks.ts',
     'cli-entrypoint.ts',
     'lib/plugin-typescript.mjs',
+    'lib/product-instructions.mjs',
   ]) {
     copyFileSync(new URL('../bin/' + name, import.meta.url), join(bin, name));
   }
@@ -409,4 +410,86 @@ test('installed fleet import loads bundled policy without running reconciliation
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, '');
+});
+
+test('owner reads stop a mixed, truncated or repeated product policy before authorization',async ()=>{
+ const runtime=plan.runtimes.find(r=>r.id==='ceo');
+ const outsider=plan.runtimes.find(r=>r.id==='a11y').files['AGENTS.md'];
+ const first=ceo.content.indexOf('<!-- swarml-shared-product');
+ const suffix=ceo.content.slice(first);
+ for(const invalid of [ceo.content+suffix,ceo.content.slice(0,-8),ceo.content.slice(0,first)+'<!-- swarml-shared-product',ceo.content.replace('swarml-ceo-maturity.v1','swarml-ceo-maturity.v2'),outsider]){
+  for(const destination of ['profile','AGENTS.md','IDENTITY.md','SOUL.md']){
+    const owner=fixture();
+    owner.state.profile={instructions:ceo.content};
+    owner.state.runtime=structuredClone(runtime);
+    if(destination==='profile')owner.state.profile.instructions=invalid;
+    else owner.state.runtime.files[destination]=invalid;
+    await assert.rejects(reconcileTarget(owner,'ceo'),/product instruction/i);
+    assert.equal(owner.writes.length,0);
+  }
+ }
+ const other=fixture();
+ other.state.target='projectsites';
+ other.state.runtime=structuredClone(plan.runtimes.find(r=>r.id==='projectsites'));
+ other.state.runtime.files['IDENTITY.md']=ceo.content;
+ await assert.rejects(reconcileTarget(other,'projectsites'),/product instruction/i);
+ assert.equal(other.writes.length,0);
+});
+test('a change to a live policy during approval blocks publication under an unchanged revision', async()=>{
+ const owner=fixture();
+ const review=await reconcileTarget(owner,'ceo');
+ owner.authorize=(_,digest)=>{
+   owner.state.profile={ instructions:'role\n<!-- swarml-ceo-maturity' };
+   return {approved:true,id:'different',digest};
+ };
+ await assert.rejects(reconcileTarget(owner,'ceo',review.digest),/product instruction/i);
+ assert.equal(owner.writes.length,0);
+});
+
+test('the only CEO role is the designated reporting root and canonical file',()=>{
+ const agents=structuredClone(plan.agents);
+ const chief=agents.find(row=>row.role==='ceo');
+ const qa=agents.find(row=>row.role==='qa');
+ chief.role='qa';qa.role='ceo';
+ assert.throws(()=>validateRoster(agents,[]),/CEO/);
+ assert.throws(()=>validateRoster([{...ceo,file:'reviewer.md'}],[]),/CEO/);
+ assert.throws(()=>validateRoster([{...ceo,openclawId:'other'}],[]),/CEO/);
+});
+test('a clean managed projection is replayable but an invalid runtime identity cannot be repaired silently', async()=>{
+ const owner=fixture();
+ const first=await reconcileTarget(owner,'ceo');
+ await reconcileTarget(owner,'ceo',first.digest);
+ const original=structuredClone(owner.state.runtime);
+ for (const corrupt of [{...original,id:'other'},{...original,files:[]},{...original,files:{'AGENTS.md':12}},{...original,files:{'AGENTS.md':'# Other owner'}}]){
+  owner.state.runtime=corrupt;
+  await assert.rejects(reconcileTarget(owner,'ceo'),/product instruction/i);
+ }
+ assert.equal(owner.writes.length,1);
+});
+
+test('a correct native role and other owner fields do not cause writes', async()=>{
+ const owner=fixture();
+ const review=await reconcileTarget(owner,'ceo');
+ await reconcileTarget(owner,'ceo',review.digest);
+ owner.state.profile.role='ceo';
+ owner.state.profile.ownerLabel='private';
+ assert.equal((await reconcileTarget(owner,'ceo')).status,'unchanged');
+ assert.equal(owner.writes.length,1);
+});
+test('valid concurrent edits cannot be overwritten under a reused revision',async()=>{
+ for(const phase of ['before','during']){
+  const owner=fixture();
+  const current=structuredClone(plan.runtimes.find(r=>r.id==='ceo'));
+  const edit=prefix=>{
+   current.files['AGENTS.md']=prefix+'\n'+ceo.content;
+   owner.state.runtime=current;
+   owner.state.profile={instructions:current.files['AGENTS.md'],role:'ceo'};
+  };
+  edit('before');
+  const receipt=await reconcileTarget(owner,'ceo');
+  if(phase==='before')edit('newer');
+  else owner.authorize=(_,digest)=>{edit('newer');return {approved:true,id:'existing',digest}};
+  await assert.rejects(reconcileTarget(owner,'ceo',receipt.digest),/Stale review|Target changed/);
+  assert.equal(owner.writes.length,0);
+ }
 });

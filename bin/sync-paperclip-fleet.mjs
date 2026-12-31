@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Offline by default. See reference/fleet-sync.md for the native owner contract.
+import { projectProductInstructions, validateProductTargets } from './lib/product-instructions.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -806,6 +807,9 @@ export function validateRoster(agents, projects) {
       requireState(current, 'Missing supervisor');
     }
     requireState(current.name === 'CEO', 'Unexpected reporting root');
+    const chief=agent===current;
+    requireState((agent.role==='ceo')===chief && (agent.file==='ceo.md')===chief &&
+      (agent.openclawId==='ceo')===chief, 'Mismatched CEO identity or role');
   }
 }
 
@@ -849,7 +853,8 @@ export function buildFleetPlan() {
     const [file, raw] = profiles[index];
     const { name, skills } = metadata[index];
     requireState(file === name + '.md', 'Profile identity mismatch');
-    const { content } = projectManagedPolicy(raw, policy, revision);
+    const projected = projectManagedPolicy(raw, policy, revision);
+    const content = projectProductInstructions(projected.content, agent.role);
     const role = ROLE_SKILL_ASSIGNMENTS[agent.openclawId];
     requireState(Array.isArray(role), 'Missing skill assignment for ' + agent.openclawId);
     const slugs = [
@@ -872,7 +877,9 @@ export function buildFleetPlan() {
     model: { primary: item.model, fallbacks: item.fallbacks },
     workspace: item.workspace ?? '.openclaw/workspaces/' + item.openclawId,
     files: {
-      'IDENTITY.md': buildIdentityMarkdown(item),
+      'IDENTITY.md': item.content
+        ? buildIdentityMarkdown(item)
+        : projectProductInstructions(buildIdentityMarkdown(item), 'general'),
       ...(item.content
         ? { 'AGENTS.md': item.content, 'SOUL.md': `# ${item.openclawName}\n\n${item.capabilities}\n` }
         : {}),
@@ -1003,7 +1010,9 @@ function projectTarget(plan, target, state) {
     'Mismatched fleet target',
   );
   const agent = plan.agents.find((a) => a.openclawId === target);
+  validateProductTargets(state, runtime, agent?.role);
   const desired = { runtime };
+  let nativeProfile = null;
   let changed = !isDeepStrictEqual(runtime, state.runtime);
   if (agent) {
     requireState(
@@ -1028,12 +1037,25 @@ function projectTarget(plan, target, state) {
       instructions: agent.content,
     };
     desired.desiredSkills = resolveAssignments(agent.slugs, state);
-    changed ||=
-      !isDeepStrictEqual(desired.profile, state.profile) || !installed(state.snapshot, desired.desiredSkills);
+    if (state.profile != null) {
+      nativeProfile = Object.fromEntries(
+        Object.keys(desired.profile).map((field) => [field, state.profile[field]]),
+      );
+    }
+    changed ||= !isDeepStrictEqual(desired.profile, nativeProfile) ||
+      !installed(state.snapshot, desired.desiredSkills);
   }
   return {
     scope: { companyId: plan.companyId, target, agentId: agent ? state.agentId : null },
     revision: state.revision,
+    // A reused revision cannot authorize different managed bytes. Only the
+    // digest crosses the owner boundary. Post-write reads compare desired state.
+    beforeDigest: digest({
+      profile: nativeProfile,
+      runtime: state.runtime ?? null,
+      pins: agent ? state.pins : null,
+      desiredSkills: agent ? state.snapshot.desiredSkills : null,
+    }),
     desired,
     changed,
   };

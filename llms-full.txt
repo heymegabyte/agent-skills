@@ -1,6 +1,6 @@
 # Emdash Skills — AI + Human Entrypoint (start here)
 
-> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 254 doctrinal rules (`rules/`) · 152 reference docs in numbered categories · 35 named skills with 60 additional references · 55 agents including 6 repository aliases · 40 templates · 37 commands. Use the router to load only the skills required for the task.
+> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 255 doctrinal rules (`rules/`) · 152 reference docs in numbered categories · 35 named skills with 60 additional references · 55 agents including 6 repository aliases · 40 templates · 37 commands. Use the router to load only the skills required for the task.
 
 ## Start here
 
@@ -207,7 +207,7 @@ Use the brand section of the [standards kernel](_kernel/standards.md). Sora is t
 
 ### Repos
 
-- **Template** — `megabytespace/saas-starter`
+- **Template** — `heymegabyte/theme.tools/templates/master-site-template`
 - **Infra configs** — `ProfessorManhattan/proxmox-configs`, `coolify-configs`
 
 Dark theme FIRST. Purple for cosmic/space only.
@@ -732,6 +732,9 @@ Follow the repository's active commit hook. The shared [commitlint profile](temp
 
 Check the deployed Paperclip API and project permissions before changing an issue. The field names below describe this workspace. Use supported operations and verify the saved relationships. No direct database writes.
 
+- **Product ownership** — Put all potentially reusable application code in `heymegabyte/theme.tools`. Name its package, the product that will use it and a second consumer to check. Explain any local-only exception in the issue and OpenSpec.
+- **CEO review** — Connect each company mission to distinct customer outcomes. Revisit the original brief, inspect the product on mobile and desktop, verify business facts and compare a useful new idea with finishing the current journey. Require evidence from the running product.
+- See [Paperclip instruction rollout and rollback](reference/fleet-sync.md) for existing roles and new templates.
 - **Subtasks** — Link child issues to their parent. Give each a single owner, scope, acceptance criteria and evidence.
 - **Graph Relations (`Parent`, `Blocking`, `Blocked by`)**: Always wire `parent_id` (**Parent**) and `issue_relations` (`type = 'blocks'`, configured via `blockedByIssueIds` on the dependent issue, which surfaces both **Blocking** and **Blocked by** in Paperclip) whenever tasks have prerequisite ordering so Paperclip auto-wakes downstream issues (`issue_blockers_resolved`) when blockers reach `done` and wakes parents (`issue_children_completed`) when all sub-tasks finish.
 - **Reviewers, Approvers, Monitor & Watchdog Fields**:

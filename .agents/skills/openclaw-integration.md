@@ -1,6 +1,6 @@
 ---
 name: "openclaw-integration"
-description: "Use when connecting OpenClaw agents, channels and runtimes."
+description: "Use when connecting OpenClaw agents, channels and runtimes or verifying a product integration."
 metadata:
   source: "openclaw-integration/SKILL.md (heymegabyte/agent-skills)"
 ---
