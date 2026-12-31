@@ -1,9 +1,9 @@
 ---
 priority: 3
 pack: "core"
-triggers: ["theme.tools package", "theme.tools export", "theme.tools integration", "shared telemetry contract"]
+triggers: ["theme.tools package", "theme.tools export", "theme.tools integration", "shared telemetry contract", "install.doctor", "system bootstrap", "host setup", "host snapshot", "host snapshots", "hourly Git backup", "hourly Git backups", "hourly Git snapshots", "Healthchecks monitoring"]
 name: theme-tools-skill-integration
-description: "Use when choosing theme.tools packages, contributing shared code or checking consumer adoption, visual states and telemetry."
+description: "Use when checking theme.tools reuse and consumer adoption, install.doctor bootstrap or reviewed host backups with Healthchecks."
 alwaysApply: true
 ---
 

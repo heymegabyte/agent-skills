@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
-import { dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createInterface } from 'node:readline';
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import {
+  closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 
 // Never print or persist the rendered prompt. Compare aliases after expansion.
@@ -98,17 +100,25 @@ const visuals = '/Applications/Orca.app/Contents/Resources/native-chat-visuals/s
 
 // A new server lists local skills first. Wait for account plugins and two
 // matching inventories. Any intervening change invalidates the previous sample.
-export async function collectInventory(lines, send, settle = () => delay(250)) {
+export async function collectInventory(lines, send, settle = () => delay(250), latest = false) {
   const cwd = process.cwd();
   let accountReady = false;
   let skillsReady = false;
   let request = 0;
   let previous;
+  let stable;
   send(1, 'initialize', { clientInfo: { name: 'worker_skill_budget', version: '1.0' },
     capabilities: { experimentalApi: true } });
   for await (const line of lines) {
     const msg = JSON.parse(line);
     if (msg.error) throw Error('Discovery failed');
+    if (stable) {
+      if (msg.method === 'account/updated' || msg.method === 'skills/changed') {
+        throw Error('Discovery changed during lookup');
+      }
+      if (msg.id === 10) return { skills: stable, threads: msg.result.data };
+      continue;
+    }
     if (msg.id === 1) {
       send(undefined, 'initialized', {});
       send(2, 'skills/list', { cwds: [cwd] });
@@ -133,7 +143,18 @@ export async function collectInventory(lines, send, settle = () => delay(250)) {
         }
         const skills = entries[0].skills;
         const ids = skills.map(s => JSON.stringify([s.name, s.path, s.enabled])).sort();
-        if (previous && isDeepStrictEqual(ids, previous)) return skills;
+        if (previous && isDeepStrictEqual(ids, previous)) {
+          if (!latest) return skills;
+          // Local Codex rejects the hosted originators filter. Read indexed metadata
+          // for this project and account only, then select the native client below.
+          stable = skills;
+          send(10, 'thread/list', {
+            cwd, currentAccountOnly: true, useStateDbOnly: true,
+            sourceKinds: ['vscode'], modelProviders: ['openai'], archived: false,
+            sortKey: 'created_at', sortDirection: 'desc', limit: 16,
+          });
+          continue;
+        }
         if (request >= 9) throw Error('Unstable inventory');
         previous = ids;
         await settle();
@@ -144,7 +165,7 @@ export async function collectInventory(lines, send, settle = () => delay(250)) {
   throw Error('Catalog refresh unavailable');
 }
 
-async function nativeInventory() {
+async function nativeInventory(latest = false) {
   const child = spawn(wrapper, ['codex', 'app-server', '--listen', 'stdio://'],
     { stdio: ['pipe', 'pipe', 'ignore'], timeout: 25000 });
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
@@ -153,7 +174,7 @@ async function nativeInventory() {
   try {
     return await collectInventory(lines, (id, method, params) => {
       child.stdin.write(JSON.stringify({ id, method, params }) + '\n');
-    });
+    }, undefined, latest);
   } finally {
     lines.close();
     child.stdin.end();
@@ -161,15 +182,60 @@ async function nativeInventory() {
   }
 }
 
-async function verifyChat(path) {
-  const stat = lstatSync(path);
-  if (!globalThis.Bun?.YAML || !existsSync(visuals) || !isAbsolute(path) ||
-      !path.endsWith('.jsonl') || !stat.isFile() || stat.size > 32_000_000) {
-    throw Error('Expected Bun and a local rollout');
+function readSession(path, expected) {
+  if (!isAbsolute(path) || !path.endsWith('.jsonl')) throw Error('Expected a local rollout');
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > 32_000_000 || stat.nlink !== 1 || stat.uid !== process.getuid()) {
+      throw Error('Invalid local rollout');
+    }
+    const events = readFileSync(fd, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    if (expected) {
+      const meta = events[0]?.payload;
+      if (meta?.id !== expected.id || Math.floor(Date.parse(meta.timestamp) / 1000) !== expected.createdAt) {
+        throw Error('Session identity mismatch');
+      }
+    }
+    return orcaSession(events);
+  } finally {
+    closeSync(fd);
   }
-  const events = readFileSync(path, 'utf8').trim().split('\n').map(line => JSON.parse(line));
-  const session = orcaSession(events);
-  const result = compareInventory(session, await nativeInventory());
+}
+
+export function latestOrcaSession(threads, home, now = Math.floor(Date.now() / 1000)) {
+  // Do not skip a newer, incomplete turn in favor of an earlier passing result.
+  const matches = threads.filter(t => t.originator === 'orca_desktop' && t.cwd === process.cwd());
+  const top = matches[0];
+  if (!top || !Number.isSafeInteger(top.createdAt) || top.createdAt > now || now - top.createdAt >= 86400 ||
+      matches.slice(1).some(t => !Number.isSafeInteger(t.createdAt) || t.createdAt >= top.createdAt)) {
+    throw Error('No unique recent thread');
+  }
+  if (!isAbsolute(home) || !isAbsolute(top.path)) throw Error('Invalid index');
+  const parts = relative(home, top.path).split('/');
+  const file = /^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-([a-f0-9-]{36})\.jsonl$/.exec(parts[4]);
+  if (parts.length !== 5 || parts[0] !== 'sessions' || !/^\d{4}\/\d{2}\/\d{2}$/.test(parts.slice(1, 4).join('/')) ||
+      !file || file[1] !== top.id) throw Error('Invalid rollout location');
+  let dir = home;
+  for (const part of parts.slice(0, -1)) {
+    dir = join(dir, part);
+    if (!lstatSync(dir).isDirectory()) throw Error('Unexpected session directory');
+  }
+  return readSession(join(dir, parts[4]), top);
+}
+
+async function verifyChat(path) {
+  if (!globalThis.Bun?.YAML || !existsSync(visuals)) throw Error('Expected Bun and Orca');
+  let session, skills;
+  if (path) {
+    session = readSession(path);
+    skills = await nativeInventory();
+  } else {
+    const inventory = await nativeInventory(true);
+    session = latestOrcaSession(inventory.threads, process.env.CODEX_HOME || join(homedir(), '.codex'));
+    skills = inventory.skills;
+  }
+  const result = compareInventory(session, skills);
   console.log(JSON.stringify(result));
   if (!result.matches) process.exitCode = 1;
 }
@@ -183,14 +249,16 @@ function render(args) {
 }
 if (import.meta.main && process.argv[2] === '--help') {
   console.log('node bin/worker-skill-budget.mjs                     Compare local CLI renders.\n' +
+    'bun bin/worker-skill-budget.mjs --latest-orca         Check the most recent native Mac chat in this project.\n' +
     'bun bin/worker-skill-budget.mjs --orca-session FILE   Check one completed Mac Orca chat against the loaded account inventory.\n' +
-    'Run in the original project. Pass an absolute local JSONL path. Prints counts and flags only.');
+    'Run in the original project. FILE must be an absolute local JSONL path. Prints counts and flags only.');
 } else if (import.meta.main && process.argv.length > 2) {
   try {
-    if (process.argv[2] !== '--orca-session' || process.argv.length !== 4) throw Error('Usage');
-    await verifyChat(process.argv[3]);
+    if (process.argv[2] === '--latest-orca' && process.argv.length === 3) await verifyChat();
+    else if (process.argv[2] === '--orca-session' && process.argv.length === 4 && process.argv[3]) await verifyChat(process.argv[3]);
+    else throw Error('Usage');
   } catch {
-    console.error('Run bun bin/worker-skill-budget.mjs --orca-session /absolute/rollout.jsonl in the same project. Requires a fresh completed Orca Mac chat and a matching Codex account.');
+    console.error('No verified inventory. Run bun bin/worker-skill-budget.mjs --latest-orca in the original project after a fresh single-turn Mac chat, or use --orca-session /absolute/rollout.jsonl.');
     process.exitCode = 2;
   }
 } else if (import.meta.main) {

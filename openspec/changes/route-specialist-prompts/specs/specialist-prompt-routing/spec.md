@@ -57,3 +57,22 @@ Freshness guidance SHALL distinguish the checked-out branch, the verified remote
 
 - **WHEN** the request is offline or review-only
 - **THEN** the agent respects the network and mutation limits and reports which freshness evidence remains unavailable
+
+### Requirement: Recognize requests by the outcome the user names
+
+The initial preview SHALL prefer concrete phrases over incidental terms within the existing budget. Named skills SHALL retain precedence. Previewing a guide SHALL confer no authority to change a host, contact a service or modify a task.
+
+#### Scenario: Operational prompts use everyday language
+
+- **WHEN** a user mentions a singular Orca context error, a Paperclip issue, or an hourly Git backup
+- **THEN** the preview includes the corresponding Orca, Paperclip coordination or host ownership guide
+
+#### Scenario: Delivery prompts mix several topics
+
+- **WHEN** a user requests a theme.tools and json-render SaaS, describes unwired controls or asks for UI inspection and data freshness
+- **THEN** the preview preserves JSON site composition or product outcome guidance ahead of less specific topics and offers at most three implicit suggestions
+
+#### Scenario: A narrow task shares a word
+
+- **WHEN** a prompt asks to edit backup copy, label a paperclip icon or change a JSON log
+- **THEN** those terms alone do not load host setup, Paperclip coordination or site composition

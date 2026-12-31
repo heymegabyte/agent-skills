@@ -21,3 +21,7 @@ Before closing, inspect real outcomes, check applicable Semgrep rules, reconcile
 ## Native Orca verification
 
 The first Codex skills response can arrive before account plugins. A standalone render also lacks Orca's chat skill. These differences can hide a regression or suggest a false omission. Verify fresh native chats against the loaded Codex inventory for the same project, account and approved roots. Compare names and resolved files, respect explicit-only invocation policies and test a missing entry. Keep prompts, session IDs, paths and account data local.
+
+## On-demand Mac check
+
+The manual diagnostic requires a private path. The tested Codex server can query a bounded set of indexed, current-account chats for the current project without repairing or traversing unrelated logs. Use that index for an optional latest-chat mode. Restrict selection to a fresh native Orca thread and verify its path, identity and completion. Keep the manual mode for older clients and deliberate comparisons. No background task or new model call is needed.

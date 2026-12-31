@@ -2,7 +2,7 @@
 name: product-outcomes
 priority: 1
 pack: core
-triggers: ["finish", "complete", "SaaS", "visual review", "product delivery"]
+triggers: ["finish", "complete", "SaaS", "visual review", "product delivery", "data freshness", "unwired buttons", "unwired controls", "dead buttons", "buttons do nothing", "inspect the UI", "inspect the rendered UI", "verify acquisition"]
 paths: ["*"]
 ---
 

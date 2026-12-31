@@ -6,12 +6,14 @@
 - [x] 6. Prioritize named skills and preview only the most specific next reads without removing dependency or scope checks.
 - [x] 7. Verify a positive synthetic finding through the local Claude Stop hook. Scope this result to Claude.
 - [x] 8. Compare a completed Orca chat with the independent, plugin-aware Codex inventory. Reject warning events, incomplete runs, wrong projects and lost entries. Print counts only.
+- [x] 9. Verify the latest local Mac chat by project and account. Test stale, linked, ambiguous, incomplete and unrelated evidence, then compare live counts with explicit file mode.
 
 ## Verification on 2026-12-31
 
-- Local discovery fell from 12,084 to 5,101 bytes for 58 entries. The optional single-entry profile uses 95 bytes. These figures exclude provider overhead.
+- Local discovery fell from 12,084 to 5,101 bytes in the first compact revision. The integrated catalog measures 5,283 bytes for 58 entries. The optional single-entry profile uses 95 bytes. These figures exclude provider overhead.
 - Standalone Codex 0.179.0 retained 226 entries at 2,500 tokens with path compression. Disabling compression in that diagnostic reduced the count to 127.
 - Two fresh Orca 1.4.328 Mac chats used the system Codex account and path compression with a 10,000-token ceiling. Both displayed all 447 eligible names and resolved paths, including 58 project skills. Another 24 of 471 enabled skills require explicit invocation.
 - The recorded listing measured 22,713 bytes. No skill-budget warning appeared in either chat. Separate notices concerned experimental compression and hooks from two configuration files.
 - The named migration skill returned schema version 2 and the correct swarml.ink archetype. The second chat selected site-generation without a name and returned the master template, JSON path, reuse order, shared owner and reload test.
 - Compare the recorded list against the loaded account inventory. A worker estimate undercounted by ten. Recheck other accounts, extra roots, clients and future releases separately.
+- A third native chat resolved the installed verifier documentation. Latest and explicit checks agreed on all 447 eligible entries with no budget warning. Running the latest check in another checkout returned exit 2 with empty standard output.

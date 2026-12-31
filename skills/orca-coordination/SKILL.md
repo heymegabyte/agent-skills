@@ -1,7 +1,7 @@
 ---
 name: orca-coordination
 description: "Use when coordinating Orca workers, skill budgets and isolated worktrees."
-triggers: ["Exceeded skills context budget", "skills context budget in Orca", "skill context budget in Orca", "Orca skill budget", "Orca ADE", "Orca Multi-Agent", "Orca orchestration", "Orca workers", "Orca dispatch", "Orca worktree"]
+triggers: ["Exceeded skill context budget", "Exceeded skills context budget", "skills context budget in Orca", "skill context budget in Orca", "Orca skill budget", "Orca ADE", "Orca Multi-Agent", "Orca orchestration", "Orca workers", "Orca dispatch", "Orca worktree"]
 ---
 
 <!-- budget: ~1500 -->

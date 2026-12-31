@@ -125,3 +125,67 @@ test('account and skill notifications can arrive in either order, both must arri
   assert.deepEqual(await replay([plugins, account]), inventory);
   assert.deepEqual(await replay([account, plugins]), inventory);
 });
+
+test('latest mode constrains the index query and refuses catalog drift during lookup', async () => {
+  const { collectInventory } = await import('../bin/worker-skill-budget.mjs');
+  const listing = { data: [{ cwd: process.cwd(), skills: inventory, errors: [] }] };
+  const base = [
+    { id: 1 }, { method: 'account/updated' }, { method: 'skills/changed' },
+    { id: 3 }, { id: 4, result: listing }, { id: 5, result: listing },
+  ];
+  const calls = [];
+  const replay = tail => collectInventory([...base, ...tail].map(row => JSON.stringify(row)),
+    (id, method, params) => calls.push({ id, method, params }), async () => {}, true);
+  const result = await replay([{ id: 10, result: { data: [] } }]);
+  assert.deepEqual(result, { skills: inventory, threads: [] });
+  assert.deepEqual(calls.at(-1), {
+    id: 10, method: 'thread/list', params: {
+      cwd: process.cwd(), currentAccountOnly: true, useStateDbOnly: true,
+      sourceKinds: ['vscode'], modelProviders: ['openai'], archived: false,
+      sortKey: 'created_at', sortDirection: 'desc', limit: 16,
+    },
+  });
+  await assert.rejects(replay([{ method: 'skills/changed' }, { id: 10, result: { data: [] } }]));
+  await assert.rejects(replay([{ id: 10, error: { message: 'private' } }]));
+});
+
+test('latest mode reads only a unique, recent native chat with the indexed identity', async t => {
+  const { latestOrcaSession } = await import('../bin/worker-skill-budget.mjs');
+  const { mkdtempSync, rmSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'orca-project-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, 'sessions', '2026', '12', '31');
+  mkdirSync(dir, { recursive: true });
+  const id = '01234567-89ab-cdef-aaaa-bbbbbbbbbbbb';
+  const path = join(dir, 'rollout-2026-12-31T01-02-03-' + id + '.jsonl');
+  const now = 1798678923;
+  const row = { id, path, cwd: process.cwd(), originator: 'orca_desktop', createdAt: now };
+  const write = (metaId, events = log, file = path) => {
+    const meta = { ...events[0], payload: { ...events[0].payload, id: metaId, timestamp: new Date(now * 1000).toISOString() } };
+    writeFileSync(file, [meta, ...events.slice(1)].map(x => JSON.stringify(x)).join('\n'));
+  };
+  const read = list => latestOrcaSession(list, root, now + 60);
+  write(id);
+  assert.deepEqual(read([{ ...row, originator: 'codex_cli_rs' }, row]), orcaSession(log));
+  for (const list of [[], [row, row], [{ ...row, cwd: '/' }], [{ ...row, createdAt: now - 86400 }],
+    [{ ...row, createdAt: now + 600 }], [{ ...row, createdAt: now - 1 }],
+    [{ ...row, path: join(root, 'other.jsonl') }]]) {
+    assert.throws(() => read(list));
+  }
+  write('wrong');
+  assert.throws(() => read([row]));
+  write(id, log.slice(0, -1));
+  assert.throws(() => read([row, { ...row, createdAt: now - 1 }]));
+  rmSync(path);
+  const outside = join(root, 'outside.jsonl');
+  write(id, log, outside);
+  symlinkSync(outside, path);
+  assert.throws(() => read([row]));
+  rmSync(path);
+  write(id);
+  const alias = join(dir, '..', '30');
+  symlinkSync(dir, alias);
+  assert.throws(() => read([{ ...row, path: path.replace(dir, alias) }]));
+});

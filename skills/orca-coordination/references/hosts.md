@@ -88,7 +88,15 @@ In a trusted test workspace, have one authorized agent read a harmless project f
 
 1. Confirm the local project, trusted Codex account and normal approvals. On a new install, review Yolo mode and per-agent overrides before launch.
 2. In two fresh single-turn Codex chats, request a named specialist and an unnamed task. Verify the answers against source and inspect both chat headers for budget warnings.
-3. From the original project, run the following command for each corresponding trusted local rollout under the active Codex home’s `sessions/` directory. Use a trusted absolute script path.
+3. In the original project, check the newest chat. Use a trusted script path.
+
+```sh
+bun ~/.agentskills/bin/worker-skill-budget.mjs --latest-orca
+```
+
+The latest mode requests up to 16 indexed editor threads in the current project and account. It inspects one native Orca rollout under the active Codex home. It requires a unique newest match under 24 hours old. A tied timestamp, unknown layout, identity mismatch or incomplete chat stops the check. It never falls back to an older success.
+
+To check a specific chat or compare both, supply each trusted local rollout explicitly.
 
 ```sh
 bun ~/.agentskills/bin/worker-skill-budget.mjs --orca-session /absolute/path/to/rollout.jsonl
