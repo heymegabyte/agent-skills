@@ -28,6 +28,15 @@ Verify the company and eligible owner before assigning a Paperclip issue, then t
 
 Read [Daytona delegation](references/daytona.md) before a cloud handoff. Preserve the controller's credit and publication decisions through checkout, return and recovery.
 
+## Headless task environments
+
+- Keep the shared worker in [swarml.ink/docker/agent](https://github.com/heymegabyte/swarml.ink/tree/main/docker/agent). Legion may build it. Keep desktop settings and personal sessions out of images.
+- Select standard Docker or explicit Sysbox nesting. Never retry a failed nested job with a privileged worker or host socket. For Daytona, E2B and Cloudflare Containers, verify private registry digest, provider receipt, budget and cleanup before enabling a pool.
+- Use Cloudflare Access Service Auth for the approved API routes. Issue fresh scoped LiteLLM virtual keys per service, runtime, client and attempt. Keep inference, MCP, Paperclip and clone credentials separate. Deliver them at runtime only.
+- Test native Responses, Messages and Gemini requests and authenticated MCP initialization through the relay. Reject redirects and missing aliases. Keep browser work on browse.tools.
+- Refresh agent-skills from main at boot. In authorized development checkouts, commit reviewed files early, scan for secrets, rebase on main and push normally. Resolve conflicts explicitly and verify remote ancestry. Never force-push.
+
+
 For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 
 ## 1. Verify the destination before assigning work
