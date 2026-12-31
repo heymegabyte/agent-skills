@@ -60,3 +60,17 @@ test('release evidence separates fixtures from production and handles skipped wo
     assert.doesNotMatch(doc, /serial \+ stateful|random snapshot sampling|browser mode default/);
   }
 });
+
+test('staged work stays open through activation and real use across clients', () => {
+  for (const path of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md',
+    '01-operating-system/SKILL.md', '06-build-and-slice-loop/SKILL.md',
+    '07-quality-and-verification/SKILL.md', '08-deploy-and-runtime-verification/SKILL.md',
+    '26-platform-delivery/SKILL.md', 'rules/production-delivery-closure.md',
+    'rules/intent-complete-delivery.md']) {
+    const text = read(path);
+    assert.equal(text.split('Staged work remains open').length, 2, path);
+    for (const phrase of ['real consumer', 'independent work', 'authorized', 'recovery']) {
+      assert.ok(text.includes(phrase), path + ' missing ' + phrase);
+    }
+  }
+});

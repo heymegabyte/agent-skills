@@ -554,6 +554,9 @@ Follow the repository's active commit hook. The shared [commitlint profile](temp
 
 Check the deployed Paperclip API and project permissions before changing an issue. The field names below describe this workspace. Use supported operations and verify the saved relationships. No direct database writes.
 
+- **Product ownership** — Put all potentially reusable application code in `heymegabyte/theme.tools`. Name its package, the product that will use it and a second consumer to check. Explain any local-only exception in the issue and OpenSpec.
+- **CEO review** — Connect each company mission to distinct customer outcomes. Revisit the original brief, inspect the product on mobile and desktop, verify business facts and compare a useful new idea with finishing the current journey. Require evidence from the running product.
+- See [Paperclip instruction rollout and rollback](reference/fleet-sync.md) for existing roles and new templates.
 - **Subtasks** — Link child issues to their parent. Give each a single owner, scope, acceptance criteria and evidence.
 - **Graph Relations (`Parent`, `Blocking`, `Blocked by`)**: Always wire `parent_id` (**Parent**) and `issue_relations` (`type = 'blocks'`, configured via `blockedByIssueIds` on the dependent issue, which surfaces both **Blocking** and **Blocked by** in Paperclip) whenever tasks have prerequisite ordering so Paperclip auto-wakes downstream issues (`issue_blockers_resolved`) when blockers reach `done` and wakes parents (`issue_children_completed`) when all sub-tasks finish.
 - **Reviewers, Approvers, Monitor & Watchdog Fields**:

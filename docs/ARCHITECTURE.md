@@ -15,11 +15,11 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`backend`](../_packs/backend.yml) | CF Workers + Hono + D1 + Drizzle + Zod backend | 26 |
 | [`compliance`](../_packs/compliance.yml) | Data-subject rights + regulatory compliance (GDPR/CCPA) | 1 |
 | [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 9 |
-| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 126 |
+| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 128 |
 | [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 19 |
 | [`ecommerce`](../_packs/ecommerce.yml) | Medusa.js headless commerce | 3 |
 | [`frontend`](../_packs/frontend.yml) | React 19 + Vite + shared theme.tools UI | 14 |
-| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 24 |
+| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 25 |
 | [`media`](../_packs/media.yml) | Image/video/audio generation + optimization | 6 |
 | [`payments`](../_packs/payments.yml) | Stripe by default, Square on explicit request, and webhook discipline | 2 |
 | [`platform`](../_packs/platform.yml) | Shared Cloudflare agent, UI, identity, knowledge, publishing, media and connector contracts | 7 |
@@ -97,7 +97,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 ## Rules
 
-254 distinct rules. A rule can appear in multiple packs.
+257 distinct rules. A rule can appear in multiple packs.
 
 ### ai
 
@@ -227,6 +227,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`goal-hook-unsatisfiable-terminus`](../rules/goal-hook-unsatisfiable-terminus.md)
 - [`god-tier-engineering`](../rules/god-tier-engineering.md)
 - [`greenfield-saas-prompt-hydration`](../rules/greenfield-saas-prompt-hydration.md)
+- [`homelab-routing`](../rules/homelab-routing.md)
 - [`iac-pulumi-typescript`](../rules/iac-pulumi-typescript.md)
 - [`ideal-architecture-loop`](../rules/ideal-architecture-loop.md)
 - [`improvement-audit`](../rules/improvement-audit.md)
@@ -252,6 +253,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`portfolio-controller-default`](../rules/portfolio-controller-default.md)
 - [`principle-stability-monitoring`](../rules/principle-stability-monitoring.md)
 - [`proactive-improvements`](../rules/proactive-improvements.md)
+- [`product-outcomes`](../rules/product-outcomes.md)
 - [`production-delivery-closure`](../rules/production-delivery-closure.md)
 - [`production-observability-default-on`](../rules/production-observability-default-on.md)
 - [`projectsites-cloudflare-first`](../rules/projectsites-cloudflare-first.md)
@@ -349,6 +351,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`paperclip-openclaw-agentskills-synergy`](../rules/paperclip-openclaw-agentskills-synergy.md)
 - [`secret-auto-provisioning`](../rules/secret-auto-provisioning.md)
 - [`secret-provisioning`](../rules/secret-provisioning.md)
+- [`services-portal-architecture-sync`](../rules/services-portal-architecture-sync.md)
 - [`tail-worker-agent-observability`](../rules/tail-worker-agent-observability.md)
 - [`terminal-styling`](../rules/terminal-styling.md)
 - [`uptimeflare-per-domain-monitoring`](../rules/uptimeflare-per-domain-monitoring.md)
@@ -554,7 +557,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-250 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+253 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -627,6 +630,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`cognee-memory.py`](../bin/cognee-memory.py)
 - [`collapse-forged-commands.mjs`](../bin/collapse-forged-commands.mjs)
 - [`collect-opencode-rtk-cloud.sh`](../bin/collect-opencode-rtk-cloud.sh)
+- [`compact-skill-profile.mjs`](../bin/compact-skill-profile.mjs)
 - [`compile-operational-change-trace.ts`](../bin/compile-operational-change-trace.ts)
 - [`content-link-audit.mjs`](../bin/content-link-audit.mjs)
 - [`context-checkpoint.ts`](../bin/context-checkpoint.ts)
@@ -735,6 +739,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`paperclip-mcp.ts`](../bin/paperclip-mcp.ts)
 - [`paperclip-reconciliation.ts`](../bin/paperclip-reconciliation.ts)
 - [`paperclip-upgrade.ts`](../bin/paperclip-upgrade.ts)
+- [`prompt-closeout.py`](../bin/prompt-closeout.py)
 - [`prompt-hydration-entry.mjs`](../bin/prompt-hydration-entry.mjs)
 - [`prompt-hydration-hook.mjs`](../bin/prompt-hydration-hook.mjs)
 - [`prompt-hydrator.ts`](../bin/prompt-hydrator.ts)
@@ -799,6 +804,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`verify-provider-ownership.mjs`](../bin/verify-provider-ownership.mjs)
 - [`verify-square-snapshot.mjs`](../bin/verify-square-snapshot.mjs)
 - [`with-subscription-cli.sh`](../bin/with-subscription-cli.sh)
+- [`worker-skill-budget.mjs`](../bin/worker-skill-budget.mjs)
 - [`workflow-fallback.py`](../bin/workflow-fallback.py)
 - [`workflow_cli.py`](../bin/workflow_cli.py)
 - [`workflow_context.py`](../bin/workflow_context.py)

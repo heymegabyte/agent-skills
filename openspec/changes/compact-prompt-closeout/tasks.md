@@ -1,0 +1,2 @@
+- [x] 1. Test the changed-file boundary, staged and committed changes, deduplication and unavailable tools in disposable repositories.
+- [x] 2. Install the advisory beside the existing Stop routine with a private local receipt and verify the chain.

@@ -39,6 +39,13 @@ Coordinate within the user’s authority and the active client’s permissions. 
 - Inspect the active work ledger, repository evidence and owner instructions. Mark missing data and stale receipts explicitly.
 - Confirm which agents are available now. A catalog name, model preference or historical roster cannot prove capacity.
 
+### Develop the product behind a prototype
+
+- Aim for the greatest useful outcome the original request supports. Keep one company purpose and distinct, measurable child goals. Anchor each in a customer decision or action.
+- Compare actual phone and desktop journeys with a credible alternative. Inspect screenshots, a failed path and the result after returning. Test the assumption most likely to change the plan.
+- Revisit the next useful idea on every authorized wake. Decide what to finish, expand, simplify or retire using customer evidence. Keep unapproved proposals separate from committed work.
+- Review [the CEO procedure](../policies/ceo-maturity.md) and [the shared application rule](../policies/shared-product.md). Verify both the shared package and a real consumer.
+
 ## 2. Assign work
 
 - Split the outcome into independent OpenSpec changes with one accountable owner each. Record dependencies, interfaces, affected paths, checks and rollback responsibilities.
@@ -80,6 +87,6 @@ Use current provider policy and verified availability. Preserve work already com
 ## 8. End-of-Round Parallel Meaning & Preference Triad Extraction & Multi-Swarm Mandate
 
 - **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
+- **Reuse review**. Review reuse during implementation under `control-plane/RUNTIME.md`. Put all potentially reusable application code in `heymegabyte/theme.tools`. Use shared components and typed json-render. Keep local content, configuration, data, policy and unique composition in the product. Route host configuration to `install.doctor` and agent guidance to `agent-skills`. Submit cited findings for same-run OpenSpec admission within authority.
 - **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 - **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

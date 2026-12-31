@@ -1446,10 +1446,15 @@ def _route_snapshot(
     # The hook previews next reads only. The complete dependency and policy plan stays intact.
     explicit = list(dict.fromkeys(sid for sid in named if sid in final_set))
     candidates = [sid for sid in final if sid in direct and sid not in explicit]
-    candidates.sort(key=lambda sid: (
-        sid.startswith("rules/"),
-        -phrase_specificity(phrases.get(sid, []), "")[0],
-    ))
+
+    def preview_rank(sid: str) -> tuple[bool, bool, int]:
+        words, _ = phrase_specificity(phrases.get(sid, []), "")
+        # Keep a specific checkout policy visible beside general site suggestions.
+        # Only selected, directly triggered rules compete for unclaimed positions.
+        checkout = sid == "rules/payments" and words > 1
+        return not checkout, sid.startswith("rules/"), -words
+
+    candidates.sort(key=preview_rank)
     prompt_routes = explicit + candidates[:max(0, 3 - len(explicit))]
 
     # Expose specific references separately. A deferred ID is never loaded evidence.

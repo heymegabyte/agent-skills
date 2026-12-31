@@ -165,6 +165,8 @@
       "CONVENTIONS.md",
       "CLAUDE.md",
       "policies/operational-prompt-hydration.md",
+      "policies/shared-product.md",
+      "policies/ceo-maturity.md",
       "SKILL_PROFILES.md",
       "_router.md",
       "llms.txt",

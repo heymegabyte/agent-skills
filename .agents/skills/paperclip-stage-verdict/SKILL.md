@@ -1,6 +1,6 @@
 ---
 name: "paperclip-stage-verdict"
-description: "Use when judging Paperclip stage evidence and completion gates."
+description: "Use when an assigned Paperclip reviewer or approver checks an active stage, its evidence and its completion gates."
 metadata:
   source: "paperclip-stage-verdict/SKILL.md (heymegabyte/agent-skills)"
 ---

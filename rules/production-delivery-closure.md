@@ -18,6 +18,8 @@ paths:
 
 # Production Delivery Closure
 
+**Staged work remains open.** Keep each planned item active through authorized activation, connection to its real consumer and verification of the live result. Improve the app beyond the first working path by closing material workflow gaps and testing failure and recovery. If blocked, pursue safe alternatives and finish independent work. Report the exact blocker, evidence and next action. Preserve access, rollout and safety limits.
+
 For an authorized site, Worker or application release, complete build, commit, push, deployment, cache purge and live verification in the same turn. Review-only requests and explicit stops constrain this workflow.
 
 - Verify the target, current release owner, recovery path and remaining authorization before changing shared state.

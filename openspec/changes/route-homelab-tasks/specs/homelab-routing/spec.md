@@ -1,3 +1,7 @@
+## Purpose
+
+Route browser and worker tasks to authorized hosts while keeping each task isolated and preserving its Paperclip identity and goal.
+
 ## ADDED Requirements
 
 ### Requirement: Delegate browser work

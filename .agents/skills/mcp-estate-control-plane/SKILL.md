@@ -1,6 +1,6 @@
 ---
 name: "mcp-estate-control-plane"
-description: "Use when auditing MCP servers, tool access and client configuration."
+description: "Use when auditing the MCP inventory, server permissions, OpenClaw routes and client configuration."
 metadata:
   source: "mcp-estate-control-plane/SKILL.md (heymegabyte/agent-skills)"
 ---
