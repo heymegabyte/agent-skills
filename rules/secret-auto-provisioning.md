@@ -24,6 +24,15 @@ and [Infisical profile topology](infisical-profile-topology.md) for machine, pro
 - Treat an unavailable source, uncertain destination or incomplete search as unknown. Preserve the current state and record the dependency.
 - Do not infer creation authority from an installed CLI, account session, administrative role or missing configuration file.
 
+## Recover missing provider credentials
+
+- Check the correct project, environment, host broker, encrypted store and approved provider API first. Empty output or access denial leaves availability unknown.
+- Before declaring a blocker, try the official provider console through browse.tools when appropriate. If it needs an existing login, use Browser MCP with the user's authorized Chrome profile, then cua-driver if needed. Use macOS or an approved Ubuntu desktop. Legion only delegates.
+- Verify the account, tenant, project and environment. Use the provider's supported recovery or grant flow. Retrieve an authorized API token only through a protected handoff directly to the scoped vault.
+- A masked key may be unrecoverable. Create a separate least-privilege credential only within existing issuance authority. Preserve active credentials. Never extract browser cookies, passwords or session tokens.
+- Keep secrets out of screenshots, accessibility snapshots, tool results, logs, chat and files. If safe transfer is unavailable, request direct vault entry. Leave MFA, consent and account challenges to the user.
+- Verify vault readback and a minimal authenticated request from the real consumer. Report only the outcome and any precise remaining dependency. Continue independent work.
+
 ## Tiers
 
 ### Tier 1 — New application-owned values

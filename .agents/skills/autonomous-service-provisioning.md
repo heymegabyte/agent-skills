@@ -39,6 +39,10 @@ Wire a new vendor or resource into a project without a human in the loop — but
 
 Rules of thumb: **money, legal terms, identity (new account), and nameservers are always a gate.** Deleting is never "cleanup" when it is production.
 
+## Missing credential recovery
+
+After approved vault, broker and API checks, try browse.tools where appropriate. For an existing Chrome login use Browser MCP, then cua-driver on an authorized desktop outside Legion. Follow [credential recovery](../../rules/secret-auto-provisioning.md#recover-missing-provider-credentials) before declaring a blocker. Verify the tenant, use protected provider-to-vault transfer and test the actual consumer. Never expose secrets or reuse session cookies.
+
 ## Procedure
 
 1. **Preflight** — confirm the vendor is actually needed (existing integration? `@theme.tools/*` engine? free tier?). Confirm master credentials exist: `get-secret <VENDOR>_API_KEY` (Infisical-backed; `bin/fleet-get-secret.py` for fleet). Never invent a key path.

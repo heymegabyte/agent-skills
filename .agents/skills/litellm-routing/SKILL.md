@@ -42,6 +42,10 @@ Follow the active repository's `rules/agent-provider-policy.md`, the LiteLLM gat
 - Reserve provider, company, task and worker cost before dispatch. Count every attempt, tool and classifier. Stop on denial, ambiguous execution or unknown pricing. Avoid nested retries. Compare cost per accepted result, time to first token, tail latency, quality and native cache usage on matched samples before changing routing. Keep private prefixes isolated.
 - Compare both workers with the approved settings after reload. Require a separate scoped MCP identity and confirm model-only denial. Check new and existing keys independently.
 
+## Missing credential recovery
+
+After approved vault, broker and API checks, try browse.tools where appropriate. For an existing Chrome login use Browser MCP, then cua-driver on an authorized desktop outside Legion. Follow [credential recovery](../../../rules/secret-auto-provisioning.md#recover-missing-provider-credentials) before declaring a blocker. Verify the tenant, use protected provider-to-vault transfer and test the actual consumer. Never expose secrets or reuse session cookies.
+
 ## Verify before reporting
 
 Check gateway readiness, then authorized client discovery, then a bounded synthetic inference only with spend authority. Verify the actual provider deployment and billable usage. For MCP verify server scope, tool schema, user, account and one benign read independently. Never replay a pending or uncertain mutation through another client.
