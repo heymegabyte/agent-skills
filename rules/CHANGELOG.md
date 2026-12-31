@@ -11,6 +11,10 @@ superseded_by: null
 
 Use this dated history to trace why a rule changed. Check the current rule and repository instructions before applying an older decision.
 
+## 2026-12-30
+
+- **services-portal-architecture-sync** — feat(rules): NEW rule making the `services.megabyte.space` estate directory a standing sync target — whenever a domain/app/service/host goes live, is renamed, retired, or changes access/admin, update the portal the SAME turn (a missing live service or a still-listed retired one = drift). Encodes the exact edit points (`foundationalCatalog` in `src/catalog.ts` is the durable home; never hand-edit auto-generated `discovered.json`; 10–14-word description in `catalog-descriptions.json`; un-retire/retire via `catalog-policy.json` + the test `retired` array; SSO via `access-policy.json`; verified admin via worker `catalogOverrides`; bump `catalogCacheKey`) + the live verify. Cross-linked from `[[domain-named-project-dns]]` / `[[drift-detection]]` / `[[uptimeflare-per-domain-monitoring]]`. Origin: Brian directive, services.megabyte.space 2026-12-30 (added 8 listings + "keep the portal up-to-date with the architecture").
+
 ## 2026-12-27
 
 - **main-only-branch, brian-preferences** — feat(rules): codify "land every round on `origin/main`, not just the session worktree branch." The always-loaded `main-only-branch` § End-every-prompt gains an explicit first bullet: a round is complete only when its verified commits are on `origin/main`; from an Emdash/linked per-session worktree branch, integrate at closeout by fast-forward (`git merge-base --is-ancestor origin/main HEAD` → `git push origin HEAD:main`), reconcile on divergence (fetch + merge/rebase, preserve others' commits, never force-push), fires automatically end-of-round like the commit+push itself. Mirrored one-liner + `[[main-only-branch]]` pointer in `brian-preferences` § Git policy. Origin: Brian directive, home.megabyte.space 2026-12-27 (after a full session's commits sat on the `Projects/initial-jz4x9` worktree branch instead of `main`).
