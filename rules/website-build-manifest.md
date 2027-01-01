@@ -74,7 +74,8 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 
 - Load reserved `[[projectsites-cloudflare-first]]` for infrastructure, public requests, automation, observability, database allocation and the signed Site Capability Manifest.
 - For existing shadcn components, follow the migration checks in `[[shadcn-design-system]]` before replacing them.
-- Use React 19 + Vite with `@theme.tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
+- [Choose the starter](theme-tools-json-render-site-flow.md#choose-the-starter) for new sites. Preserve existing work. Follow the same guide for sign-in and service plans.
+- Use React 19 + Vite with `@theme-tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
 - CF Workers + Hono + D1 + R2 + KV + DO (`[[hono-api]]`). Deep lock-in is the feature.
 - Every clickable entity linked (email/phone/URL/route) — unlinked email/phone = build fail.
 - Every form requires server-side Turnstile Siteverify, Zod and the Amazon SES deliverability gate. Every build ships a reachable contact form + newsletter capture, both from `@theme.tools` (`[[website-contact-and-newsletter]]`).

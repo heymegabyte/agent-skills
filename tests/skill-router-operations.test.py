@@ -61,6 +61,12 @@ class OperationsRouting(unittest.TestCase):
             ("Fix unwired buttons in projectsites.dev", "rules/product-outcomes"),
             ("Build a SaaS using theme.tools and json-render with a Markdown blog", sites),
             ("Create a compact json-render spec with a contact form and newsletter signup", sites),
+            ("Create a new site from the qualified theme.tools starter.", sites),
+            ("Plan theme.tools sign-in for my site.", sites),
+            ("Use theme-tools accounts plan site.", sites),
+            ("Configure theme.tools service connections.", sites),
+            ("Add Google and GitHub login and Settings to my SaaS.", "21-app-foundation"),
+            ("Build a website with json-render and Better Auth.", "rules/website-build-manifest"),
         ]
         for prompt, expected in cases:
             with self.subTest(prompt=prompt):

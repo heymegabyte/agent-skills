@@ -19,14 +19,14 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 <!-- budget: ~2900 -->
 
-Run the end-to-end AI website generation pipeline: research→media→Bolt artifact emission→R2 upload→D1 status for all business types.
+Research the business, prepare media and compose the site with theme.tools. Use Bolt, R2 upload and D1 status only where the delivery workflow requires them.
 
 > Use [image generation](https://developers.openai.com/api/docs/models/gpt-image-2) for artwork. Follow the [visual inspection loop](../../07-quality-and-verification/visual-inspection-loop.md) for internal critique and the [provider policy](../../rules/agent-provider-policy.md) for billing. Missing or invalid review evidence leaves the gate incomplete.
 
 ## Submodules
 
 - **research-pipeline** and **media-acquisition** — verify business facts, rights, source dates and media suitability.
-- **build-prompts**, **domain-features** and **template-system** — select routes and compose React + Vite + Tailwind with `@theme.tools/ui`.
+- **build-prompts**, **domain-features** and **template-system** — select routes and compose React + Vite + Tailwind with `@theme-tools/ui`.
 - **local-seo** — verify location information, citations and neutral review invitations. Give all customers the same review options.
 - **bolt-artifact-protocol** — check the ordered envelope against the actual runtime before execution.
 - **Blog import** — preserve source facts, quotes and length. Validate typed blocks and deduplicate media. Consult the [editorial workflow](../../15-site-generation/build-prompts.md).
@@ -35,11 +35,13 @@ Run the end-to-end AI website generation pipeline: research→media→Bolt artif
 ## Start from theme.tools
 
 - Materialize `templates/master-site-template` for new business sites and SaaS products. Preserve existing deployments and content.
-- Use `rules/theme-tools-json-render-site-flow.md` for the JSON compiler, shared template contributions, service bindings and verification.
+- [Choose the starter](../../rules/theme-tools-json-render-site-flow.md#choose-the-starter) before building. Use the same guide for compact JSON, offline account plans and service checks.
 
 ## Generation Protocol
 
-Model emits ONE `<boltArtifact>` XML envelope with ordered `<boltAction type="file" filePath="…">` and `<boltAction type="shell">` actions. See `bolt-artifact-protocol.md`.
+For ordinary site drafts, return compact JSON. Apply the following Bolt rules only when the receiving executor requires them.
+
+Emit one `<boltArtifact>` XML envelope with ordered `<boltAction type="file" filePath="…">` and `<boltAction type="shell">` actions. See `bolt-artifact-protocol.md`.
 
 - First action ALWAYS `PLAN.md` (route tree, design-token diff, media count, file count, validators)
 - Validate file paths, required outputs and build steps against the executor contract. Review proposed shell actions before execution. Reject out-of-scope writes.
@@ -69,7 +71,7 @@ Model emits ONE `<boltArtifact>` XML envelope with ordered `<boltAction type="fi
 ### Blog architecture
 
 - Never ship a hardcoded standalone blog HTML page or a product-local replacement for the shared editorial system.
-- Test React + Vite routes with Vitest. Use `@theme.tools/blog` and `@theme.tools/ui` through their verified exports. Keep shared component logic upstream.
+- Test React + Vite routes with Vitest. Use `@theme.tools/blog` and `@theme-tools/ui` through their verified exports. Keep shared component logic upstream.
 
 ### Images
 

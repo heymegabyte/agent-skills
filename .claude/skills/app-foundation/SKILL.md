@@ -23,9 +23,10 @@ Map the product brief to its required pages, data stores, identity, payments and
 
 - Ships on Cloudflare: Workers + Hono (edge) · D1 (system of record) · R2 (storage) · KV (cache) · Durable Objects (state/coordination) · Queues/Workflows (async). Never AWS/GCP/Vercel/Supabase/Firebase by default.
 - Prefer integrating with **ProjectSites.dev** over raw Cloudflare whenever the capability exists there — ProjectSites.dev > CF-native > anything else (it's Cloudflare-native underneath).
-- Build all surfaces with React 19, Vite, @theme.tools/ui, TanStack Router and Tailwind v4. Use SSR or SSG for public pages.
+- Build all surfaces with React 19, Vite, `@theme-tools/ui`, TanStack Router and Tailwind v4. Use SSR or SSG for public pages.
 - Share components across marketing, app and admin routes. Keep reusable behavior in @theme.tools and domain composition in the application.
 - Default to Better Auth and preserve existing Clerk M2M integrations. Validate inputs with Zod and use parameterized Drizzle queries.
+- [Plan accounts offline](../../../rules/theme-tools-json-render-site-flow.md#plan-accounts-offline) for sign-in and connected services. Check workflow and MCP permissions independently.
 - Treat the folder name as a routing hint. Confirm the authorized target and verify HTTPS on the running release before announcing it.
 
 ## Edge intelligence & AI-native (world-class bar)
