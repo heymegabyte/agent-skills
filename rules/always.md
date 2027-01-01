@@ -11,6 +11,8 @@ paths:
 
 # Always
 
+For fleet, browser, MCP, identity and task dispatch apply [homelab routing](homelab-routing.md).
+
 Apply these defaults to resource cleanup, authorization, verification and reporting throughout each task.
 
 ## Periodic resource cleanup

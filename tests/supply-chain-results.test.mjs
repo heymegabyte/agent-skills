@@ -66,14 +66,16 @@ function fixture(t) {
       encoding: 'utf8',
       timeout: 15000,
     });
-  return { root, dir, file, fake, audit, pin };
+  return { root, dir, file, fake, audit, pin, env };
 }
 function report(result, status) {
   assert.equal(result.status, status, result.stderr);
   assert.doesNotMatch(result.stderr + result.stdout, /PRIVATE_MARKER/);
   const { meta, checks, summary } = JSON.parse(result.stdout);
   assert.equal(summary.exit, status);
-  assert.equal(checks.length, 5);
+  assert.deepEqual(checks.map((check) => check.name).sort(), [
+    'gitleaks', 'no-git-deps', 'sha-pin', 'snyk', 'trivy', 'trufflehog', 'validate-packs',
+  ]);
   for (const key of ['pass', 'skip', 'fail'])
     assert.equal(summary[key], checks.filter((c) => c.status === key).length);
   return { meta, ...Object.fromEntries(checks.map((c) => [c.name, c])) };
@@ -81,13 +83,20 @@ function report(result, status) {
 test('missing scanners give an incomplete report and strict mode fails', (t) => {
   const { audit, dir } = fixture(t);
   const result = audit();
-  assert.equal(report(result, 0).meta.project, realpathSync(dir));
+  const optional = report(result, 0);
+  assert.equal(optional.meta.project, realpathSync(dir));
   assert.match(result.stderr, /incomplete/i);
-  assert.equal(report(audit('--strict'), 1).gitleaks.status, 'fail');
+  const required = report(audit('--strict'), 1);
+  for (const scanner of ['gitleaks', 'trufflehog', 'trivy', 'snyk']) {
+    assert.equal(optional[scanner].status, 'skip');
+    assert.equal(required[scanner].status, 'fail');
+  }
   assert.notEqual(audit('--unknown').status, 0);
 });
 test('scanner exit codes and logs remain separate from findings', (t) => {
   const { audit, fake } = fixture(t);
+  fake('trivy', 'exit 0');
+  fake('snyk', 'exit 2');
   for (const [code, kind] of [
     [0, 'pass'],
     [2, 'error'],
@@ -97,6 +106,28 @@ test('scanner exit codes and logs remain separate from findings', (t) => {
       fake(tool, 'printf PRIVATE_MARKER >&2\nexit ' + code);
     const rows = report(audit('--strict'), code ? 1 : 0);
     for (const name of ['gitleaks', 'trufflehog']) {
+      assert.equal(rows[name].status, code ? 'fail' : 'pass');
+      if (code) assert.match(rows[name].details, new RegExp(kind));
+    }
+  }
+});
+test('Trivy and Snyk redact output and separate findings, tool errors and skipped access', (t) => {
+  const { audit, fake, env } = fixture(t);
+  for (const tool of ['gitleaks', 'trufflehog', 'trivy']) fake(tool, 'exit 0');
+  fake('snyk', 'exit 2');
+  const skipped = report(audit('--strict'), 0).snyk;
+  assert.equal(skipped.status, 'skip');
+  assert.match(skipped.details, /unauthenticated/);
+  env.SNYK_TOKEN = 'PRIVATE_MARKER';
+  for (const [code, kind] of [
+    [0, 'pass'],
+    [1, 'finding'],
+    [2, 'error'],
+  ]) {
+    for (const tool of ['trivy', 'snyk'])
+      fake(tool, 'printf PRIVATE_MARKER >&2\nprintf PRIVATE_MARKER\nexit ' + code);
+    const rows = report(audit('--strict'), code ? 1 : 0);
+    for (const name of ['trivy', 'snyk']) {
       assert.equal(rows[name].status, code ? 'fail' : 'pass');
       if (code) assert.match(rows[name].details, new RegExp(kind));
     }

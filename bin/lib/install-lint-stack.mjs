@@ -198,10 +198,12 @@ function main() {
     if (result.status !== 0) throw new Error(command + ' failed with ' + (result.signal ?? result.status));
   }
   if (values['install-deps']) {
-    const tools = ['gitleaks', 'trufflehog', 'semgrep', 'shellcheck', 'shfmt', 'yamllint', 'actionlint', 'hadolint'];
+    const tools = ['gitleaks', 'trufflehog', 'trivy', 'snyk', 'semgrep', 'shellcheck', 'shfmt', 'yamllint', 'actionlint', 'hadolint'];
     if (names.some(name => name.endsWith('.py') || name === 'pyproject.toml')) tools.push('ruff');
+    // Binaries whose Homebrew formula name differs from the command they install.
+    const formulas = { snyk: 'snyk-cli' };
     const missing = tools.filter(tool => spawnSync('which', [tool], { env }).status !== 0);
-    if (missing.length) run('brew', ['install', ...missing]);
+    if (missing.length) run('brew', ['install', ...missing.map(tool => formulas[tool] ?? tool)]);
   }
   // Lefthook 2.3.2 only suppresses postinstall when CI is set and LEFTHOOK is disabled.
   if (dependencies.length) run(manager, [...managers[manager], ...dependencies], { ...env, CI: 'true', LEFTHOOK: '0', INIT_CWD: process.cwd() });

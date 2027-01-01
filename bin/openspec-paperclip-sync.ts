@@ -551,6 +551,8 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
 }
 
 export interface ExistingPaperclipIssueItem {
+  readonly goalId?: string | null;
+  readonly hiddenAt?: string | null;
   readonly id: string;
   readonly title: string;
   readonly description?: string | null;
@@ -615,6 +617,7 @@ export function deduplicatePaperclipIssuesByMarker(
 }
 
 interface ReconciliationInput {
+  goalId?: string;
   companyId: string;
   projectId: string;
   payload: ReturnType<typeof buildPaperclipIssuePayload>;
@@ -623,7 +626,7 @@ interface ReconciliationInput {
 // This function and its selector run together in one remote Node process under flock.
 // Keep these functions self-contained. Only the receipt crosses back to the caller.
 function reconcileIssue(
-  { companyId, projectId, payload }: ReconciliationInput,
+  { companyId, projectId, goalId, payload }: ReconciliationInput,
   select: typeof deduplicatePaperclipIssuesByMarker,
   invoke: (args: string[]) => unknown,
 ) {
@@ -654,9 +657,15 @@ function reconcileIssue(
     payload.description,
   );
   let description = payload.description;
+  let expectedGoal: string | null | undefined = goalId;
   const fields = ['--title', payload.title];
   if (canonicalIssue) {
     const current = issue(invoke(['get', canonicalIssue.id]));
+    if (canonicalIssue.hiddenAt != null || current.hiddenAt != null ||
+        (goalId !== undefined && current.goalId !== goalId)) {
+      throw new Error('Resolve visibility or goal mismatch before updating');
+    }
+    expectedGoal = current.goalId;
     const matched = select([current], payload.marker, payload.description);
     if (
       current.id !== canonicalIssue.id ||
@@ -700,6 +709,7 @@ function reconcileIssue(
             'high',
             '--assignee-agent-id',
             payload.assigneeAgentId,
+            ...(goalId ? ['--goal-id', goalId] : []),
           ],
     ),
   );
@@ -707,6 +717,8 @@ function reconcileIssue(
   const observed = issue(invoke(['get', written.id]));
   if (
     observed.id !== written.id ||
+    observed.hiddenAt != null ||
+    (expectedGoal !== undefined && observed.goalId !== expectedGoal) ||
     observed.title !== payload.title ||
     observed.description !== description ||
     !('projectId' in observed) ||
@@ -758,13 +770,14 @@ export function syncChangeToPaperclip(
     return {
       synced: false,
       action: 'dry-run',
-      output: JSON.stringify({ projectId: mapping.projectId, payload, reconciliationPlan }, null, 2),
+      output: JSON.stringify({ projectId: mapping.projectId, goalId: mapping.goalId, payload, reconciliationPlan }, null, 2),
     };
   }
   const host = options.paperclipHost ?? process.env.PAPERCLIP_SSH_HOST ?? 'ubuntu.megabyte.space';
   const command =
     'export PATH="$HOME/.local/bin:$HOME/.nvm/versions/node/$(ls "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1)/bin:/usr/local/bin:$PATH"; exec flock -x -w 20 /tmp/paperclip-openspec-sync.lock node --input-type=commonjs -';
   const input: ReconciliationInput = {
+    ...(mapping.goalId ? { goalId: mapping.goalId } : {}),
     companyId: PAPERCLIP_COMPANY_ID,
     projectId: mapping.projectId,
     payload,

@@ -6,7 +6,7 @@ triggers: ["agent provider policy", "agent-provider-policy", "OpenCode delegatio
 
 # Agent Provider Policy (canonical SSOT)
 
-The standing team is Codex + configured Claude subscription accounts + Gemini for independent frontier judgment, with OpenCode + DeepSeek swarms handling context-light research, mechanical coding, tests, migrations and documentation that do not materially lose quality. Paperclip owns tasks, budgets and approvals; GitHub Sync mirrors Paperclip-owned engineering work using immutable origin IDs. Machine-readable routing and the monthly lane exercise live in `config/agent-fleet-routing.json`; never invoke every provider on every task merely to satisfy utilization.
+The standing team is Codex + configured Claude subscription accounts + Gemini for independent frontier judgment, with OpenCode + DeepSeek swarms handling context-light research, mechanical coding, tests, migrations and documentation that do not materially lose quality. Paperclip owns tasks, budgets and approvals; use [homelab routing](homelab-routing.md) for task containers, Linear intake and GitHub proof pointers. Machine-readable routing and the monthly lane exercise live in `config/agent-fleet-routing.json`; never invoke every provider on every task merely to satisfy utilization.
 
 > Single source of truth for which providers our **internal development / research /
 > agent-orchestration** layer may use. These are hard rules. `CLAUDE.md`, `AGENTS.md`, and

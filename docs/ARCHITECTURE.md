@@ -15,11 +15,11 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`backend`](../_packs/backend.yml) | CF Workers + Hono + D1 + Drizzle + Zod backend | 26 |
 | [`compliance`](../_packs/compliance.yml) | Data-subject rights + regulatory compliance (GDPR/CCPA) | 1 |
 | [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 9 |
-| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 127 |
+| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 128 |
 | [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 19 |
 | [`ecommerce`](../_packs/ecommerce.yml) | Medusa.js headless commerce | 3 |
 | [`frontend`](../_packs/frontend.yml) | React 19 + Vite + shared theme.tools UI | 14 |
-| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 24 |
+| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 25 |
 | [`media`](../_packs/media.yml) | Image/video/audio generation + optimization | 6 |
 | [`payments`](../_packs/payments.yml) | Stripe by default, Square on explicit request, and webhook discipline | 2 |
 | [`platform`](../_packs/platform.yml) | Shared Cloudflare agent, UI, identity, knowledge, publishing, media and connector contracts | 7 |
@@ -97,7 +97,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 ## Rules
 
-255 distinct rules. A rule can appear in multiple packs.
+257 distinct rules. A rule can appear in multiple packs.
 
 ### ai
 
@@ -227,6 +227,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`goal-hook-unsatisfiable-terminus`](../rules/goal-hook-unsatisfiable-terminus.md)
 - [`god-tier-engineering`](../rules/god-tier-engineering.md)
 - [`greenfield-saas-prompt-hydration`](../rules/greenfield-saas-prompt-hydration.md)
+- [`homelab-routing`](../rules/homelab-routing.md)
 - [`iac-pulumi-typescript`](../rules/iac-pulumi-typescript.md)
 - [`ideal-architecture-loop`](../rules/ideal-architecture-loop.md)
 - [`improvement-audit`](../rules/improvement-audit.md)
@@ -350,6 +351,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`paperclip-openclaw-agentskills-synergy`](../rules/paperclip-openclaw-agentskills-synergy.md)
 - [`secret-auto-provisioning`](../rules/secret-auto-provisioning.md)
 - [`secret-provisioning`](../rules/secret-provisioning.md)
+- [`services-portal-architecture-sync`](../rules/services-portal-architecture-sync.md)
 - [`tail-worker-agent-observability`](../rules/tail-worker-agent-observability.md)
 - [`terminal-styling`](../rules/terminal-styling.md)
 - [`uptimeflare-per-domain-monitoring`](../rules/uptimeflare-per-domain-monitoring.md)

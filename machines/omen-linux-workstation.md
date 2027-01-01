@@ -15,5 +15,6 @@
   test account. Test GPU rendering and video encoding separately with a moving scene.
 - Keep the old KVM service inactive. Never start two stacks against the same data.
   Check backups, active sessions and the restoration plan before maintenance.
-- Retain Coolify target eligibility for approved Kasm work. Keep Paperclip workers, GitHub jobs
-  and model serving off this machine. Follow the [fleet policy](../control-plane/FLEET.md).
+- Retain Coolify eligibility. Keep Paperclip workers and GitHub jobs elsewhere. Yield Ollama GPU usage to Kasm.
+- Index heymegabyte repositories on CPU only. Include approved SSH aliases, hostnames, cert instructions, MCP and Grafana metadata with source permissions and timestamps. Exclude credentials.
+- Pause background work on absent telemetry or pressure on GPU, memory, desktop responsiveness or I/O. Follow the [fleet policy](../control-plane/FLEET.md).

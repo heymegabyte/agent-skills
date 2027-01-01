@@ -9,6 +9,7 @@ members:
   - 24-functional
   - rules/brian-preferences
   - rules/always
+  - rules/homelab-routing
   - rules/repo-freshness-before-work
   - rules/full-autonomy
   - rules/autonomous-engineering

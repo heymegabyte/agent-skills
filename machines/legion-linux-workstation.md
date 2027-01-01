@@ -5,6 +5,12 @@
 - Ubuntu 26.04.1 LTS, 32 logical processors, 62,718 MiB visible, ZFS storage.
   Recheck capacity, service health and operator approval before every handoff.
 
+## Target configuration
+
+- Serve live Ubuntu GNOME through private KasmVNC at legion.megabyte.space. Verify Orca and native Codex, Claude and agy sign-in. Delegate all browser automation off Legion.
+- Retain Paperclip host inventory and local vLLM at vllm.megabyte.space with 8192 context, 0.56 GPU memory utilization and two concurrent sequences. Verify GPU readiness first.
+- Follow [homelab routing](../rules/homelab-routing.md) for recovery, SSO and task containers.
+
 ## Before dispatch
 
 - Verify [swarml.ink](https://swarml.ink) behind Cloudflare Access and native Paperclip login.

@@ -83,6 +83,17 @@ pre-push:
       run: bash .lint-stack/log-check.sh knip npx --no-install knip --no-progress || printf '%s\n' 'Knip reported issues or failed to run (advisory).' >&2
     trufflehog:
       run: trufflehog git file://. --only-verified --fail
+    trivy:
+      # SCA + secret + IaC misconfig scan (BLOCKS on a HIGH/CRITICAL finding). Skip only when
+      # the binary is absent so an un-provisioned checkout still pushes; install via `--install-deps`.
+      # `if ... then <scan>; else <skip>` keeps the scan exit code so a real finding fails the push.
+      run: if command -v trivy >/dev/null 2>&1; then bash .lint-stack/log-check.sh trivy trivy fs --scanners vuln,secret,misconfig --exit-code 1 --severity HIGH,CRITICAL --no-progress .; else printf '%s\n' 'trivy not installed — skipping (advisory).' >&2; fi
+    snyk:
+      # Commercial SCA; requires SNYK_TOKEN (or a prior `snyk auth`). BLOCKS on a high+ vuln once
+      # authenticated; skips when the binary is absent OR unauthenticated so the push is never
+      # blocked on a missing token. Set SNYK_TOKEN via get-secret to turn this gate on.
+      glob: "package.json"
+      run: if command -v snyk >/dev/null 2>&1 && { [ -n "${SNYK_TOKEN:-}" ] || [ -f "$HOME/.config/configstore/snyk.json" ]; }; then bash .lint-stack/log-check.sh snyk snyk test --severity-threshold=high; else printf '%s\n' 'snyk not installed or unauthenticated (set SNYK_TOKEN) — skipping (advisory).' >&2; fi
     sha-pin-check:
       glob: ".github/workflows/*.{yml,yaml}"
       run: node ~/.agentskills/scripts/sha-pin-actions.mjs --check {push_files}

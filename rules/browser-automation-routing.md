@@ -23,10 +23,16 @@ Review temporary tabs, windows, programs, processes and services before opening 
 
 ## Select by task and state
 
-- Use [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/) with [Stagehand](https://docs.stagehand.dev/) for managed interactions when the installed versions and connection support it.
-- Use Browser Run or headless Playwright for tests, post-deploy checks, screenshots, performance measurements and traces. Never open visible personal Chrome for testing or measurement.
+1. Prefer browse.tools for every supported journey. Add other approved browser APIs only for extra parallel swarm capacity. Legion delegates only.
+2. When capabilities fall short, Paperclip can use Browser MCP or coordinate through Orca. Use an authorized signed-in Chrome tab on eligible Ubuntu or macOS desktops. Never export cookies.
+3. If browser controls cannot perform the task, use cua-driver with scoped periodic screenshots. Verify focus before input and results afterward. Keep sensitive content private.
+
+## Managed runner details within that order
+
+- For approved parallel overflow, use [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/) with [Stagehand](https://docs.stagehand.dev/) for managed interactions when the installed versions and connection support it.
+- Use browse.tools or approved overflow runners for tests, post-deploy checks, screenshots, performance measurements and traces. Never open visible personal Chrome for testing or measurement.
 - For work that actually needs an existing authenticated session, verify explicit scope, account, origin and target tab first. Apply [computer-use safety](computer-use-safety.md).
-- If the preferred runner is unavailable, choose an approved equivalent with the same data and isolation limits. Report missing coverage when none qualifies.
+- If the preferred runner is unavailable, follow the order above with the same data and isolation limits. Report missing coverage when none qualifies.
 
 ## Configure the session
 

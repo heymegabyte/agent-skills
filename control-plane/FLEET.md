@@ -13,8 +13,8 @@ Verify the current host, user, private origin, service revision and intended com
 - Keep agent-skills outside product loops. Work there only for authorized shared policy changes.
 - Use [Paperclip](https://swarml.ink) through Cloudflare Access and native authentication.
   Keep the controller and PostgreSQL private on Legion.
-- Use [Kasm](https://kasm.megabyte.space) for interactive work. Keep Omen out of inference
-  pools, CI jobs, agent scheduling and controller failover.
+- Apply [homelab routing](../rules/homelab-routing.md) before dispatch. The 128 GB Proxmox server hosts Coolify, PBS, OPNsense and Home Assistant.
+- Prioritize [Kasm](https://kasm.megabyte.space) on Omen. Allow guarded Ollama and CPU indexing. Keep CI, agent scheduling and controller failover elsewhere.
 - Coolify runs in Proxmox VM 100. VM 101 and the former Kasm VM 102 are retired.
   See the [retired machine record](https://github.com/heymegabyte/agent-skills/blob/main/machines/ubuntu-proxmox-primary.md).
 - Allocate no GitHub runner capacity. Leave Actions disabled and do not enroll hosts.

@@ -1,0 +1,3 @@
+- [x] 1.1 Reconcile fleet profiles, routing and agent skills.
+- [x] 1.2 Validate skill projections, routing references and OpenSpec.
+- [x] 1.3 Verify mapped goals, hidden records and truncated readbacks against a synthetic transport.
