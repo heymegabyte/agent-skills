@@ -13,6 +13,7 @@ triggers:
 Use these owner-supplied mappings for routing. Verify the current entity and target before changing external state.
 
 - The owner designated Megabyte LLC as the default for heymegabyte on December 13, 2026. Reuse its Megabyte Labs Paperclip company.
+- Keep theme.tools and its sign-in clients under Megabyte LLC. Use heymegabyte for GitHub ownership. A shared checkout leaves the consuming project's company and permissions unchanged.
 - Preserve post.vision under Post Vision LLC, dial.engineer under Dial Engineer LLC and radiant.website under Radiant Website LLC.
 - Keep status.charity under Megabyte LLC (Megabyte Labs). Check Stripe legal business names for separate entities before other placements.
 - Keep nimble.news, bestwebapps.net and publish.engineer with Megabyte LLC. Leave nyfoldingbox.com untouched.

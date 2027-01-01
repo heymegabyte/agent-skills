@@ -1,7 +1,7 @@
 ---
 name: paperclip
 description: "Use when entering Paperclip workflows or choosing a specialist."
-version: "2.2.0"
+version: "2.3.0"
 ---
 
 <!-- budget: ~400 -->
@@ -9,6 +9,8 @@ version: "2.2.0"
 # Paperclip operations
 
 **Paperclip and LiteLLM.** Every Paperclip task, including each child and routine run, must link to one or more OpenSpec items. Put each `[openspec:<repo>:<change>#<task>]` on its own description line. Verify the checkbox in `openspec/changes/<change>/tasks.md` before creation, dispatch and closure. Repair missing links before work and read back the issue. For LiteLLM, use the assigned workload key and shared budget. Keep local-only data off remote classifiers and fallbacks.
+
+Check [Project repositories](../../paperclip-operations/references/project-repositories.md) before assignment and verify the checkouts before the first prompt.
 
 Load [Daytona delegation](../../paperclip-operations/references/daytona.md) before assigning or operating a cloud workspace. Confirm an active funding reservation before any sandbox allocation.
 

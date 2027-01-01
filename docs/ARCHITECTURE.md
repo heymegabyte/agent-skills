@@ -61,7 +61,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`cf-integrations-reference`](../28-cf-integrations-reference/SKILL.md) | `28-cf-integrations-reference` | 0 |
 | [`mcp-estate-control-plane`](../mcp-estate-control-plane/SKILL.md) | `mcp-estate-control-plane` | 2 |
 | [`openclaw-integration`](../openclaw-integration/SKILL.md) | `openclaw-integration` | 0 |
-| [`paperclip-operations`](../paperclip-operations/SKILL.md) | `paperclip-operations` | 2 |
+| [`paperclip-operations`](../paperclip-operations/SKILL.md) | `paperclip-operations` | 3 |
 | [`paperclip-stage-verdict`](../paperclip-stage-verdict/SKILL.md) | `paperclip-stage-verdict` | 0 |
 | [`autonomous-service-provisioning`](../skills/autonomous-service-provisioning/SKILL.md) | `skills/autonomous-service-provisioning` | 0 |
 | [`bitwarden`](../skills/bitwarden/SKILL.md) | `skills/bitwarden` | 1 |

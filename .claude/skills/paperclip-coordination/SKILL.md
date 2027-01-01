@@ -32,6 +32,8 @@ Use `node bin/paperclip-links.mjs --config <private.json>` in the trusted skills
 
 ## Apply one workflow
 
+Check [Project repositories](../../../paperclip-operations/references/project-repositories.md) before dispatching a coding task. Preserve its owner and workspace on resume.
+
 - **Read or update a task.** Resolve its UUID from the verified company. Check ownership, mode, dependencies, review stage and latest changes. Start only assigned, permitted work. A checkout conflict ends work on that issue.
 - **Use a tool.** Under Paperclip, use the governed connection for that run. Prefer the primary Cloudflare MCP route where it serves the operation. For other apps prefer an authorized native connector with narrower permissions or better coverage, then the approved Composio route on LiteLLM. Check the upstream identity and schema. Send each write through one route. On a pending approval or uncertain result, inspect the original outcome before doing anything that could repeat it.
 - **Delegate.** Keep one accountable Paperclip assignee per issue. With Stably Orca available, follow `orca-coordination` for runtime checks, isolated worktrees, dispatch and result collection. Record evidence against the assignment. Use authorized Paperclip children for independent durable ownership. If Orca is absent, use one worker or bounded native workers. If Orca disappeared mid-run, reconcile pending work before replacing it.
