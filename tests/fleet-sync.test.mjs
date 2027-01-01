@@ -72,6 +72,16 @@ function fixture() {
 }
 
 test('offline import and CLI are quiet and portable', () => {
+  const guide = readFileSync(new URL('../control-plane/CONTRACTS.md', import.meta.url), 'utf8');
+  const rosterExamples = guide
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('node bin/sync-paperclip-fleet.mjs'));
+  // Verify the example against the invocation below. Never evaluate commands from Markdown.
+  assert.deepEqual(rosterExamples, ['node bin/sync-paperclip-fleet.mjs']);
+  const placement = '../paperclip-operations/references/project-repositories.md';
+  assert.ok(guide.includes('](' + placement + ')'));
+  assert.ok(existsSync(new URL(placement, import.meta.url)));
   const opts = { encoding: 'utf8', cwd: '/', timeout: 20000 };
   const result = spawnSync(process.execPath, [file], opts);
   assert.equal(result.status, 0, result.stderr);

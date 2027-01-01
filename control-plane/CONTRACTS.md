@@ -10,35 +10,28 @@ Telemetry is allowlist-based. Raw prompts, tool arguments, responses, source
 content, credentials, cookies, and authorization fields are not exportable by the
 shared serializer.
 
-## Credential boundary
+## Check the fleet offline
 
-Fleet synchronization never embeds an OpenClaw credential in source. At mutation
-time, `bin/sync-paperclip-fleet.mjs` resolves `OPENCLAW_AUTH_TOKEN` from the child
-process environment or the approved `get-secret` helper. It does not log the value.
-Missing credentials stop mutation before database or workspace changes.
-
-Check configuration without reading a secret value or mutating runtime state:
+With Node 24 and the repository dependencies installed, run the following from the checkout root.
 
 ```sh
-node bin/sync-paperclip-fleet.mjs --check-config
+node bin/sync-paperclip-fleet.mjs
 ```
 
-The JSON result reports only whether the approved boundary can resolve the name.
-`false` means BLOCKED for live fleet synchronization; it is not evidence that the
-runtime token itself is invalid.
+Look for `status` set to `offline`. The counts describe packaged agents, runtimes and skill references. The digest identifies this local plan. The command does not contact Paperclip, start a worker or check credentials. Keep the company identifier and full plan private.
+
+For the live roster, read the intended company in Paperclip. Follow the [project and placement guide](../paperclip-operations/references/project-repositories.md) to check the primary repository, shared checkouts and the computer assigned to each run. Separate workspaces let one agent handle concurrent assignments within its permission and run limits.
+
+## Live changes and credentials
+
+A live change requires the reviewed owner adapter, the intended target and a matching digest. Check the native approval and read back the resulting revision. Keep credentials with the authorized provider. Removing a literal from a script does not revoke it. Verify any rotation separately with the service owner.
 
 ## Local verification
 
-These commands are non-mutating:
-
 ```sh
-node --test tests/control-plane-contracts.test.ts
+node --test tests/control-plane-contracts.test.ts tests/fleet-sync.test.mjs
 node --check bin/sync-paperclip-fleet.mjs
-node bin/sync-paperclip-fleet.mjs --check-config
 ```
-
-Never add a plaintext fallback. Credential rotation is a separate live authority
-operation and is not implied by removal of an exposed source literal.
 
 ## Paperclip reconciliation
 
